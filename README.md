@@ -89,7 +89,7 @@ extra, for instance `pip install "tsseg[torch]"`, or all of them at once with
 
 | Extra | Adds | For |
 | --- | --- | --- |
-| `tsseg[accelerators]` | Numba, Cython | AutoPlait, CLaP, ClaSP and E-Agglo (required); HDP-HSMM (speed-up) |
+| `tsseg[accelerators]` | Numba, Cython | AutoPlait, CLaP, ClaSP and E-Agglo (required); Gaussian HMM, HDP-HSMM, PELT, DynP, BinSeg, BottomUp, Window and Seeded BinSeg (speed-up) |
 | `tsseg[aeon]` | aeon's time series classifiers | `ClapDetector` |
 | `tsseg[torch]` | PyTorch | `TireDetector`, `Time2StateDetector`, `E2USDDetector` |
 | `tsseg[tglad]` | PyTorch, NetworkX | `TGLADDetector` |
