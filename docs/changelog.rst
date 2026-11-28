@@ -9,11 +9,6 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
-* The extras table of the README and of the installation guide now lists every
-  detector that ``tsseg[accelerators]`` speeds up: ``GaussianHMMDetector`` and
-  the numba backend of ``PeltDetector``, ``DynpDetector``, ``BinSegDetector``,
-  ``BottomUpDetector``, ``WindowDetector`` and ``SeededBinSegDetector`` were
-  missing. All of them still run without numba.
 * ``SNLDSDetector`` has new training defaults: ``learning_rate=1e-3``
   (was ``1e-4``), ``use_temperature_annealing=False`` and
   ``use_cross_entropy_reg=False`` (both were ``True``); ``n_train_steps``
@@ -29,6 +24,11 @@ Unreleased
   use_cross_entropy_reg=True)``. SNLDS stays experimental: a single MoCap fit
   of the 27 reaches an ARI of 0.7, and the labels still change about 1,100
   times per trial for 5 to 10 true changes.
+* The extras table of the README and of the installation guide now lists every
+  detector that ``tsseg[accelerators]`` speeds up: ``GaussianHMMDetector`` and
+  the numba backend of ``PeltDetector``, ``DynpDetector``, ``BinSegDetector``,
+  ``BottomUpDetector``, ``WindowDetector`` and ``SeededBinSegDetector`` were
+  missing. All of them still run without numba.
 * The Gaussian likelihood cost (``model="normal"`` of ``PeltDetector``,
   ``DynpDetector``, ``BinSegDetector``, ``BottomUpDetector`` and
   ``WindowDetector``) no longer depends on the scale of the series, and its
