@@ -33,6 +33,7 @@ _LAZY_IMPORTS = {
     # Numba-compiled (tsseg[accelerators])
     "ClapDetector": (".clap.clap_detector", "ClapDetector"),
     "ClaspDetector": (".clap.clasp_detector", "ClaspDetector"),
+    "ClaSSDetector": (".class_streaming.detector", "ClaSSDetector"),
     "EAggloDetector": (".eagglo.detector", "EAggloDetector"),
     # Rbeast (tsseg[beast])
     "BeastDetector": (".beast.detector", "BeastDetector"),
@@ -74,6 +75,7 @@ __all__ = [
     "ChangeForestDetector",
     "ClapDetector",
     "ClaspDetector",
+    "ClaSSDetector",
     "DynpDetector",
     "E2USDDetector",
     "EAggloDetector",

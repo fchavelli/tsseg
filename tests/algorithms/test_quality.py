@@ -59,6 +59,10 @@ KNOWN_FAILURES: dict[str, str] = {
         "[144, 306] guided; [306] unsupervised: the AR model predicts the "
         "change at 700, which leaves no peak near it"
     ),
+    "ClaSSDetector": (
+        "none (online, no guided mode; defaults): as for ClaspDetector, "
+        "z-normalised windows of white noise hide mean shifts"
+    ),
     "ClaspDetector": (
         "[167, 305] guided with the suite's window_size=10, [206, 637] with "
         "the default: z-normalised windows miss mean shifts in noise "
