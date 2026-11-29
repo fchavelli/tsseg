@@ -50,7 +50,6 @@ patss = []
 legacy-hsmm = []
 accelerators = [
     "numba",
-    "cython",
 ]
 docs = [
     "sphinx>=8.0",

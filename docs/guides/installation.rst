@@ -22,7 +22,7 @@ Optional extras
      - Adds
      - For
    * - ``tsseg[accelerators]``
-     - Numba, Cython
+     - Numba
      - AutoPlait, CLaP, ClaSP and E-Agglo (required); Gaussian HMM, HDP-HSMM, PELT, DynP, BinSeg, BottomUp, Window and Seeded BinSeg (speed-up)
    * - ``tsseg[aeon]``
      - aeon's time series classifiers
@@ -60,6 +60,10 @@ Optional extras
    * - ``tsseg[all]``
      - everything above
      -
+
+``tsseg[accelerators]`` installs Numba. Cython is not needed by tsseg;
+install it separately if another package or a manual source build needs it.
+Other dependencies can still install Cython for their own requirements.
 
 The ``tsseg[patss]`` extra installs nothing: the deprecated ``PatssDetector``
 needs ``npbad``, which is not on PyPI and must be installed by hand.

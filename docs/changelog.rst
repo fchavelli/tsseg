@@ -9,6 +9,11 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* The ``accelerators`` extra and the Conda environment recipe no longer
+  request Cython, which tsseg does not use. Numba and detector behaviour
+  are unchanged. Install Cython explicitly for other packages or manual
+  source builds that require it; existing installations retain it.
+
 * ESPRESSO's matrix profile now returns z-normalised Euclidean distances
   directly. The FFT helper already took their square root; a second root at
   the self-join return transformed the distances again. Nearest-neighbour
