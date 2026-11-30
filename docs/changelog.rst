@@ -15,7 +15,15 @@ Unreleased
   Correct the link to the installation guide.
 * Add a Contributor Covenant Code of Conduct, contribution workflow, security
   policy and support guide, with GitHub issue forms and a pull request template.
-
+* New online detector ``FLOSSDetector`` (FLOSS, Gharghabi et al., ICDM 2017),
+  the online counterpart of ``FLUSSDetector``: it keeps the last
+  ``sliding_window_size`` points (10,000 by default), updates their
+  one-directional matrix profile point by point with ``stumpy.floss``, and
+  reports a change point where the one-directional corrected arc curve drops
+  below ``threshold`` (0.45 by default), at least ``exclusion_factor *
+  window_size`` points after the previous one. Univariate and multivariate
+  (mean of the curves of the channels), unsupervised; needs the ``fluss``
+  extra. ``FLUSSDetector`` and its outputs are unchanged.
 * New ``OnlineF1Score(max_delay=...)`` metric for online event logs. Matching
   uses the first detection time in each true change's half-open deadline
   interval, bounded by the next change. Returns F1@D, precision, recall,
