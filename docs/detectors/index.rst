@@ -44,6 +44,7 @@ Change point detection
    bocd
    bottomup
    changefinder
+   changefinder_online
    changeforest
    clasp
    class
@@ -105,7 +106,8 @@ Online detectors
 
 An online detector (tag ``capability:online``, base class
 ``tsseg.algorithms.base_online.BaseOnlineSegmenter``; for now
-:doc:`ClaSS <class>`) also ingests a stream:
+:doc:`ClaSS <class>` and :doc:`ChangeFinder online <changefinder_online>`)
+also ingests a stream:
 
 * ``update(X)`` takes new points (a scalar, ``k`` univariate points, or a
   ``(k, n_channels)`` block) and returns the change points detected meanwhile
