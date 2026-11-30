@@ -1,7 +1,7 @@
 """Measure E-Agglo runtime and diagnose over-segmentation on bundled data.
 
 Run from a source checkout with ``PYTHONPATH=. python
-examples/eagglo_diagnostics.py > /tmp/eagglo.jsonl``. Install the ``accelerators``
+scripts/diagnostics/eagglo_diagnostics.py > /tmp/eagglo.jsonl``. Install the ``accelerators``
 extra first. Add ``--all-mocap`` for the normalised nine-trial diagnostic.
 Timings exclude initial numba compilation. Output is one JSON object
 per fit; labels are used only for scoring and the explicitly labelled shuffle
