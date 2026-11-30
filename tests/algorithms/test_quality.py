@@ -59,6 +59,11 @@ KNOWN_FAILURES: dict[str, str] = {
         "[144, 306] guided; [306] unsupervised: the AR model predicts the "
         "change at 700, which leaves no peak near it"
     ),
+    "ChangeFinderOnlineDetector": (
+        "[94, 139, 300] (online, no guided mode): two early alarms while the "
+        "data-driven threshold rests on few scores, and no alarm near 700, as "
+        "for ChangeFinderDetector"
+    ),
     "ClaSSDetector": (
         "none (online, no guided mode; defaults): as for ClaspDetector, "
         "z-normalised windows of white noise hide mean shifts"

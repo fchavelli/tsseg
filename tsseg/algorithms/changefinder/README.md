@@ -95,6 +95,23 @@ The implementation consists of two modules:
   change points are fused by the number of channels that detect one
   within `tolerance` (see the `tolerance` docstring).
 
+### Online detector
+
+- `online.py` – `ChangeFinderOnlineDetector` (inherits
+  `BaseOnlineSegmenter`): the same score, computed point by point by the
+  SDAR code above (equal to the batch score at every point on any series
+  of at least `2 * max(2k, 30) + T` points), with an alarm at each upward
+  crossing of a threshold (fixed, or the mean plus `threshold_factor`
+  standard deviations of the positive scores seen so far) at least
+  `min_distance` points (default 20, the paper's alarm policy, Section 5.2)
+  after the previous one. The position of a change point is the largest
+  first-stage score among the last `T` points (not in the paper).
+- Reproduction: `tests/reproduction/test_changefinder_online_paper.py`
+  (marker `reproduction`) regenerates the paper's simulated data sets
+  (Section 5): averaged benefit 0.783 at a false alarm rate of 0 and 0.901
+  at 0.077 (Fig. 8, read off: about 0.75 and 0.87), and the qualitative
+  claims of Figs. 3 and 7 with the default parameters.
+
 ## Usage
 
 ```python
