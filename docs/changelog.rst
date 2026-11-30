@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Clarify the getting-started guide's constructor-based guidance: passing
+  ``y`` does not set change-point or state counts for the illustrated
+  detectors, and DynP still uses a fixed count when ``n_cps`` is omitted.
+  Correct the link to the installation guide.
 * New ``OnlineF1Score(max_delay=...)`` metric for online event logs. Matching
   uses the first detection time in each true change's half-open deadline
   interval, bounded by the next change. Returns F1@D, precision, recall,
