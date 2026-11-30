@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Move the E-Agglo diagnostic and calibration scripts and the SNLDS audit
+  script and results to ``scripts/diagnostics/``. ``examples/`` now contains
+  only the worked gallery examples and their supporting files; detector
+  guides use the updated commands.
 * New ``OnlineF1Score(max_delay=...)`` metric for online event logs. Matching
   uses the first detection time in each true change's half-open deadline
   interval, bounded by the next change. Returns F1@D, precision, recall,
@@ -254,7 +258,7 @@ modules are removed without deprecation. New:
   Python list for every partition. The statistic and returned segmentation
   are unchanged. A local 4,000-point, four-channel example took 1.67 s instead
   of 18.06 s after initial compilation; time and memory remain quadratic.
-  The detector guide and ``examples/eagglo_diagnostics.py`` explain and
+  The detector guide and ``scripts/diagnostics/eagglo_diagnostics.py`` explain and
   illustrate the distinct causes of over-segmentation: the inherited ``ecp``
   statistic, penalty scale, initial partition and serial dependence.
   A separate MoCap calibration example recommends per-channel
