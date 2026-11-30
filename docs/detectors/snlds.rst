@@ -74,16 +74,24 @@ the single series it segments.
 
 .. note::
 
-   Training is not reproducible from run to run. Two fits with the same
-   ``random_state`` start from the same weights and draw the same windows, but
-   TensorFlow does not compute the training identically in every run, even after
-   ``tf.config.experimental.enable_op_determinism()``, and over 2,000 steps the
-   differences can lead to another model. On a series of three segments with
-   clear mean shifts (1,000 points), three runs with the default
-   ``random_state`` gave adjusted Rand indices of 0.43, 0.43 and 0.40, and
-   seeds 0 to 4 gave 0.03 to 0.57: the seed matters more than the run. Prediction
-   samples the continuous states once, so two calls to ``predict`` on one fitted
-   model can still differ on a few labels.
+   With an integer ``random_state``, fit and predict are reproducible: two
+   fits start from the same weights, draw the same windows and the same
+   posterior samples, and give the same model; two calls to ``predict`` on
+   one fitted model give the same labels. The inference network samples the
+   continuous states inside a TensorFlow while loop that runs several steps
+   in parallel, and each step draws its noise with a stateless seed derived
+   from the step index, so the order in which the steps run does not matter.
+   This holds on one machine and one TensorFlow build (checked on CPU; GPU
+   kernels were not checked). With ``random_state=None``, every fit draws new
+   windows and initial weights. The outcome depends strongly on the seed: on
+   a series of three segments with clear mean shifts (1,000 points), seeds 0
+   to 4 gave adjusted Rand indices of 0.03 to 0.57.
+
+   Earlier versions took the noise draws in a variable order, so two fits with
+   the same ``random_state`` differed (three runs gave 0.43, 0.43 and 0.40 on
+   the series above), and so could two predictions. The figures on this page
+   were measured with those versions: the draws are now different ones, so
+   individual fits differ from the reported ones.
 
 Implementation audit
 --------------------
@@ -350,8 +358,9 @@ Parameters
    * - ``random_state``
      - int / None
      - ``42``
-     - Seed of the training windows, of the initial weights and of TensorFlow
-       (training still differs from run to run, see the note above).
+     - Seed of the training windows, of the initial weights and of TensorFlow,
+       which seeds the posterior samples (fit and predict are reproducible,
+       see the note above).
    * - ``verbose``
      - int
      - ``0``
