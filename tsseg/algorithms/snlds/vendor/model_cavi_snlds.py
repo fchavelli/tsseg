@@ -14,7 +14,8 @@
 # limitations under the License.
 # Modified for tsseg (2026): relative imports; Keras 3 posterior RNN initial
 # states and positional calls; track covariance weights and evaluate their
-# transforms inside call so trainable scales receive gradients.
+# transforms inside call so trainable scales receive gradients; posterior
+# samples of RnnInferenceNetwork.call drawn with per-step stateless seeds.
 # Upstream: https://github.com/google-research/google-research/tree/5b09c22d73a9d35eb6c5d2a99b95677a45053466/snlds
 
 """Collapsed Amortized Variational Inference for SNLDS.
@@ -426,6 +427,13 @@ class RnnInferenceNetwork(tf.keras.Model):
     ta_names = ["rnn_states", "latent_states", "entropies", "log_probs"]
     tas = [tf.TensorArray(tf.float32, num_steps, name=n) for n in ta_names]
 
+    # Modified for tsseg: up to `parallel_iterations` steps draw their noise
+    # concurrently, so a stateful seed handed the draws out in a variable
+    # order. One stateful draw per call gives a seed; step t then samples with
+    # a stateless seed derived from it and t.
+    call_seed = tf.random.uniform(
+        [2], minval=tf.int32.min, maxval=tf.int32.max, dtype=tf.int32,
+        seed=random_seed)
     t0 = tf.constant(0, tf.int32)
     loopstate = namedtuple("LoopState", "rnn_state latent_encoded")
 
@@ -471,7 +479,8 @@ class RnnInferenceNetwork(tf.keras.Model):
           rnn_input,
           prev_rnn_state)
       dist = self.posterior_dist(rnn_out)
-      latent_state = dist.sample(seed=random_seed)
+      latent_state = dist.sample(
+          seed=tf.random.experimental.stateless_fold_in(call_seed, t))
 
       ## rnn_state is a list of [batch_size, rnn_hidden_dim],
       ## after TA.stack(), the dimension will be

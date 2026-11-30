@@ -18,9 +18,9 @@ highest posterior probability.
 - Univariate and multivariate
 - Requires TensorFlow, TensorFlow Probability and `tf-keras` (`pip install tsseg[snlds]`)
 - Slow: about 0.1 s per gradient step on one CPU thread with the defaults
-- Not reproducible from run to run: `random_state` fixes the initial weights
-  and the training windows, but TensorFlow does not compute the training
-  identically from run to run (see the class docstring)
+- Reproducible with an integer `random_state` (default 42): it fixes the
+  initial weights, the training windows and the posterior samples, drawn with
+  per-step stateless seeds (see the class docstring)
 
 ## Implementation
 
@@ -33,8 +33,9 @@ TensorFlow code.
 - Changes: relative imports; Keras 3 compatible initial states (including LSTM)
   and calls of the posterior RNN; destination-state indexing of the expected
   complete-data score; exact collapsed objectives using forward normalizers;
-  tracked Gaussian scale parameters transformed inside the training graph.
-  Each modified file says so in its header.
+  tracked Gaussian scale parameters transformed inside the training graph;
+  posterior samples of the inference network drawn with per-step stateless
+  seeds. Each modified file says so in its header.
 - Licence: Apache License 2.0 (Copyright The Google Research Authors)
 - Licence file: `vendor/LICENSE`
 
