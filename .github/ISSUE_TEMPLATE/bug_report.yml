@@ -1,0 +1,44 @@
+name: Bug report
+description: Report an error or unexpected behavior in tsseg.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search existing issues before submitting a report.
+        For security vulnerabilities, follow our [security policy](https://github.com/fchavelli/tsseg/blob/main/SECURITY.md) and report privately.
+        Use synthetic data and remove confidential information from examples and logs.
+        Participation follows our [Code of Conduct](https://github.com/fchavelli/tsseg/blob/main/CODE_OF_CONDUCT.md).
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+      description: Describe what you expected, what happened, and the detector or metric involved.
+    validations:
+      required: true
+  - type: textarea
+    id: reproducer
+    attributes:
+      label: Minimal runnable example
+      description: Include imports, synthetic input data, parameters, and the call that reproduces the problem.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the tsseg version or commit, Python version, operating system, and relevant optional dependencies or extras.
+      placeholder: |
+        tsseg:
+        Python:
+        Operating system:
+        Optional dependencies and versions:
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Traceback or logs
+      description: Paste the full traceback if there is one. Remove any sensitive information.
+      render: text

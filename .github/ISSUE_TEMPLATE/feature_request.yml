@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest an improvement or discuss a new detector.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search existing issues and pull requests before proposing a change.
+        Participation follows our [Code of Conduct](https://github.com/fchavelli/tsseg/blob/main/CODE_OF_CONDUCT.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Describe the task you want to accomplish and what is missing from tsseg today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior or API you would like. A small usage example is helpful.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Mention existing detectors, workarounds, or other approaches you have considered.
+  - type: textarea
+    id: references
+    attributes:
+      label: References and implementation source
+      description: For a new detector, include the paper, upstream source, license, and any new dependencies. Otherwise, add relevant context.
