@@ -13,6 +13,22 @@ Unreleased
   request Cython, which tsseg does not use. Numba and detector behaviour
   are unchanged. Install Cython explicitly for other packages or manual
   source builds that require it; existing installations retain it.
+0.5.0 (2026-11-29)
+------------------
+
+Upgrading from 0.4.0: outputs change for ``TireDetector`` (every domain,
+including the default ``domain="both"``), ``TiccDetector`` (``window_size >
+1``), ``SNLDSDetector`` (new training defaults) and ``FLUSSDetector`` (its
+default ``"ensembling"`` strategy); earlier scores of these detectors need to
+be recomputed. Outputs may change for ``EspressoDetector`` (three or more chain
+expansions), for the ``"ensembling"`` strategy of ``BOCDDetector``,
+``BeastDetector`` and ``ChangeFinderDetector`` (whose default ``tolerance`` is
+now 1% for BOCD and ChangeFinder), for ``model="normal"`` of the ruptures
+detectors and for ``LaplacianDetector`` on duplicate frames or zero
+bandwidths. The other detectors keep their outputs with their defaults.
+Active detector constructors are keyword-only: positional calls still work
+with a ``FutureWarning`` for at least one release. New:
+``FLUSSDetector(multivariate_strategy="cac_mean")``.
 
 * ESPRESSO's matrix profile now returns z-normalised Euclidean distances
   directly. The FFT helper already took their square root; a second root at
