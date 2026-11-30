@@ -3,6 +3,18 @@ Contributions
 
 We welcome contributions to ``tsseg``! Whether it's adding a new algorithm, improving documentation, or fixing bugs, your help is appreciated.
 
+Community guidelines
+--------------------
+
+The `contribution workflow <https://github.com/fchavelli/tsseg/blob/main/CONTRIBUTING.md>`_
+covers reporting issues, preparing a change, and opening a pull request.
+All participants are expected to follow the
+`Code of Conduct <https://github.com/fchavelli/tsseg/blob/main/CODE_OF_CONDUCT.md>`_.
+For usage questions, see
+`Support <https://github.com/fchavelli/tsseg/blob/main/SUPPORT.md>`_.
+Report vulnerabilities privately using the
+`security policy <https://github.com/fchavelli/tsseg/blob/main/SECURITY.md>`_.
+
 Development Setup
 -----------------
 

@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Add a Contributor Covenant Code of Conduct, contribution workflow, security
+  policy and support guide, with GitHub issue forms and a pull request template.
+
 * New ``OnlineF1Score(max_delay=...)`` metric for online event logs. Matching
   uses the first detection time in each true change's half-open deadline
   interval, bounded by the next change. Returns F1@D, precision, recall,

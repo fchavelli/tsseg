@@ -327,9 +327,12 @@ make lint                                # ruff check + ruff format --check, as 
 make docs                                # build the documentation, as in CI (needs tsseg[docs])
 ```
 
-The [contributing guide](https://fchavelli.github.io/tsseg/guides/contributing.html)
-covers the development setup, the code style and the tests a new detector must
-pass.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow and the
+[development guide](https://fchavelli.github.io/tsseg/guides/contributing.html)
+for the setup, code style and tests a new detector must pass. Participation
+follows the [Code of Conduct](CODE_OF_CONDUCT.md). For help, see
+[Support](SUPPORT.md); report vulnerabilities privately using the
+[security policy](SECURITY.md).
 
 ## Citation
 
