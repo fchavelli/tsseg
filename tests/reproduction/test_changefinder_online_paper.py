@@ -13,8 +13,9 @@ jumps by 5 at ``1000 x`` for ``x = 1, ..., 9``. Ten realisations (seeds 0 to
 9); the paper does not say how many it used for Fig. 8.
 
 Protocol (Section 5.2): an effective alarm is the first alarm at or after a
-change point; it earns the benefit ``1 - (t - t*) / 20`` when it comes less
-than 20 points after the change point ``t*`` (equation (8)), and 0 otherwise.
+change point (here, before the next one); it earns the benefit
+``1 - (t - t*) / 20`` when it comes less than 20 points after the change
+point ``t*`` (equation (8)), and 0 otherwise.
 The averaged benefit is the mean over the nine change points; the false
 alarm rate is the number of alarms that are not effective over the number of
 alarms. Alarms less than 20 points after the previous one are ignored
@@ -33,8 +34,12 @@ Result (2026-11-30): averaged benefit 0.783 at a false alarm rate of 0
 (threshold at the 0.99 quantile) and 0.901 at 0.077 (0.98 quantile), 3
 points above the paper at both. Departures: second-stage order and loss, an alarm per
 upward crossing of the threshold (the paper alarms at every point above it
-outside the refractory period; measured: same benefit and false alarm rate
-from the 0.98 quantile up), other realisations of the data.
+outside the refractory period; measured by the independent review: same
+benefit and false alarm rate from the 0.97 quantile up, nearly so at 0.95),
+the variance of the logarithmic loss (already updated with the point it
+scores, where equation (1) uses the previous model), other realisations of
+the data. The second data set (Figs. 4, 5 and 9) and Fig. 10 are not
+reproduced.
 Tolerance: benefit at most 0.05 below the paper's at each false alarm rate
 (figure read to about 0.02, plus the departures above), and within 0.005 of
 the observed values (deterministic code and seeds). Runtime about 2 minutes.
@@ -75,13 +80,14 @@ def _data_set(seed: int) -> np.ndarray:
 
 def _benefit_and_false_alarm_rate(alarms: np.ndarray) -> tuple[float, float]:
     effective, benefit = set(), []
-    for cp in CHANGE_POINTS:
-        after = np.flatnonzero(alarms >= cp)
-        if after.size and alarms[after[0]] < cp + 20:
-            effective.add(int(after[0]))
-            benefit.append(1.0 - (alarms[after[0]] - cp) / 20.0)
-        else:
+    for cp, end in zip(CHANGE_POINTS, np.r_[CHANGE_POINTS[1:], N_POINTS], strict=True):
+        after = np.flatnonzero((alarms >= cp) & (alarms < end))
+        if not after.size:
             benefit.append(0.0)
+            continue
+        effective.add(int(after[0]))
+        delay = alarms[after[0]] - cp
+        benefit.append(1.0 - delay / 20.0 if delay < 20 else 0.0)
     n_alarms = max(alarms.shape[0], 1)
     return float(np.mean(benefit)), (alarms.shape[0] - len(effective)) / n_alarms
 

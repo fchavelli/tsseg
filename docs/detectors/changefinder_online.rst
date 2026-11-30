@@ -24,9 +24,9 @@ the prediction losses of its first points, which the moving averages then
 delay.
 
 By default, the threshold is the mean plus ``threshold_factor`` (2) standard
-deviations of the positive scores seen so far: the data-driven threshold of
-:doc:`ChangeFinder <changefinder>`, which uses the whole series, computed on
-the past only. A fixed ``threshold`` replaces it.
+deviations of the positive scores seen so far, the current one included: the
+data-driven threshold of :doc:`ChangeFinder <changefinder>`, which uses the
+whole series. A fixed ``threshold`` replaces it.
 
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
@@ -121,16 +121,26 @@ Implementation notes
 - The score is computed by the SDAR code of ``ChangeFinderDetector``; tests
   check that both give the same value at every point (bit for bit) on any
   series long enough for the second stage to start.
+- Departures of that shared score from the paper: the logarithmic loss of a
+  point uses the residual variance already updated with that point, where
+  the paper scores it under the model learned up to the previous point
+  (equation (1)); the models are initialised by Yule-Walker estimates on
+  ``max(2 * order, 30)`` points, where the paper learns online from the
+  start with dummy scores for the first averages (Section 3.1, equation
+  (3)).
 - Alarms: one alarm per upward crossing of the threshold; a crossing within
   the refractory period is not raised later. The paper raises an alarm at
   every point above the threshold outside the refractory period, so a score
-  that stays above it raises an alarm every ``min_distance + 1`` points; it
-  sets the threshold by hand. ``ChangeFinderDetector`` instead keeps, over the
+  that stays above it raises an alarm every ``min_distance`` points; it sets
+  the threshold by hand. ``ChangeFinderDetector`` instead keeps, over the
   whole series, the local maxima above a threshold computed on all the scores.
 - Early in the stream, the data-driven threshold rests on few scores, and
-  false alarms are more likely there.
+  false alarms are more likely there. It keeps the positive scores, as the
+  batch class: with the logarithmic loss, most change point scores are
+  negative, and the rule applies to their upper tail.
 - The change point position is not part of the paper, which scores alarms by
-  their detection time.
+  their detection time. When an alarm comes ``smooth_window`` points or more
+  after the change, the position falls after the change.
 - Multivariate series are reduced to the L2 norm of their channels at each
   point (``multivariate_strategy="l2"`` of ``ChangeFinderDetector``).
 - Reproduction (``tests/reproduction/test_changefinder_online_paper.py``),
@@ -138,9 +148,11 @@ Implementation notes
   paper's settings as far as they can be expressed (order 2, :math:`r =
   0.02`, :math:`T = 5`), the averaged benefit is 0.783 at a false alarm rate
   of 0 and 0.901 at 0.077, against about 0.75 and 0.87 read off Fig. 8. With
-  the defaults, alarms follow the jumps of mean of size :math:`10 - x` for
-  :math:`x \le 6` and every increase of the variance but no decrease, as in
-  Figs. 3 and 7. On the first data set (jumps of 5), the median delay is 2
+  the defaults (not the paper's settings) and the data-driven threshold,
+  alarms follow the jumps of mean of size :math:`10 - x` for :math:`x \le
+  6` and every increase of the variance but no decrease, the claims of
+  Section 5.1 (Figs. 3 and 7). The second data set (Figs. 4, 5 and 9) is not
+  reproduced. On the first data set (jumps of 5), the median delay is 2
   points and 93% of the positions are within 2 points of the change; the
   scores of the changes raise the data-driven threshold, and all 17 false
   alarms of the ten series come before the first change. On a change-free

@@ -194,8 +194,10 @@ class ChangeFinderOnlineDetector(BaseOnlineSegmenter):
     threshold : float or None, default=None
         Alarm threshold on the change point score. ``None`` uses, at each
         point, ``mean + threshold_factor * std`` of the positive scores seen
-        so far (the data-driven threshold of :class:`ChangeFinderDetector`,
-        computed on the past only).
+        so far, the current one included (the data-driven threshold of
+        :class:`ChangeFinderDetector`, which uses the whole series). With the
+        logarithmic loss, scores can be negative, and so can a fixed
+        threshold.
     threshold_factor : float, default=2.0
         Number of standard deviations of the data-driven threshold.
     min_distance : int, default=20
@@ -210,9 +212,15 @@ class ChangeFinderOnlineDetector(BaseOnlineSegmenter):
     **Score.** The change point score at each index equals that of
     :class:`ChangeFinderDetector` with the same ``order``, ``discount``,
     ``smooth_window`` and ``score``: both use the same SDAR code, and every
-    value depends on past points only. The first ``max(2 * order, 30)``
-    points initialise the first model (Yule-Walker estimates) and the second
-    model is initialised on as many averaged scores, so the score is zero on
+    value depends on past points only. As in the batch class, the
+    logarithmic loss of a point uses the residual variance already updated
+    with that point, where the paper's score is the loss under the model
+    learned up to the previous point (equation (1), Fig. 1); the predicted
+    mean is the previous model's. The first ``max(2 * order, 30)`` points
+    initialise the first model (Yule-Walker estimates) and the second model
+    is initialised on as many averaged scores, where the paper learns online
+    from the start (Section 3.1) with dummy scores for the first averages
+    (equation (3)), so the score is zero on
     the first ``2 * max(2 * order, 30) + smooth_window`` points (67 by
     default) and alarms start ``smooth_window - 1`` points later (73 by
     default). Shorter series give no change point (the batch class falls
@@ -225,14 +233,19 @@ class ChangeFinderOnlineDetector(BaseOnlineSegmenter):
     maxima above a threshold computed on all the scores. The paper raises an
     alarm at every point above the threshold, outside the refractory period,
     so a score that stays above the threshold raises one alarm every
-    ``min_distance + 1`` points; here it raises one. The paper sets its
-    threshold by hand, with no data-driven rule.
+    ``min_distance`` points; here it raises one. The paper sets its
+    threshold by hand, with no data-driven rule. The data-driven threshold
+    keeps the batch class's positive scores: with the logarithmic loss, most
+    change point scores are negative, and the rule applies to their upper
+    tail.
 
     **Position.** ChangeFinder does not estimate where a change starts (the
     paper scores alarms by their time). The position of an event is the
     index of the largest first-stage score among the last ``smooth_window``
     points, after the previous change point: a change raises the prediction
-    losses of its first points, which the moving averages then delay.
+    losses of its first points, which the moving averages then delay. When
+    the alarm comes ``smooth_window`` points or more after the change, the
+    change has left the look-back window and the position falls after it.
 
     **Defaults.** Those of :class:`ChangeFinderDetector`, so that both give
     the same scores by default. The paper's simulations (Section 5) use an
@@ -286,7 +299,7 @@ class ChangeFinderOnlineDetector(BaseOnlineSegmenter):
             description="Loss of both stages.",
         ),
         "threshold": ParamDef(
-            constraint=Interval(float, 0, None, Closed.LEFT),
+            constraint=Interval(float, None, None, Closed.NEITHER),
             nullable=True,
             description="Alarm threshold (None = mean + factor * std of the past).",
         ),
