@@ -13,6 +13,7 @@ Unreleased
   request Cython, which tsseg does not use. Numba and detector behaviour
   are unchanged. Install Cython explicitly for other packages or manual
   source builds that require it; existing installations retain it.
+
 0.5.0 (2026-11-29)
 ------------------
 
