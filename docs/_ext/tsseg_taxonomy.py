@@ -241,6 +241,10 @@ METHODS = [
     # ---- Change point detection: profile + peaks
     _m("ChangeFinder", "ChangeFinderDetector", "changefinder", "profile", "model",
        "two-stage autoregressive outlier scores", "Takeuchi & Yamanishi (2006), TKDE", "dn"),
+    _m("ChangeFinder online", "ChangeFinderOnlineDetector", "changefinder_online",
+       "profile", "model",
+       "online: alarm when the two-stage outlier score crosses a threshold",
+       "Takeuchi & Yamanishi (2006), TKDE", "dn"),
     _m("SST", "SSTDetector", "sst", "profile", "model",
        "subspaces of past and future Hankel matrices",
        "Idé & Tsuda (2007), SDM; Weber & Lenz (2025), IEEE Access", "nl log l"),

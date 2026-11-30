@@ -38,10 +38,22 @@ significant.
   `tsseg/algorithms/clap/` (claspy's `clasp.py`, `nearest_neighbour.py`,
   `distance.py`, `utils.py`, `window_size.py`, `validation.py`). Its
   behavioural changes (thread count resolution, ClaSS runs single-threaded;
-  a p-value of 1 when a rank-sum sample is empty) leave the outputs of ClaSS
-  unchanged in the tests, which compare it with claspy itself.
+  a p-value of 1 when a rank-sum sample is empty) left the change points and
+  detection times of ClaSS equal to claspy's in tests (2026-11-29, before the
+  split rule below).
+- Split rule of the authors' code (ermshaua/classification-score-stream,
+  commit `704b3de`, `src/clazz/segmentation.py`, `run`), in
+  `StreamingClaSPSegmentation.update`: the change point is the profile
+  `argmax + window_size` before the edge checks, so a maximum whose change
+  point lies within `5 * window_size` of the window edge is rejected, and the
+  next segment starts at the reported change point. claspy added
+  `window_size` to the logged position only: its edge check never fired, a
+  change that had just entered the window was placed early (29 to 111 points
+  at `window_size` 42 to 74 on sine-to-noise tests), and the next segment
+  started `window_size` points before the reported change point. The
+  reported position formula is unchanged.
 - `StreamingClaSPSegmentation.plot` (matplotlib) removed.
-- Code formatted with ruff; no other change.
+- Code formatted with ruff.
 - The wrapper always runs claspy with `log_cps=True` (global positions) and
   records, for each change point, the index of the point whose `update`
   emitted it. When `predict` reaches the end of a series before the warm-up
@@ -53,10 +65,9 @@ significant.
 
 - Significance test: claspy uses all the cross-validated labels of the
   window; the paper resamples 1,000 labels with replacement (Section 3.3).
-- Split selection (claspy only): `cp = argmax` of the profile, so the guard
-  `profile[cp:-min_seg_size]` never fires; the authors' code uses
-  `argmax + window_size` and rejects maxima at the edge. claspy also sets the
-  next segment start `window_size` points before the reported change point.
+  claspy also splits the labels at the profile argmax, where the authors'
+  code splits them at the change point (`argmax + window_size`) and leaves
+  out the `window_size` labels after it. claspy's test is kept.
 - `score="accuracy"` has no effect in claspy (the profile always uses the
   macro F1 score): the wrapper does not expose `score`.
 - `k_neighbours >= excl_radius` makes claspy fail at the first scoring; the
@@ -70,8 +81,8 @@ significant.
 ## Reproduction
 
 `tests/reproduction/test_class_tssb.py` (marker `reproduction`): mean
-Covering 0.838 on the 75 TSSB series with the defaults; the authors' code
-scores 0.807 (their per-series results,
+Covering 0.848 on the 75 TSSB series with the defaults (claspy: 0.838); the
+authors' code scores 0.807 (their per-series results,
 `experiments/competitor_TSSB/ClaSS.csv.gz`). The paper reports 81.2% over
 TSSB and UTSA together (Table 3).
 

@@ -228,6 +228,7 @@ homogeneous, with filters and search.
 | [BottomUp](https://fchavelli.github.io/tsseg/detectors/bottomup.html)<br>`BottomUpDetector` | greedy bottom-up merging | ✓ | ✓ | Keogh et al. (2001), ICDM |
 | [changeforest](https://fchavelli.github.io/tsseg/detectors/changeforest.html) 📦<br>`ChangeForestDetector` | random forest classifier between segments | ✓ | ✓ | Londschien et al. (2023), JMLR |
 | [ChangeFinder](https://fchavelli.github.io/tsseg/detectors/changefinder.html)<br>`ChangeFinderDetector` | two-stage autoregressive outlier scores | ✓ | ✓ | Takeuchi & Yamanishi (2006), TKDE |
+| [ChangeFinder online](https://fchavelli.github.io/tsseg/detectors/changefinder_online.html)<br>`ChangeFinderOnlineDetector` | online alarms on the two-stage autoregressive outlier score (`update` API) | ✓ | | Takeuchi & Yamanishi (2006), TKDE |
 | [ClaSP](https://fchavelli.github.io/tsseg/detectors/clasp.html) 📦<br>`ClaspDetector` | classification score profile | ✓ | ✓ | Ermshaus et al. (2023), DMKD |
 | [ClaSS](https://fchavelli.github.io/tsseg/detectors/class.html) 📦<br>`ClaSSDetector` | online classification score stream (`update` API) | ✓ | | Ermshaus et al. (2024), PVLDB |
 | [DynP](https://fchavelli.github.io/tsseg/detectors/dynp.html)<br>`DynpDetector` | exact dynamic programming | | ✓ | Auger & Lawrence (1989) |
@@ -327,9 +328,12 @@ make lint                                # ruff check + ruff format --check, as 
 make docs                                # build the documentation, as in CI (needs tsseg[docs])
 ```
 
-The [contributing guide](https://fchavelli.github.io/tsseg/guides/contributing.html)
-covers the development setup, the code style and the tests a new detector must
-pass.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow and the
+[development guide](https://fchavelli.github.io/tsseg/guides/contributing.html)
+for the setup, code style and tests a new detector must pass. Participation
+follows the [Code of Conduct](CODE_OF_CONDUCT.md). For help, see
+[Support](SUPPORT.md); report vulnerabilities privately using the
+[security policy](SECURITY.md).
 
 ## Citation
 
