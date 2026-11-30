@@ -72,9 +72,10 @@ class SNLDSDetector(BaseSegmenter):
         Initial weight of the cross-entropy regulariser.
     random_state : int or None, default=42
         Seed of the training windows, of the initial weights, and of
-        TensorFlow (global seed, set at the start of ``fit`` and ``predict``).
-        Training is still not reproducible from run to run, and two calls to
-        ``predict`` on one fitted model can differ on a few labels (see Notes).
+        TensorFlow (global seed, set at the start of ``fit`` and ``predict``),
+        which seeds the posterior samples. With an integer, fit and predict
+        are reproducible (see Notes); ``None`` draws new windows and weights
+        at every fit.
     verbose : int, default=0
         Log the objective ten times during training when ``>= 1``.
     axis : int, default=0
@@ -103,15 +104,17 @@ class SNLDSDetector(BaseSegmenter):
     here the windows come from the single series to segment. Prediction uses
     the whole series.
 
-    Two fits with the same ``random_state`` start from the same weights and draw
-    the same windows, but TensorFlow does not compute the training identically
-    in every run, even after ``tf.config.experimental.enable_op_determinism()``,
-    and over 2,000 steps the differences can lead to another model. On a series
-    of three segments with clear mean shifts (1,000 points), three runs with
-    the default ``random_state`` gave adjusted Rand indices of 0.43, 0.43 and
-    0.40, and seeds 0 to 4 gave 0.03 to 0.57: the seed matters more than the
-    run. Prediction samples the continuous states once, so two calls to
-    ``predict`` on one fitted model can still differ on a few labels.
+    Two fits with the same ``random_state`` start from the same weights, draw
+    the same windows and the same posterior samples, so they give the same
+    model, and two calls to ``predict`` on one fitted model give the same
+    labels. The inference network samples the continuous states inside a
+    TensorFlow while loop that runs several steps in parallel; each step draws
+    its noise with a stateless seed derived from the step index, so the order
+    in which the steps run does not change the draws. This holds for one
+    machine and one TensorFlow build (checked on CPU). The outcome still
+    depends strongly on the seed: on a series of three segments with clear
+    mean shifts (1,000 points), seeds 0 to 4 gave adjusted Rand indices of
+    0.03 to 0.57 (measured before the sampling was made reproducible).
 
     The vendored model code comes from Google Research (Apache License 2.0),
     see ``tsseg/algorithms/snlds/vendor``.
@@ -136,9 +139,8 @@ class SNLDSDetector(BaseSegmenter):
         "capability:unsupervised": False,
         "capability:semi_supervised": True,
         "python_dependencies": ["tensorflow", "tensorflow_probability", "tf_keras"],
-        # The inference network samples z inside a TensorFlow while loop; even
-        # with a seed, a few labels can change from one call to the next.
-        "non_deterministic": True,
+        # set to True by __init__ when random_state is None
+        "non_deterministic": False,
     }
 
     _parameter_schema = {
@@ -235,6 +237,8 @@ class SNLDSDetector(BaseSegmenter):
         self.random_state = random_state
         self.verbose = verbose
         super().__init__(axis=axis)
+        if random_state is None:
+            self.set_tags(non_deterministic=True)
 
     # ------------------------------------------------------------------
     # Internal helpers

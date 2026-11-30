@@ -9,6 +9,17 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``SNLDSDetector`` is now reproducible at a fixed ``random_state``: two fits
+  give the same weights and labels, and two calls to ``predict`` on one fitted
+  model give the same labels. The inference network samples the continuous
+  states in a TensorFlow while loop that runs up to ten steps in parallel;
+  with one stateful seed, the steps took their noise draws in a variable
+  order. Each step now samples with a stateless seed derived from one seeded
+  draw per call and the step index, retaining the parallel loop. The
+  ``non_deterministic`` tag is now set only when ``random_state=None``. Outputs
+  change (other noise draws from the same distribution), so SNLDS scores need
+  to be recomputed, as they already did after the new training defaults
+  below.
 * Online detection: new base class
   ``tsseg.algorithms.base_online.BaseOnlineSegmenter`` and tag
   ``capability:online`` (``False`` for every existing detector). An online
@@ -22,6 +33,7 @@ Unreleased
   detection times as claspy). Univariate, unsupervised, ``numba`` required
   (``tsseg[accelerators]``). Mean Covering 0.838 on the 75 TSSB series
   (authors' code: 0.807).
+
 0.5.0 (2026-11-29)
 ------------------
 
