@@ -2,7 +2,7 @@
 # claspy/streaming/segmentation.py, BSD-3-Clause, Copyright (c) 2023, Arik Ermshaus.
 # See LICENSE in this directory. tsseg changes: imports point to the vendored
 # modules of tsseg.algorithms.clap; plot() (matplotlib) removed; formatting
-# (ruff).
+# (ruff); the split offset and edge guard of the authors' code (in update).
 import numpy as np
 from sklearn.exceptions import NotFittedError
 
@@ -245,11 +245,18 @@ class StreamingClaSPSegmentation:
         )
         cp = clasz.split(validation=self.validation, threshold=self.threshold)
 
-        if (
-            cp is None
-            or cp < self.min_seg_size
-            or profile.shape[0] - cp < self.min_seg_size
-        ):
+        if cp is None:
+            return self
+
+        # tsseg change (authors' code, ermshaua/classification-score-stream,
+        # src/clazz/segmentation.py): the change point is the profile argmax
+        # plus window_size before the edge checks, so a maximum whose change
+        # point lies within min_seg_size of the window edge is rejected, and
+        # the next segment starts at the reported change point. claspy added
+        # window_size to the logged position only.
+        cp += self.window_size
+
+        if cp < self.min_seg_size or profile.shape[0] - cp < self.min_seg_size:
             return self
 
         if profile[cp : -self.min_seg_size].shape[0] == 0:
@@ -266,11 +273,7 @@ class StreamingClaSPSegmentation:
 
         if self.log_cps is True:
             global_cp = (
-                self.ingested
-                - self.knn_stream_lag
-                - (profile_end - profile_start)
-                + cp
-                + self.window_size
+                self.ingested - self.knn_stream_lag - (profile_end - profile_start) + cp
             )
             self.change_points.append(global_cp)
 

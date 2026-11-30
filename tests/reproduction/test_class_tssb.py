@@ -15,19 +15,17 @@ parameters, warm-up of ``min(10_000, n)`` points (here ``predict``, which
 ends the warm-up with a shorter series), Covering of the final change points
 against the annotated ones.
 
-Result (2026-11-29): mean Covering 0.838 on the 75 series, 3.1 points above
-the authors' 0.807. The detector reproduces claspy 0.2.8 exactly (same
-change points and detection times, ``tests/algorithms/
-test_class_streaming.py``). claspy departs from the authors' code in its
-significance test (all labels; the authors resample 1,000 with replacement,
-seed 2357, paper Section 3.3), its split selection (no edge guard) and the
-start of the next segment, so per-series results differ and an exact match
-is not expected (an independent review measured 0.848 with the authors' edge
-guard restored). Tolerance: the mean must not fall more than 2 points below
-the authors' (a margin for these departures, which move per-series results
-both ways), and must stay within 0.002 of
-the value observed here (deterministic code; margin for numba ``fastmath``
-on another CPU). Runtime about 3 minutes (TSSB download: 10 MB).
+Result (2026-11-30): mean Covering 0.848 on the 75 series, 4.1 points above
+the authors' 0.807 (claspy 0.2.8 unchanged: 0.838). The detector follows
+claspy 0.2.8 with the split rule of the authors' code (edge guard and start
+of the next segment, ``tests/algorithms/test_class_streaming.py``). It keeps
+claspy's significance test (all labels, split at the profile argmax; the
+authors resample 1,000 labels with replacement, seed 2357, paper Section
+3.3), so per-series results differ and an exact match is not expected. Tolerance: the mean must not fall more than 2 points below the
+authors' (a margin for this departure, which moves per-series results both
+ways), and must stay within 0.002 of the value observed here (deterministic
+code; margin for numba ``fastmath`` on another CPU). Runtime about 3 minutes
+(TSSB download: 10 MB).
 """
 
 from __future__ import annotations
@@ -43,8 +41,8 @@ pytestmark = pytest.mark.reproduction
 
 #: Mean Covering of the authors' code on the 75 TSSB series.
 REFERENCE_COVERING = 0.807
-#: Mean Covering of this detector (2026-11-29, reference machine).
-OBSERVED_COVERING = 0.8381
+#: Mean Covering of this detector (2026-11-30, reference machine).
+OBSERVED_COVERING = 0.8483
 #: Largest shortfall accepted below the authors' mean.
 SHORTFALL = 0.02
 #: Regression margin around the observed mean.
