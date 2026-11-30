@@ -88,6 +88,34 @@ result = metric.compute(y_true=[50, 120], y_pred=[60, 180], n_timepoints=200)
 
 Classical (unidirectional) covering score measuring ground-truth coverage only.
 
+## Online Detection Metrics
+
+`OnlineF1Score(max_delay=D)` compares true change point indices (without 0 or
+the series length) against an `EVENT_DTYPE` event log, with the observed
+length passed as `n_timepoints=n`. An alarm matches the latest true change
+only when its detection time is at or after that change and strictly before
+both its deadline `c + D` and the next change. Only the first eligible alarm
+matches; early, late and duplicate alarms are false positives. Event scores
+are ignored, including NaN; tied detection times keep emission order.
+
+```python
+from tsseg.algorithms.base_online import make_events
+from tsseg.metrics import OnlineF1Score
+
+events = make_events([9, 19, 29], [12, 23, 36])
+result = OnlineF1Score(max_delay=5)([10, 20, 30], events, n_timepoints=100)
+# score=2/3, precision=2/3, recall=2/3, mean_delay=2.5,
+# median_delay=2.5, false_alarms_per_10000=100, mean_localization_error=1.
+```
+
+For a detector used with `update`, pass `detector.events_` and
+`n_timepoints=detector.n_seen_`. Delay is `detection_time - true_change`;
+localization error is `abs(position - true_change)`, averaged over matches.
+Delay and localization summaries are NaN without matches. F1, precision and
+recall are 1 when both inputs are empty and 0 when just one is empty. The
+false-alarm rate uses the entire observed duration, including warm-up.
+`max_delay` must be a positive integer; its upper bound is excluded.
+
 ## State Detection Metrics
 
 ### Adapted from scikit-learn

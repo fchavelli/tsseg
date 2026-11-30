@@ -45,7 +45,7 @@ tsseg: time series segmentation in Python
    <div class="ts-stats">
      <div class="ts-stat"><b>30+</b><span>detectors, classic to deep</span></div>
      <div class="ts-stat"><b>2</b><span>tasks: change points and states</span></div>
-     <div class="ts-stat"><b>11</b><span>evaluation metrics</span></div>
+     <div class="ts-stat"><b>12</b><span>evaluation metrics</span></div>
      <div class="ts-stat"><b>592</b><span>series benchmarked in TSB-SEG</span></div>
    </div>
 

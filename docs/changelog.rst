@@ -9,6 +9,11 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* New ``OnlineF1Score(max_delay=...)`` metric for online event logs. Matching
+  uses the first detection time in each true change's half-open deadline
+  interval, bounded by the next change. Returns F1@D, precision, recall,
+  mean/median detection delay, false alarms per 10,000 observed points and
+  mean localization error. Existing metrics and detector outputs are unchanged.
 * ``SNLDSDetector`` is now reproducible at a fixed ``random_state``: two fits
   give the same weights and labels, and two calls to ``predict`` on one fitted
   model give the same labels. The inference network samples the continuous
