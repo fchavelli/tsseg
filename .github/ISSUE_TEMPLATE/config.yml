@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation and support
+    url: https://github.com/fchavelli/tsseg/blob/main/SUPPORT.md
+    about: Find documentation, examples, and guidance for usage questions.
+  - name: Report a security vulnerability privately
+    url: https://github.com/fchavelli/tsseg/blob/main/SECURITY.md
+    about: Use the private reporting contact instead of a public issue.
+  - name: Report a Code of Conduct incident privately
+    url: https://github.com/fchavelli/tsseg/blob/main/CODE_OF_CONDUCT.md#enforcement
+    about: Contact the maintainer privately about community incidents.

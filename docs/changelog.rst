@@ -13,6 +13,9 @@ Unreleased
   ``y`` does not set change-point or state counts for the illustrated
   detectors, and DynP still uses a fixed count when ``n_cps`` is omitted.
   Correct the link to the installation guide.
+* Add a Contributor Covenant Code of Conduct, contribution workflow, security
+  policy and support guide, with GitHub issue forms and a pull request template.
+
 * New ``OnlineF1Score(max_delay=...)`` metric for online event logs. Matching
   uses the first detection time in each true change's half-open deadline
   interval, bounded by the next change. Returns F1@D, precision, recall,
@@ -38,6 +41,13 @@ Unreleased
   stream on a copy, so batch use, metrics and the generic tests are
   unchanged. Existing detectors and their outputs are unchanged.
 * New online detector ``ClaSSDetector`` (ClaSS, Ermshaus et al., PVLDB
+  2024), vendored from claspy 0.2.8 (BSD-3-Clause) with the split rule of
+  the authors' code: a change point within ``5 * window_size`` of the window
+  edge is rejected and the next segment starts at the reported change point
+  (claspy placed a change that had just entered the window early).
+  Univariate, unsupervised, ``numba`` required (``tsseg[accelerators]``).
+  Mean Covering 0.848 on the 75 TSSB series (claspy: 0.838; authors' code:
+  0.807).
   2024), vendored from claspy 0.2.8 (BSD-3-Clause; same change points and
   detection times as claspy). Univariate, unsupervised, ``numba`` required
   (``tsseg[accelerators]``). Mean Covering 0.838 on the 75 TSSB series
