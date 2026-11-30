@@ -116,6 +116,22 @@ REGISTRY: dict[str, DataFile] = {
         license="CC BY 4.0 (UCI Machine Learning Repository)",
         fname="glass.data",
     ),
+    "tssb": DataFile(
+        url=(
+            "https://github.com/ermshaua/time-series-segmentation-benchmark/"
+            "archive/e0c7a1f6cee6874e60cbacd3b8601f2de259606e.zip"
+        ),
+        sha256="7b3a68700d119bc5bba3dd758c74764a4932d34f176b40636c04aff984b96502",
+        reference=(
+            "Ermshaus, Schäfer and Leser, ClaSP: parameter-free time series "
+            "segmentation, DMKD 2023 (TSSB, 75 series); used by Ermshaus, "
+            "Schäfer and Leser, Raising the ClaSS of Streaming Time Series "
+            "Segmentation, PVLDB 2024"
+        ),
+        license="BSD-3-Clause (repository); series derived from the UCR archive",
+        fname="tssb-e0c7a1f.zip",
+        unpack=True,
+    ),
 }
 
 

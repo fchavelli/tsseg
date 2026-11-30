@@ -76,6 +76,7 @@ ALGORITHM_OVERRIDES: dict[str, AlgorithmOverride] = {
         init_kwargs={"n_change_points": 2, "window_size": 10},
         dependencies=("numba",),
     ),
+    "ClaSSDetector": AlgorithmOverride(dependencies=("numba",)),
     "WindowDetector": AlgorithmOverride(init_kwargs={"n_cps": 2}),
     "GaussianHMMDetector": AlgorithmOverride(
         init_kwargs={"random_state": 0, "max_states": 4},

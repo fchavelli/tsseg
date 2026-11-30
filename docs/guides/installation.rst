@@ -23,7 +23,7 @@ Optional extras
      - For
    * - ``tsseg[accelerators]``
      - Numba
-     - AutoPlait, CLaP, ClaSP and E-Agglo (required); Gaussian HMM, HDP-HSMM, PELT, DynP, BinSeg, BottomUp, Window and Seeded BinSeg (speed-up)
+     - AutoPlait, CLaP, ClaSP, ClaSS and E-Agglo (required); Gaussian HMM, HDP-HSMM, PELT, DynP, BinSeg, BottomUp, Window and Seeded BinSeg (speed-up)
    * - ``tsseg[aeon]``
      - aeon's time series classifiers
      - ``ClapDetector``

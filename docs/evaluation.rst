@@ -81,6 +81,59 @@ and combines the two directions (harmonic mean by default).
    GaussianF1Score
    BidirectionalCovering
 
+Online detection metrics
+------------------------
+
+``OnlineF1Score(max_delay=D)`` scores the event log emitted by an online
+detector. Pass true change point indices without ``0`` or ``n``, the
+structured ``EVENT_DTYPE`` array (typically ``detector.events_``), and the
+observed length explicitly as ``n_timepoints=n``.
+
+For each true change :math:`c_i`, only the first event emitted at a time
+:math:`\tau` satisfying :math:`c_i \leq \tau < \min(c_i+D, c_{i+1})` counts
+as a true positive. The final change has no next-change bound. Other events
+are false alarms: an alarm before a change earns no credit for that change,
+and a duplicate alarm remains a false positive. Ties in detection time retain
+the event log's order. Estimated positions and event scores do not affect
+matching; scores may be NaN. All indices are zero-based.
+
+The returned ``score`` is F1@D, alongside ``precision``, ``recall``,
+``mean_delay``, ``median_delay``, ``false_alarms_per_10000`` and
+``mean_localization_error``. Delays use :math:`\tau-c_i`; localization uses
+:math:`|p-c_i|`, both in points and only over matches. With no matches, these
+summaries are NaN. With no changes and no events, F1, precision and recall are
+1; if just one is empty, all three are 0. False alarms are divided by the
+whole observed length, including warm-up.
+
+.. code-block:: python
+
+   from tsseg.algorithms.base_online import make_events
+   from tsseg.metrics import OnlineF1Score
+
+   events = make_events([9, 19, 29], [12, 23, 36])
+   result = OnlineF1Score(max_delay=5).compute(
+       [10, 20, 30], events, n_timepoints=100
+   )
+   # The third event misses its deadline at 35.
+   # score=2/3, mean_delay=2.5, median_delay=2.5,
+   # false_alarms_per_10000=100, mean_localization_error=1.
+
+After streaming with ``detector.update(X)``, the same call accepts
+``detector.events_`` and ``n_timepoints=detector.n_seen_``. A batch
+``predict(X)`` returns positions only: it can be scored with the offline
+metrics above, while online delay evaluation requires the event log.
+
+Choose ``D`` for the application's allowed response time. Its upper bound
+is excluded, so ``D=1`` requires detection exactly at the change. Average run
+length without a change and worst-case delay require controlled simulations;
+they are not estimated here from labelled series.
+
+.. autosummary::
+   :toctree: _autogen
+   :nosignatures:
+
+   OnlineF1Score
+
 State detection metrics
 -----------------------
 

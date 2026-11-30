@@ -9,6 +9,35 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* New ``OnlineF1Score(max_delay=...)`` metric for online event logs. Matching
+  uses the first detection time in each true change's half-open deadline
+  interval, bounded by the next change. Returns F1@D, precision, recall,
+  mean/median detection delay, false alarms per 10,000 observed points and
+  mean localization error. Existing metrics and detector outputs are unchanged.
+* ``SNLDSDetector`` is now reproducible at a fixed ``random_state``: two fits
+  give the same weights and labels, and two calls to ``predict`` on one fitted
+  model give the same labels. The inference network samples the continuous
+  states in a TensorFlow while loop that runs up to ten steps in parallel;
+  with one stateful seed, the steps took their noise draws in a variable
+  order. Each step now samples with a stateless seed derived from one seeded
+  draw per call and the step index, retaining the parallel loop. The
+  ``non_deterministic`` tag is now set only when ``random_state=None``. Outputs
+  change (other noise draws from the same distribution), so SNLDS scores need
+  to be recomputed, as they already did after the new training defaults
+  below.
+* Online detection: new base class
+  ``tsseg.algorithms.base_online.BaseOnlineSegmenter`` and tag
+  ``capability:online`` (``False`` for every existing detector). An online
+  detector ingests a stream with ``update(X)``, which returns the change
+  points detected meanwhile as events (``position``, ``detection_time``,
+  ``score``; append-only log in ``events_``); ``predict(X)`` replays the
+  stream on a copy, so batch use, metrics and the generic tests are
+  unchanged. Existing detectors and their outputs are unchanged.
+* New online detector ``ClaSSDetector`` (ClaSS, Ermshaus et al., PVLDB
+  2024), vendored from claspy 0.2.8 (BSD-3-Clause; same change points and
+  detection times as claspy). Univariate, unsupervised, ``numba`` required
+  (``tsseg[accelerators]``). Mean Covering 0.838 on the 75 TSSB series
+  (authors' code: 0.807).
 * The ``accelerators`` extra and the Conda environment recipe no longer
   request Cython, which tsseg does not use. Numba and detector behaviour
   are unchanged. Install Cython explicitly for other packages or manual

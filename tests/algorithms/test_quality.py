@@ -59,6 +59,10 @@ KNOWN_FAILURES: dict[str, str] = {
         "[144, 306] guided; [306] unsupervised: the AR model predicts the "
         "change at 700, which leaves no peak near it"
     ),
+    "ClaSSDetector": (
+        "none (online, no guided mode; defaults): as for ClaspDetector, "
+        "z-normalised windows of white noise hide mean shifts"
+    ),
     "ClaspDetector": (
         "[167, 305] guided with the suite's window_size=10, [206, 637] with "
         "the default: z-normalised windows miss mean shifts in noise "
@@ -122,8 +126,9 @@ KNOWN_FAILURES: dict[str, str] = {
         "ARI 0.04 (3 states) after the suite's 3 training steps. After the "
         "default 2000 (learning rate 1e-3, no schedules; 280 to 470 s on a "
         "loaded machine): 0.03 to 0.57 over seeds 0 to 4, and 0.43, 0.43, 0.40 "
-        "over three runs with the default random_state; 200 to 490 label "
-        "changes for 2 true ones"
+        "over three runs with the default random_state, before the posterior "
+        "sampling was made reproducible; 200 to 490 label changes for 2 true "
+        "ones"
     ),
     "Time2StateDetector": (
         "ARI 0.22 (3 states) guided; 0.37 (4 states) unsupervised: each window "

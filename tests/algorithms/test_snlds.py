@@ -137,20 +137,48 @@ def test_window_training_and_seeded_predict():
     ).fit(X)
     a, b = det.predict(X), det.predict(X)
     assert a.shape == (600,)
-    # seeded, but TensorFlow's sampling in a while loop is not bit-reproducible
-    assert np.mean(a == b) > 0.99
+    np.testing.assert_array_equal(a, b)
+
+
+def _seeded_fit(X):
+    return SNLDSDetector(
+        n_states=2, n_train_steps=20, train_window=64, batch_size=4, random_state=0
+    ).fit(X)
+
+
+def test_same_random_state_gives_the_same_fit():
+    """Two fits with one ``random_state`` give the same weights and labels.
+
+    The inference network samples z[t] inside a ``tf.while_loop`` that runs up
+    to ten iterations in parallel. The Gaussian noise of a step does not depend
+    on z[t-1], so with one stateful seed the iterations took their draws in a
+    variable order, and two fits (or two predictions) differed.
+    """
+    _tf_stack()
+    rng = np.random.default_rng(4)
+    X = np.concatenate([rng.normal(0, 1, (200, 2)), rng.normal(3, 1, (200, 2))])
+    first, second = _seeded_fit(X), _seeded_fit(X)
+    for u, v in zip(
+        first._model.trainable_variables,
+        second._model.trainable_variables,
+        strict=True,
+    ):
+        np.testing.assert_array_equal(u.numpy(), v.numpy())
+    np.testing.assert_array_equal(first.predict(X), second.predict(X))
+
+
+def test_non_deterministic_only_without_random_state():
+    _tf_stack()
+    assert SNLDSDetector().get_tag("non_deterministic") is False
+    assert SNLDSDetector(random_state=0).get_tag("non_deterministic") is False
+    assert SNLDSDetector(random_state=None).get_tag("non_deterministic") is True
 
 
 def _fit_weights(seed_of_python_random):
-    """Weights after one tiny training step, with Python's ``random`` seeded first.
+    """Weights after one training step, with Python's ``random`` seeded first.
 
     The model creates its variables on its first call, inside the training
-    step, so the initial weights are read after one step. Its first step moves
-    each weight by up to the learning rate in either direction (Adam divides
-    the gradient by its own magnitude), and the sign of a near-zero gradient
-    changes from run to run, as the posterior samples do (they are drawn in a
-    parallel while loop). A step of 1e-10 keeps that difference far below the
-    tolerance.
+    step, so the initial weights are read after one step.
     """
     import random
 
@@ -160,7 +188,6 @@ def _fit_weights(seed_of_python_random):
     det = SNLDSDetector(
         n_states=2,
         n_train_steps=1,
-        learning_rate=1e-10,
         train_window=64,
         batch_size=2,
         random_state=0,
@@ -179,8 +206,7 @@ def test_random_state_fixes_the_initial_weights():
     a, b = _fit_weights(1), _fit_weights(2)
     assert len(a) == len(b)
     for u, v in zip(a, b, strict=True):
-        # same initial weights, then one Adam step of at most 1e-10 each
-        np.testing.assert_allclose(u, v, rtol=0, atol=1e-6)
+        np.testing.assert_array_equal(u, v)
 
 
 def test_fit_leaves_the_python_random_stream_alone():
