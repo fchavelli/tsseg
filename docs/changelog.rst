@@ -9,6 +9,11 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* New ``OnlineF1Score(max_delay=...)`` metric for online event logs. Matching
+  uses the first detection time in each true change's half-open deadline
+  interval, bounded by the next change. Returns F1@D, precision, recall,
+  mean/median detection delay, false alarms per 10,000 observed points and
+  mean localization error. Existing metrics and detector outputs are unchanged.
 * Online detection: new base class
   ``tsseg.algorithms.base_online.BaseOnlineSegmenter`` and tag
   ``capability:online`` (``False`` for every existing detector). An online
@@ -22,6 +27,7 @@ Unreleased
   detection times as claspy). Univariate, unsupervised, ``numba`` required
   (``tsseg[accelerators]``). Mean Covering 0.838 on the 75 TSSB series
   (authors' code: 0.807).
+
 0.5.0 (2026-11-29)
 ------------------
 
