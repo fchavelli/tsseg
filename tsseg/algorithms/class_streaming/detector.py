@@ -65,8 +65,9 @@ class ClaSSDetector(BaseOnlineSegmenter):
     -----
     This detector wraps the streaming segmentation of claspy 0.2.8
     (BSD-3-Clause, Copyright (c) 2023, Arik Ermshaus), vendored in this
-    subpackage with the batch ClaSP code of :mod:`tsseg.algorithms.clap`; see
-    the subpackage ``README.md`` for the changes.
+    subpackage with the batch ClaSP code of :mod:`tsseg.algorithms.clap`,
+    with the split rule of the authors' code (below); see the subpackage
+    ``README.md`` for the changes.
 
     Events and replay:
 
@@ -80,15 +81,21 @@ class ClaSSDetector(BaseOnlineSegmenter):
       evaluation (warm-up of ``min(10_000, n)`` points). A stream fed by
       :meth:`update` emits nothing before its warm-up completes.
 
-    Differences from the paper, all inherited from claspy: the significance
-    test uses all the cross-validated labels of the window, where the paper
-    resamples 1,000 of them with replacement (Section 3.3); the split is the
-    profile argmax without the authors' edge guard, and the next segment
-    starts ``window_size`` points before the reported change point; splits
-    are searched every ``jump`` points and at least ``5 * window_size`` from
-    the window edges. The profile always uses the macro F1 score (claspy's
-    ``score="accuracy"`` has no effect, so it is not exposed). The paper
-    evaluates univariate streams only; this detector is univariate.
+    The split follows the authors' code rather than claspy: the change point
+    is the profile argmax plus ``window_size``, it is rejected when it lies
+    within ``5 * window_size`` of the window edge, and the next segment
+    starts at the reported change point (claspy applies the offset to the
+    reported position only, so it accepted changes that had just entered the
+    window, placed early).
+
+    Differences from the paper: the significance test uses all the
+    cross-validated labels of the window, where the paper resamples 1,000 of
+    them with replacement (Section 3.3; inherited from claspy); splits are
+    searched every ``jump`` points and at least ``5 * window_size`` from the
+    window edges (as in the authors' code). The profile always uses the macro
+    F1 score (claspy's ``score="accuracy"`` has no effect, so it is not
+    exposed). The paper evaluates univariate streams only; this detector is
+    univariate.
 
     References
     ----------

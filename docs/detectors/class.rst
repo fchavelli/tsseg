@@ -116,18 +116,21 @@ Implementation notes
 --------------------
 
 - Vendored from claspy 0.2.8 (``claspy/streaming``, BSD-3-Clause), on top of
-  the ClaSP code that tsseg already vendors; tests check that the change
-  points and detection times are those of claspy.
+  the ClaSP code that tsseg already vendors, with the split rule of the
+  authors' code: the change point is the profile argmax plus
+  ``window_size``, it is rejected within ``5 * window_size`` of the window
+  edge, and the next segment starts at the reported change point. claspy
+  applies the offset to the reported position only, so it placed a change
+  that had just entered the window early (29 to 111 points in the tests) and
+  started the next segment ``window_size`` points before it.
 - Inherited from claspy: the significance test uses all the cross-validated
   labels of the window (the paper resamples 1,000 of them with replacement,
-  Section 3.3); the split is the profile argmax without the edge guard of the
-  authors' code; the next segment starts ``window_size`` points before the
-  reported change point; claspy's ``score="accuracy"`` has no effect, so it
-  is not exposed.
+  Section 3.3) and splits them at the profile argmax; claspy's
+  ``score="accuracy"`` has no effect, so it is not exposed.
 - Scores of the events are ``NaN``: claspy does not log them.
-- On the 75 TSSB series, the mean Covering is 0.838; the authors' code
-  scores 0.807 (their published per-series results). The reproduction test
-  is ``tests/reproduction/test_class_tssb.py``.
+- On the 75 TSSB series, the mean Covering is 0.848 (claspy: 0.838); the
+  authors' code scores 0.807 (their published per-series results). The
+  reproduction test is ``tests/reproduction/test_class_tssb.py``.
 
 Reference
 ---------

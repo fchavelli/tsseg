@@ -1,4 +1,4 @@
-"""ClaSSDetector: equivalence with claspy, warm-up and replay rules."""
+"""ClaSSDetector: split rule of the authors' code, warm-up and replay rules."""
 
 from __future__ import annotations
 
@@ -17,8 +17,17 @@ def _two_shapes(n_each=1500, seed=0):
     return x + 0.1 * rng.standard_normal(x.shape[0])
 
 
-def _claspy_events(x, **kwargs):
-    from claspy.streaming.segmentation import StreamingClaSPSegmentation
+def _sine_to_noise(period, n_each=3000, seed=0):
+    rng = np.random.default_rng(seed)
+    t = np.arange(n_each)
+    x = np.concatenate([np.sin(2 * np.pi * t / period), rng.standard_normal(n_each)])
+    return x + 0.1 * rng.standard_normal(x.shape[0])
+
+
+def _engine_events(x, **kwargs):
+    from tsseg.algorithms.class_streaming.streaming_segmentation import (
+        StreamingClaSPSegmentation,
+    )
 
     seg = StreamingClaSPSegmentation(log_cps=True, **kwargs)
     positions, times = [], []
@@ -61,19 +70,32 @@ def test_n_warmup_is_capped_at_the_sliding_window():
     np.testing.assert_array_equal(capped["detection_time"], reference["detection_time"])
 
 
-@pytest.mark.parametrize(
-    "kwargs",
-    [
-        {"n_timepoints": 2000, "n_warmup": 2000},
-        {"n_timepoints": 1000, "n_warmup": 300, "jump": 3},
+# Change points and detection times on the series of
+# test_same_events_as_the_engine_and_frozen_reference, frozen on 2026-11-30
+# (split rule of the authors' code). claspy (0.2.7, same streaming code as
+# 0.2.8) gives, in order, positions [1488, 4475], [1489, 4492], [1488, 4470],
+# [240, 1460, 4415, 4579] and times [1999, 4654], [1700, 4649], [1999, 4649],
+# [1999, 1999, 4594, 4759].
+FROZEN = [
+    ({"n_timepoints": 2000, "n_warmup": 2000}, [1488, 4481], [1999, 4694]),
+    ({"n_timepoints": 1000, "n_warmup": 300, "jump": 3}, [1489, 4512], [1700, 4697]),
+    (
         {"n_timepoints": 2000, "n_warmup": 2000, "distance": "euclidean_distance"},
+        [1488, 4481],
+        [1999, 4694],
+    ),
+    (
         {"n_timepoints": 2000, "n_warmup": 2000, "validation": "score_threshold"},
-    ],
-)
-def test_same_change_points_and_detection_times_as_claspy(kwargs):
-    pytest.importorskip("claspy.streaming.segmentation")
+        [240, 445, 747, 1095, 1507, 4481],
+        [1999, 1999, 1999, 1999, 1999, 4694],
+    ),
+]
+
+
+@pytest.mark.parametrize("kwargs, positions, times", FROZEN)
+def test_same_events_as_the_engine_and_frozen_reference(kwargs, positions, times):
     x = np.concatenate([_two_shapes(seed=1), _two_shapes(seed=2)[::-1]])
-    positions, times = _claspy_events(x, **kwargs)
+    np.testing.assert_array_equal(_engine_events(x, **kwargs), [positions, times])
     params = dict(kwargs)
     params["sliding_window_size"] = params.pop("n_timepoints")
     events = ClaSSDetector(**params).update(x)
@@ -82,10 +104,50 @@ def test_same_change_points_and_detection_times_as_claspy(kwargs):
 
 
 def test_predict_on_a_short_series_follows_the_authors_protocol():
-    pytest.importorskip("claspy.streaming.segmentation")
     x = _two_shapes(n_each=700)
-    positions, _ = _claspy_events(x, n_warmup=x.shape[0])
+    positions, _ = _engine_events(x, n_warmup=x.shape[0])
+    np.testing.assert_array_equal(positions, [702])  # claspy: [674]
     np.testing.assert_array_equal(ClaSSDetector().predict(x), positions)
+
+
+@pytest.mark.parametrize("period", [60, 100, 200])
+def test_a_change_entering_the_window_is_not_placed_early(period):
+    # The change is first scored when it has just entered the window, where
+    # the profile maximum sits at the right edge of the searched splits. The
+    # authors' code rejects a maximum whose change point (argmax +
+    # window_size) is within 5 * window_size of the edge; claspy did not, and
+    # placed this change 29 to 111 points early.
+    x = _sine_to_noise(period)
+    det = ClaSSDetector(n_warmup=2000)
+    events = det.update(x)
+    assert events.shape[0] == 1
+    assert abs(events["position"][0] - 3000) < det.window_size_ / 2
+
+
+def test_the_next_segment_starts_at_the_reported_change_point(monkeypatch):
+    # The authors' code moves the segment start to the reported change point
+    # (argmax + window_size); claspy moved it window_size points earlier.
+    from tsseg.algorithms.class_streaming.streaming_clasp import ClaSS
+    from tsseg.algorithms.class_streaming.streaming_segmentation import (
+        StreamingClaSPSegmentation,
+    )
+
+    splits = []
+    split = ClaSS.split
+
+    def spy(self, *args, **kwargs):
+        splits.append(split(self, *args, **kwargs))
+        return splits[-1]
+
+    monkeypatch.setattr(ClaSS, "split", spy)
+    engine = StreamingClaSPSegmentation(n_warmup=2000, log_cps=True)
+    advances = []
+    for value in _sine_to_noise(100):
+        start, logged = engine.last_cp, len(engine.change_points)
+        engine.update(value)
+        if len(engine.change_points) > logged:
+            advances.append(engine.last_cp - start - splits[-1])
+    assert advances == [engine.window_size]
 
 
 def test_invalid_parameters_fail_at_the_first_update():
