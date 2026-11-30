@@ -132,6 +132,21 @@ REGISTRY: dict[str, DataFile] = {
         fname="tssb-e0c7a1f.zip",
         unpack=True,
     ),
+    "class-floss-tssb": DataFile(
+        url=(
+            "https://raw.githubusercontent.com/ermshaua/"
+            "classification-score-stream/704b3deb3dac9cc65c5666968b76886e42343e2f/"
+            "experiments/competitor_TSSB/FLOSS.csv.gz"
+        ),
+        sha256="80a42a74d2144b58b65589a074b4bb221bf115a08ea112377812834146d84ec2",
+        reference=(
+            "Ermshaus, Schäfer and Leser, Raising the ClaSS of Streaming Time "
+            "Series Segmentation, PVLDB 2024: per-series results of FLOSS "
+            "(stumpy) on the 75 TSSB series, from the authors' benchmark"
+        ),
+        license="BSD-3-Clause (repository ermshaua/classification-score-stream)",
+        fname="class-floss-tssb-704b3de.csv.gz",
+    ),
 }
 
 
