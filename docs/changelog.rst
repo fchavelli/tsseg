@@ -9,6 +9,19 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Online detection: new base class
+  ``tsseg.algorithms.base_online.BaseOnlineSegmenter`` and tag
+  ``capability:online`` (``False`` for every existing detector). An online
+  detector ingests a stream with ``update(X)``, which returns the change
+  points detected meanwhile as events (``position``, ``detection_time``,
+  ``score``; append-only log in ``events_``); ``predict(X)`` replays the
+  stream on a copy, so batch use, metrics and the generic tests are
+  unchanged. Existing detectors and their outputs are unchanged.
+* New online detector ``ClaSSDetector`` (ClaSS, Ermshaus et al., PVLDB
+  2024), vendored from claspy 0.2.8 (BSD-3-Clause; same change points and
+  detection times as claspy). Univariate, unsupervised, ``numba`` required
+  (``tsseg[accelerators]``). Mean Covering 0.838 on the 75 TSSB series
+  (authors' code: 0.807).
 0.5.0 (2026-11-29)
 ------------------
 

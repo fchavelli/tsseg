@@ -32,6 +32,9 @@ KNOWN_TAGS = {
     "fit_is_empty",
     "requires_y",
     "returns_dense",
+    "capability:online",
+    # BaseOnlineSegmenter
+    "online:memory",
     # aeon collection tag, declared by a few detectors
     "capability:unequal_length",
     # Declared by every detector

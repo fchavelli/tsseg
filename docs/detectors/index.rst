@@ -21,6 +21,8 @@ Each detector declares its capabilities through tags, read with
   the constructor (guided mode, e.g. ``n_cps`` or ``n_states``)
 * ``python_dependencies`` – ``None``, or the list of optional modules the
   detector imports (e.g. ``["torch"]``); the detector fails without them
+* ``capability:online`` – ``True`` for the online detectors (see
+  :ref:`online-detectors`)
 
 The :doc:`interactive taxonomy <../taxonomy>` places the detectors by how they
 search for a segmentation and by what makes a segment homogeneous. Below, they
@@ -44,6 +46,7 @@ Change point detection
    changefinder
    changeforest
    clasp
+   class
    dynp
    eagglo
    espresso
@@ -94,6 +97,34 @@ Baseline
 
    random
 
+
+.. _online-detectors:
+
+Online detectors
+----------------
+
+An online detector (tag ``capability:online``, base class
+``tsseg.algorithms.base_online.BaseOnlineSegmenter``; for now
+:doc:`ClaSS <class>`) also ingests a stream:
+
+* ``update(X)`` takes new points (a scalar, ``k`` univariate points, or a
+  ``(k, n_channels)`` block) and returns the change points detected meanwhile
+  as *events*, a structured array with the fields ``position`` (first point
+  of the new segment, counted from the start of the stream),
+  ``detection_time`` (last point ingested when the event was emitted; the
+  delay is ``detection_time - position``) and ``score`` (``NaN`` when the
+  method has none). Events are final once emitted; any split of a series
+  into blocks gives the same events. ``events_`` and ``n_seen_`` hold every
+  event and the number of points seen.
+* ``predict(X)`` replays a stream on a copy of the detector and returns the
+  positions, so the offline metrics and batch pipelines apply unchanged; it
+  leaves the stream of the detector untouched.
+* ``reset_stream()`` restarts the stream and keeps the fitted state;
+  ``fit`` (warm-up or calibration, empty for ClaSS) also restarts it.
+
+Online detectors take no number of change points (``capability:semi_supervised``
+is ``False``), and the tag ``online:memory`` (``"constant"``, ``"window"`` or
+``"growing"``) states how their state grows with the stream.
 
 Conventions
 -----------

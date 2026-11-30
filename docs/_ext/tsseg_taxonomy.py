@@ -283,6 +283,9 @@ METHODS = [
        "random forest classifier between segments", "Londschien et al. (2023), JMLR"),
     _m("ClaSP", "ClaspDetector", "clasp", "binseg", "shapes",
        "classification score profile", "Ermshaus et al. (2023), DMKD", "n_CP dn^2"),
+    _m("ClaSS", "ClaSSDetector", "class", "binseg", "shapes",
+       "online: splits the segment since the last change point in a sliding window",
+       "Ermshaus et al. (2024), PVLDB"),
     # ---- convex relaxation
     _m("Prophet", "ProphetDetector", "prophet", "convex", "model",
        "trend change points of Prophet", "Taylor & Letham (2018)", "dn"),

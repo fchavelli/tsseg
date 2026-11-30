@@ -462,6 +462,8 @@ class BaseSegmenter(BaseSeriesEstimator):
         "requires_y": False,
         "returns_dense": True,
         "python_dependencies": None,
+        # True for the online detectors of tsseg.algorithms.base_online
+        "capability:online": False,
     }
 
     # Declarative parameter constraints — override in subclasses.
