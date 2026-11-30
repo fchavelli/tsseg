@@ -15,7 +15,7 @@ pip install tsseg
 ```
 
 Detectors built on heavier libraries need an extra, such as `tsseg[torch]`, or
-`tsseg[all]` for all of them (see [Installation](../index)).
+`tsseg[all]` for all of them (see [Installation](installation)).
 
 From source, for development:
 
@@ -78,9 +78,14 @@ change_points = DynpDetector(n_cps=2).fit_predict(series)
 states = GaussianHMMDetector(n_states=3, random_state=0).fit_predict(series)
 ```
 
-**Important:** `y` is not used to infer these parameters. Do not pass `y` to
-`fit` if you intend to run in unsupervised mode; set parameters like `n_cps`,
-`n_segments` or `n_states` in the constructor.
+**Important:** For the detectors shown here, `y` does not supply the number of
+change points or states. Set `n_cps` or `n_states` in the constructor to guide
+segmentation. For unsupervised use, choose a detector with the
+`capability:unsupervised` tag set to `True`, such as
+`PeltDetector(pen_scale="bic")` or
+`GaussianHMMDetector(n_states=None, random_state=0)`. `DynpDetector` always
+uses a specified count (`n_cps=1` by default); omitting it does not make the
+detector unsupervised.
 
 ## Running the test suite
 

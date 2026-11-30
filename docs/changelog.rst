@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Clarify the getting-started guide's constructor-based guidance: passing
+  ``y`` does not set change-point or state counts for the illustrated
+  detectors, and DynP still uses a fixed count when ``n_cps`` is omitted.
+  Correct the link to the installation guide.
 * Add a Contributor Covenant Code of Conduct, contribution workflow, security
   policy and support guide, with GitHub issue forms and a pull request template.
 
