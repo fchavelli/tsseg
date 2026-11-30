@@ -73,6 +73,7 @@ def test_changes_are_found_near_the_truth():
     for cp in (600, 1200):
         assert np.min(np.abs(events["position"] - cp)) <= 40
     assert np.all(events["detection_time"] - events["position"] >= 5 * 20)
+    assert np.all(np.diff(events["position"]) >= 5 * 20)
 
 
 def test_first_window_curve_is_aligned_with_the_stream():

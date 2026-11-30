@@ -62,16 +62,18 @@ class FLOSSDetector(BaseOnlineSegmenter):
         A change point is reported where the corrected arc curve is below
         ``threshold``. The paper learns it per domain (mean minus three
         standard deviations of the curve minimum on data without regime
-        change; 0.089 on arterial blood pressure). Default: the value chosen
-        by the threshold ablation of [3]_.
+        change; 0.089 on arterial blood pressure). Default: the value of the
+        FLOSS wrapper of [3]_, chosen by mean rank on its training series.
     exclusion_factor : int, default=5
-        Exclusion zones, in multiples of ``window_size``: the curve is set to 1
-        on this many subsequence lengths at both ends of the window, and two
-        change points are more than ``exclusion_factor * window_size`` points
-        apart (the paper's 5).
+        Exclusion zones, in multiples of ``window_size``: two change points
+        are at least ``exclusion_factor * window_size`` points apart (the
+        paper's 5), and the curve is set to 1 on this many subsequence
+        lengths at both ends of the window (``stumpy.floss`` uses the same
+        factor; the paper sets one length ``L`` at each end).
     normalize : bool, default=True
-        ``True``: z-normalized subsequences, as in the paper; ``False``: raw
-        Euclidean distances. Passed to ``stumpy``.
+        ``True``: z-normalized Euclidean distances between subsequences (the
+        matrix profile's default); ``False``: raw Euclidean distances. Passed
+        to ``stumpy``.
     axis : int, default=0
         Time axis of the input.
 
@@ -81,12 +83,18 @@ class FLOSSDetector(BaseOnlineSegmenter):
     ``stumpy.floss`` (BSD-3-Clause), one stream per channel. Multivariate
     series use the mean of the curves of the channels (the multivariate
     framework of [2]_, Section 3.4, as
-    ``FLUSSDetector(multivariate_strategy="cac_mean")``).
+    ``FLUSSDetector(multivariate_strategy="cac_mean")``). A change seen by a
+    few channels is diluted by the others: [2]_ (Section 4.7) averages a few
+    chosen channels rather than all of them; pass only those. Inherited from
+    stumpy: trivial matches are excluded within ``ceil(window_size / 4)``
+    points (the paper: ``L / 2``). Not implemented: the temporal constraint
+    of [2]_ (Section 3.5); the sliding window already bounds the arcs.
 
     Change points: when the window fills, then after each point, the regime
     extraction of FLUSS runs on the curve of the window: the lowest point
-    below ``threshold`` is a change point, the curve is masked on
-    ``exclusion_factor * window_size`` points on each side, and so on. Only
+    below ``threshold`` is a change point, the curve is masked from
+    ``exclusion_factor * window_size`` points before it to one point less
+    after it (as ``stumpy`` and ``FLUSSDetector``), and so on. Only
     points more than ``exclusion_factor * window_size`` points after the last
     reported change point are candidates, so that events are final and their
     positions increase. The paper does not specify how alarms are raised
@@ -94,11 +102,20 @@ class FLOSSDetector(BaseOnlineSegmenter):
     (BSD-3-Clause), except that the wrapper also accepts a later minimum
     before the last change point when it is far enough from every earlier
     one. On a series no longer than ``sliding_window_size``, both report
-    the same change points. As in the batch extraction, a valley wider than
+    the same change points, up to the curve of the first window, which the
+    wrapper reads with indices shifted by one point. As in the batch
+    extraction, a valley wider than
     the exclusion zone can give a second change point just past it; a larger
     ``exclusion_factor`` merges them. The first change point of a valley is
     reported as soon as the curve dips below ``threshold``, before the
-    valley is complete, so it may sit before its lowest point.
+    valley is complete, so it may sit before its lowest point. A position is
+    first examined at the edge of the right exclusion zone, where the beta
+    curve of stumpy overestimates the number of arcs expected without regime
+    structure (by about a quarter at ``5 * window_size`` points from the end
+    of a 10,000-point window, measured on white noise): the curve reads low
+    there, which favours early alarms. As in ``FLUSSDetector``, the position
+    is the start of the subsequence where the curve is lowest, which tends
+    to precede the change by up to about ``window_size`` points.
 
     Events: ``position`` is the change point, ``detection_time`` the last
     point ingested, ``score`` the value of the curve at the change point

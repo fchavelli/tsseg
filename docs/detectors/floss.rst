@@ -65,13 +65,14 @@ Parameters
      - ``0``
      - Time axis of the input.
 
-The exclusion factor 5 and the z-normalized distance are the paper's. The
-paper sets ``L`` to about one period (65 points for accelerometer data at
+The exclusion factor 5 between change points is the paper's; the
+z-normalized distance is the matrix profile's default. The paper sets ``L`` to about one period (65 points for accelerometer data at
 100 Hz) and learns ``threshold`` per domain: the mean minus three standard
 deviations of the curve minimum on training data without regime change
 (0.089 on arterial blood pressure). The defaults ``sliding_window_size`` and
 ``threshold`` are those of the streaming evaluation of FLOSS by Ermshaus et
-al. (2024), whose threshold ablation chose 0.45; ``window_size=10`` is the
+al. (2024), whose FLOSS wrapper uses 0.45 (chosen by mean rank on their
+training series); ``window_size=10`` is the
 default of :class:`~tsseg.algorithms.FLUSSDetector`.
 
 Usage
@@ -120,20 +121,42 @@ Implementation notes
   caches the curve per window length.
 - Alarm rule (the paper does not specify one): when the window fills, then
   after each point, the regime extraction of FLUSS runs on the curve of the
-  window below ``threshold`` (lowest point, mask ``exclusion_factor *
-  window_size`` points on each side, repeat), on the points more than
+  window below ``threshold`` (lowest point, mask from ``exclusion_factor *
+  window_size`` points before it to one point less after it, as stumpy and
+  ``FLUSSDetector``, repeat), on the points more than
   ``exclusion_factor * window_size`` points after the last reported change
   point. This is the rule of the FLOSS wrapper of Ermshaus et al. (2024),
   except that the wrapper also accepts a later minimum before the last
-  change point when it is far enough from every earlier one; events here are
-  final and their positions increase.
+  change point when it is far enough from every earlier one, and it reads
+  the curve of the first window with indices shifted by one point; events
+  here are final and their positions increase.
 - A change point is reported as soon as the curve dips below ``threshold``,
   before the valley is complete, so it may precede the lowest point of the
   valley. Event scores are the curve value at the change point (lower is
-  stronger).
+  stronger). As in ``FLUSSDetector``, the position is the start of the
+  subsequence where the curve is lowest, which tends to precede the change
+  by up to about ``window_size`` points.
+- A position is first examined at the edge of the right exclusion zone,
+  where stumpy's beta curve overestimates the number of arcs expected
+  without regime structure (by about a quarter at ``5 * window_size`` points
+  from the end of a 10,000-point window, measured on white noise): the curve
+  reads low there, which favours early alarms.
+- Inherited from stumpy: the ends of the curve are set to 1 on
+  ``exclusion_factor * window_size`` points (the paper: ``L``), and trivial
+  matches are excluded within ``ceil(window_size / 4)`` points (the paper:
+  ``L / 2``). Not implemented: the temporal constraint of Gharghabi et al.
+  (2019, Section 3.5); the sliding window already bounds the arcs.
 - Multivariate series use the mean of the curves of the channels, as the
   multivariate framework of Gharghabi et al. (2019, Section 3.4) and
-  ``FLUSSDetector(multivariate_strategy="cac_mean")``.
+  ``FLUSSDetector(multivariate_strategy="cac_mean")``. A change seen by a
+  few channels is diluted by the others; the paper (Section 4.7) averages a
+  few chosen channels rather than all of them: pass only those.
+- Reproduction (``tests/reproduction/test_floss_tssb.py``): on the 75 TSSB
+  series, with the protocol of Ermshaus et al. (2024), the mean Covering is
+  0.480; their published FLOSS results score 0.4845. 46 of the 67 series
+  of at most 10,000 points give their change points exactly, and the other
+  21 do once the one-point index shift of their first window is applied;
+  three of the 8 longer series differ by the append-only rule.
 
 References
 ----------
