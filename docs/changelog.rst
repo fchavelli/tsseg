@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix ``EAggloDetector(member=...)`` for sorted negative or fractional cluster
+  labels that collided during relabelling. Equivalent initial partitions now
+  produce the same segmentation instead of raising ``ZeroDivisionError``.
+
 * Clarify the getting-started guide's constructor-based guidance: passing
   ``y`` does not set change-point or state counts for the illustrated
   detectors, and DynP still uses a fixed count when ``n_cps`` is omitted.
