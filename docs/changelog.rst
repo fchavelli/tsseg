@@ -13,6 +13,10 @@ Unreleased
   script and results to ``scripts/diagnostics/``. ``examples/`` now contains
   only the worked gallery examples and their supporting files; detector
   guides use the updated commands.
+* Clarify the getting-started guide's constructor-based guidance: passing
+  ``y`` does not set change-point or state counts for the illustrated
+  detectors, and DynP still uses a fixed count when ``n_cps`` is omitted.
+  Correct the link to the installation guide.
 * Add a Contributor Covenant Code of Conduct, contribution workflow, security
   policy and support guide, with GitHub issue forms and a pull request template.
 
@@ -52,6 +56,16 @@ Unreleased
   detection times as claspy). Univariate, unsupervised, ``numba`` required
   (``tsseg[accelerators]``). Mean Covering 0.838 on the 75 TSSB series
   (authors' code: 0.807).
+* New online detector ``ChangeFinderOnlineDetector`` (ChangeFinder,
+  Takeuchi & Yamanishi, TKDE 2006). Its change point score is that of
+  ``ChangeFinderDetector``, equal at every point and computed as the stream
+  arrives; an alarm is raised when the score crosses a threshold (by default
+  the mean plus two standard deviations of the positive scores seen so far),
+  at least ``min_distance`` points (20, the paper's alarm policy) after the
+  previous one, and the change point is placed at the largest first-stage
+  score among the last ``smooth_window`` points. Univariate and multivariate
+  (L2 norm of the channels), unsupervised. ``ChangeFinderDetector`` and its
+  outputs are unchanged.
 
 0.5.0 (2026-11-29)
 ------------------

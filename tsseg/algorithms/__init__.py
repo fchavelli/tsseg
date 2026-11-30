@@ -5,6 +5,7 @@ from .bocd.detector import BOCDDetector
 from .bottomup.detector import BottomUpDetector
 from .cachalot.detector import CachalotDetector
 from .changefinder.detector import ChangeFinderDetector
+from .changefinder.online import ChangeFinderOnlineDetector
 from .dynp.detector import DynpDetector
 from .espresso.detector import EspressoDetector
 from .fluss.detector import FLUSSDetector
@@ -72,6 +73,7 @@ __all__ = [
     "BOCDDetector",
     "BottomUpDetector",
     "ChangeFinderDetector",
+    "ChangeFinderOnlineDetector",
     "ChangeForestDetector",
     "ClapDetector",
     "ClaspDetector",
