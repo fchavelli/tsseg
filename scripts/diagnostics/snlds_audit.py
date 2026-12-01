@@ -1,4 +1,4 @@
-"""Small SNLDS audit: run from a checkout with ``python -m examples.diagnostics.snlds_audit``.
+"""Small SNLDS audit: run from a checkout with ``python -m scripts.diagnostics.snlds_audit``.
 
 Use the same command on main and on the correction branch. This is a diagnostic,
 not a benchmark: one seed and two series cannot establish general accuracy.

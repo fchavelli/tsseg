@@ -195,7 +195,7 @@ Run these diagnostics from a source checkout:
 
 .. code-block:: sh
 
-   PYTHONPATH=. python examples/eagglo_diagnostics.py > /tmp/eagglo.jsonl
+   PYTHONPATH=. python scripts/diagnostics/eagglo_diagnostics.py > /tmp/eagglo.jsonl
 
 Add ``--all-mocap`` to reproduce the nine-trial comparison.
 
@@ -291,7 +291,7 @@ To reproduce the grid, its cross-validation, and the final comparison:
 
 .. code-block:: sh
 
-   PYTHONPATH=. python examples/eagglo_mocap_calibration.py --sweep --verify
+   PYTHONPATH=. python scripts/diagnostics/eagglo_mocap_calibration.py --sweep --verify
 
 The script writes the full grid, ranking, held-out selections and verified
 predictions under ``/tmp/eagglo-mocap-calibration`` (``--output`` changes this).

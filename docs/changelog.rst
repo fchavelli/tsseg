@@ -13,6 +13,10 @@ Unreleased
   labels that collided during relabelling. Equivalent initial partitions now
   produce the same segmentation instead of raising ``ZeroDivisionError``.
 
+* Move the E-Agglo diagnostic and calibration scripts and the SNLDS audit
+  script and results to ``scripts/diagnostics/``. ``examples/`` now contains
+  only the worked gallery examples and their supporting files; detector
+  guides use the updated commands.
 * Clarify the getting-started guide's constructor-based guidance: passing
   ``y`` does not set change-point or state counts for the illustrated
   detectors, and DynP still uses a fixed count when ``n_cps`` is omitted.
@@ -56,6 +60,10 @@ Unreleased
   detection times as claspy). Univariate, unsupervised, ``numba`` required
   (``tsseg[accelerators]``). Mean Covering 0.838 on the 75 TSSB series
   (authors' code: 0.807).
+* The ``accelerators`` extra and the Conda environment recipe no longer
+  request Cython, which tsseg does not use. Numba and detector behaviour
+  are unchanged. Install Cython explicitly for other packages or manual
+  source builds that require it; existing installations retain it.
 * New online detector ``ChangeFinderOnlineDetector`` (ChangeFinder,
   Takeuchi & Yamanishi, TKDE 2006). Its change point score is that of
   ``ChangeFinderDetector``, equal at every point and computed as the stream
@@ -282,7 +290,7 @@ modules are removed without deprecation. New:
   Python list for every partition. The statistic and returned segmentation
   are unchanged. A local 4,000-point, four-channel example took 1.67 s instead
   of 18.06 s after initial compilation; time and memory remain quadratic.
-  The detector guide and ``examples/eagglo_diagnostics.py`` explain and
+  The detector guide and ``scripts/diagnostics/eagglo_diagnostics.py`` explain and
   illustrate the distinct causes of over-segmentation: the inherited ``ecp``
   statistic, penalty scale, initial partition and serial dependence.
   A separate MoCap calibration example recommends per-channel

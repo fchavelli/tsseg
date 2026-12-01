@@ -2,7 +2,7 @@
 
 From a source checkout, run::
 
-    PYTHONPATH=. python examples/eagglo_mocap_calibration.py --sweep --verify
+    PYTHONPATH=. python scripts/diagnostics/eagglo_mocap_calibration.py --sweep --verify
 
 Results are written under /tmp/eagglo-mocap-calibration by default. The sweep
 uses SciPy distances to share the expensive observation comparisons between
