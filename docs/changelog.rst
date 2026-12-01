@@ -56,6 +56,10 @@ Unreleased
   detection times as claspy). Univariate, unsupervised, ``numba`` required
   (``tsseg[accelerators]``). Mean Covering 0.838 on the 75 TSSB series
   (authors' code: 0.807).
+* The ``accelerators`` extra and the Conda environment recipe no longer
+  request Cython, which tsseg does not use. Numba and detector behaviour
+  are unchanged. Install Cython explicitly for other packages or manual
+  source builds that require it; existing installations retain it.
 * New online detector ``ChangeFinderOnlineDetector`` (ChangeFinder,
   Takeuchi & Yamanishi, TKDE 2006). Its change point score is that of
   ``ChangeFinderDetector``, equal at every point and computed as the stream
