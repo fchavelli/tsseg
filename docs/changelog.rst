@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``RandomDetector`` now rejects a positive guided change-point count on a
+  one-sample series, consistently with longer series. Previously this case
+  silently produced zero change points.
 * Move the E-Agglo diagnostic and calibration scripts and the SNLDS audit
   script and results to ``scripts/diagnostics/``. ``examples/`` now contains
   only the worked gallery examples and their supporting files; detector
