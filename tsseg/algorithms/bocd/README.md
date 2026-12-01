@@ -56,8 +56,8 @@ points after the previous change point; the paper states no rule.
   detector or with the vendored `online_changepoint_detection` helper, whose
   outputs are unchanged.
 - Defaults: `hazard_lambda=250` (paper, Sections 3.1 and 3.2); priors
-  `mu=0, kappa=1, alpha=0.1, beta=0.01`, from the example of the reference
-  implementation hildensia/bayesian_changepoint_detection (MIT), in data units
+  `mu=0, kappa=1, alpha=0.1, beta=0.01`, from the example of the
+  hildensia/bayesian_changepoint_detection library (MIT), in data units
   (no standardisation online); `prune_threshold=1e-4` (paper, Section 2.4);
   `min_distance=25` (minimum segment length of `BOCDDetector`).
 - Validation: the posterior matches an independent probability-space

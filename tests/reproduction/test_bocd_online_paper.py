@@ -21,9 +21,9 @@ prior has ``kappa = 1`` and a Gamma prior on the precision with shape
 Exact posterior (no pruning).
 
 Reference (read off Figure 2, from the pixels of the embedded image, 1.32
-points per pixel): the most probable run length drops to zero at times
-1684, 1868, 2047, 2408, 2470, 2532 and 2592 of the axis, and nowhere else in
-the subset. The axis is taken as 1-based (index = time - 1).
+points per pixel): the most probable run length drops to a few points at
+times 1684, 1868, 2047, 2408, 2470, 2532 and 2592 of the axis, and nowhere
+else in the subset. The axis is taken as 1-based (index = time - 1).
 
 Result (2026-12-01): in the subset, seven events, detected at indices 1685,
 1867, 2049, 2409, 2470, 2533 and 2592 (positions 1684, 1866, 2047, 2408,
@@ -33,6 +33,12 @@ with the default pruning (``prune_threshold=1e-4``). Tolerance: 4 points
 (three pixels). With ``min_distance=1``, four of the seven changes also emit
 a second event, one point after the first, 30 to 270 points later, when the
 most probable start moves by one point (the figure cannot show these).
+The independent review rendered the posterior of this run next to Figure 2:
+same main lines (run length about 75 at time 1600, 160 at 1684, 360 at
+2408) and a predictive standard deviation of 3.0e3 to 3.3e3 inside the
+segments, as the error bars of the figure; the faint cloud of the figure
+over times 2340 to 2408 (about 1e-4 to 1e-3) is fainter here (at most
+2.5e-5), so the prior of the paper may differ.
 """
 
 from __future__ import annotations
@@ -63,7 +69,7 @@ WELL_LOG = DataFile(
     fname="bocpd_well.txt",
 )
 
-#: Times of the drops to zero of the most probable run length in Figure 2,
+#: Times of the drops of the most probable run length in Figure 2,
 #: as 0-based indices.
 _FIGURE_DROPS = np.array([1684, 1868, 2047, 2408, 2470, 2532, 2592]) - 1
 #: Indices covered by Figure 2.

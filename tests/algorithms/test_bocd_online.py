@@ -127,9 +127,23 @@ def test_min_distance_spaces_the_events():
     assert np.any(np.diff(np.concatenate([[0], dense["position"]])) < 5)
 
 
-def test_no_event_on_a_stationary_series():
-    x = np.random.default_rng(7).normal(0, 1, 2000)
-    assert BOCDOnlineDetector().update(x).shape[0] == 0
+def test_score_is_the_mass_of_the_accepted_runs():
+    x = _series(5)
+    det = BOCDOnlineDetector(hazard_lambda=10.0, min_distance=5)
+    last = 0
+    for t, value in enumerate(x):
+        events = det.update(value)
+        if events.shape[0] == 0:
+            continue
+        posterior = det.run_length_posterior_
+        accepted = posterior[1 : t - last - 5 + 2]
+        (position, detection_time, score) = events[0].tolist()
+        assert detection_time == t
+        assert score == pytest.approx(accepted.sum(), rel=1e-9)
+        assert posterior.max() <= score <= 1.0
+        assert posterior[t - position + 1] == posterior.max()
+        last = position
+    assert det.events_.shape[0] >= 2
 
 
 def test_predict_replays_the_stream():

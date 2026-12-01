@@ -111,9 +111,12 @@ class _AlarmStream:
         start = t - run + 1
         if start - self.last_position < self.min_distance:
             return None
-        # Posterior probability that the current run started after the
-        # previous change point.
-        score = float(np.exp(logsumexp(log_post[: t - self.last_position + 1])))
+        # Posterior probability of the runs that the rule would accept: they
+        # hold at least one point and start at least min_distance points
+        # after the previous change point (the most probable one is among
+        # them).
+        longest = t - self.last_position - self.min_distance + 1
+        score = float(np.exp(logsumexp(log_post[1 : longest + 1])))
         self.last_position = start
         return start, min(score, 1.0)
 
@@ -174,21 +177,27 @@ class BOCDOnlineDetector(BaseOnlineSegmenter):
     computed with the predictive of that run (steps 4 and 5), and a new run
     restarts from the prior (step 8). With a constant hazard, the posterior
     probability of ``r = 0`` is always ``1 / hazard_lambda``: a change
-    becomes visible on the points that follow it.
+    becomes visible on the points that follow it, and the most probable run
+    length never drops to exactly zero. Figure 1(b) of the paper counts
+    run lengths one point later (``r_t = 0`` at the first point of a
+    segment); positions here follow Algorithm 1.
 
     **Emission rule.** The paper derives the posterior of the run length and
     states no rule to declare a change point; its figures show the posterior,
-    whose most probable run length drops to zero at the abrupt changes
-    (Section 3.1). This detector emits an event when the most probable run
-    length ``r_hat >= 1`` starts at least ``min_distance`` points after the
-    previous change point (or the start of the stream), at the position
-    ``t - r_hat + 1``. The score of the event is the posterior probability
-    that the current run started after the previous change point. Events are
-    final: if the most probable run later goes back to a longer one, the
+    whose most probable run length drops to a few points at the abrupt
+    changes (the "drops to zero run-length" of Section 3.1). This detector
+    emits an event when the most probable run length ``r_hat >= 1`` starts
+    at least ``min_distance`` points after the previous change point (or the
+    start of the stream), at the position ``t - r_hat + 1``. The score of the event is the posterior probability
+    of the runs the rule accepts, those of at least one point that start at
+    least ``min_distance`` points after the previous change point. Events
+    are final: if the most probable run later goes back to a longer one, the
     event stays. As the evidence accumulates, the most probable start of a
     new run often moves by a few points; with ``min_distance=1`` each move
     to a later point would emit a new event. ``min_distance=25`` is the
-    minimum segment length of :class:`BOCDDetector`.
+    minimum segment length of :class:`BOCDDetector`. On white noise, the
+    defaults emit about 4.5 false alarms per 10,000 points (1.1 with
+    ``hazard_lambda=1000``; ten series of 10,000 standard normal points).
 
     **Multivariate series.** Each channel has its own mean and variance and
     the channels are independent given the run length (a diagonal Gaussian
@@ -203,14 +212,24 @@ class BOCDOnlineDetector(BaseOnlineSegmenter):
     (no change), as the memory.
 
     **Defaults.** ``hazard_lambda=250`` is the paper's value for the well-log
-    and Dow Jones examples (Sections 3.1 and 3.2). The paper chooses the
-    priors for each data set, in data units; the defaults
-    ``mu=0, kappa=1, alpha=0.1, beta=0.01`` are those of the example of the
-    reference implementation (bayesian_changepoint_detection, MIT), used
-    there with ``lambda=250``. The data are not standardised (an online
-    detector cannot use the whole series): set the priors to the scale of
-    the data. The heavy tails of the prior predictive (``2 * alpha = 0.2``
-    degrees of freedom) let a new run start far from ``mu``.
+    and Dow Jones examples (Sections 3.1 and 3.2; the Dow Jones model has a
+    zero mean, which this model only approaches as ``kappa`` grows). The
+    paper chooses the priors for each data set, in data units; none of the
+    defaults ``mu=0, kappa=1, alpha=0.1, beta=0.01`` comes from it: they
+    are those of the example of the hildensia/bayesian_changepoint_detection
+    library (MIT), used there with ``lambda=250``. The data are not
+    standardised (an online detector cannot use the whole series): set the
+    priors to the scale of the data. The heavy tails of the prior predictive
+    (``2 * alpha = 0.2`` degrees of freedom) let a new run start far from
+    ``mu``, but not everywhere: on three segments with mean shifts of four
+    noise standard deviations, the defaults find both changes on the series
+    and on the series times 1,000, and none on the series times 0.001 or
+    plus 100,000.
+
+    **Not implemented.** The predictive distribution of the next point
+    (equation (1), step 9 of Algorithm 1, drawn in Figures 2 and 3), the
+    initialisation by the survival function when the stream starts inside a
+    segment (Section 2.2) and non-constant hazards (equation (5)).
 
     **Cost.** ``O(n_runs * n_channels)`` per point, where ``n_runs`` is the
     number of run lengths kept (all ``t + 2`` of them without pruning).

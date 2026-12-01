@@ -14,18 +14,20 @@ of Algorithm 1 of the paper: each run either grows by one point, with
 probability ``1 - 1/hazard_lambda``, or ends, and each point is weighed by
 its predictive density under the statistics of its run. Segments are
 Gaussian with unknown mean and variance under a conjugate Normal-Gamma
-prior, so the predictive is a Student-t density and the posterior is exact.
+prior, so the predictive is a Student-t density and the posterior is exact
+(up to the optional pruning of the longest run lengths).
 Unlike :doc:`BOCD <bocd>`, which decodes a partition from the whole series
 (Fearnhead, 2006), every quantity depends on past points only.
 
 The paper derives the posterior and states no rule to declare a change point;
-its figures show that the most probable run length drops to zero at the
-abrupt changes. The detector emits an event when the most probable run
+its figures show that the most probable run length drops to a few points at
+the abrupt changes (the "drops to zero run-length" of Section 3.1). The detector emits an event when the most probable run
 length :math:`\hat r_t \geq 1` starts at least ``min_distance`` points after
 the previous change point: the position is the first point of that run,
 :math:`t - \hat r_t + 1`, the detection time is :math:`t`, and the score is
-the posterior probability that the current run started after the previous
-change point.
+the posterior probability of the runs that the rule accepts (at least one
+point, starting at least ``min_distance`` points after the previous change
+point).
 
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
@@ -84,13 +86,19 @@ Parameters
      - Time axis of the input.
 
 ``hazard_lambda=250`` is the paper's value for its well-log and Dow Jones
-examples (Sections 3.1 and 3.2). The paper sets the priors for each data set,
-in data units; the defaults are those of the example of the reference
-implementation (``bayesian_changepoint_detection``, MIT), used there with
-:math:`\lambda = 250`. The data are not standardised, since an online
-detector cannot use the whole series: set ``mu`` and ``beta`` to the scale of
-the data. ``min_distance=25`` is the minimum segment length of
-:doc:`BOCD <bocd>`.
+examples (Sections 3.1 and 3.2; the Dow Jones model has a zero mean, which
+this model only approaches as ``kappa`` grows). The paper sets the priors for
+each data set, in data units, and none of the defaults comes from it: they
+are those of the example of the hildensia/bayesian_changepoint_detection
+library (MIT), used there with :math:`\lambda = 250`. The data are not
+standardised, since an online detector cannot use the whole series: set
+``mu`` and ``beta`` to the scale of the data. With the defaults, on three
+segments with mean shifts of four noise standard deviations, both changes
+are found on the series and on the series times 1,000, none on the series
+times 0.001 or plus 100,000. ``min_distance=25`` is the minimum segment
+length of :doc:`BOCD <bocd>`. On white noise, the defaults emit about 4.5
+false alarms per 10,000 points (1.1 with ``hazard_lambda=1000``; ten series
+of 10,000 standard normal points).
 
 Usage
 -----
@@ -121,7 +129,9 @@ Implementation notes
   probability of ending a run uses the predictive of that run, and a new run
   restarts from the prior. With a constant hazard,
   :math:`P(r_t = 0 \mid x_{1:t}) = 1/\lambda` at every point: a change
-  becomes visible on the points that follow it.
+  becomes visible on the points that follow it. Figure 1(b) of the paper
+  counts run lengths one point later (:math:`r_t = 0` at the first point of
+  a segment); positions here follow Algorithm 1.
 - The posterior is computed in log space; tests check it against an
   independent implementation of Algorithm 1 in probability space at every
   point (differences below :math:`10^{-12}`).
@@ -144,9 +154,13 @@ Implementation notes
   mean :math:`1.15 \times 10^5` and :math:`\sigma = 10^4` (read as a Gamma
   prior on the precision with shape 1 and rate :math:`\sigma^2`; the paper
   does not say how :math:`\sigma` enters): in the 1,100-point subset of
-  Figure 2, seven events, detected 0 to 3 points from the drops to zero of
-  the most probable run length read off the figure, and none elsewhere. The
-  paper reports no change point list or score.
+  Figure 2, seven events, detected 0 to 3 points from the drops of the most
+  probable run length read off the figure, and none elsewhere. The paper
+  reports no change point list or score.
+- Not implemented: the predictive distribution of the next point (equation
+  (1), step 9 of Algorithm 1, drawn in Figures 2 and 3), the initialisation
+  by the survival function when the stream starts inside a segment (Section
+  2.2) and non-constant hazards (equation (5)).
 
 Reference
 ---------
