@@ -2,6 +2,7 @@ from .amoc.detector import AmocDetector
 from .autoplait.detector import AutoPlaitDetector
 from .binseg.detector import BinSegDetector
 from .bocd.detector import BOCDDetector
+from .bocd.online import BOCDOnlineDetector
 from .bottomup.detector import BottomUpDetector
 from .cachalot.detector import CachalotDetector
 from .changefinder.detector import ChangeFinderDetector
@@ -71,6 +72,7 @@ __all__ = [
     "BeastDetector",
     "BinSegDetector",
     "BOCDDetector",
+    "BOCDOnlineDetector",
     "BottomUpDetector",
     "ChangeFinderDetector",
     "ChangeFinderOnlineDetector",

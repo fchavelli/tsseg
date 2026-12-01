@@ -9,6 +9,15 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* New ``BOCDOnlineDetector``: Bayesian online change point detection (Adams
+  and MacKay, 2007), an online detector (``update`` API). The run length
+  posterior of Algorithm 1 of the paper, exact under a Gaussian model with
+  unknown mean and variance (Normal-Gamma prior, Student-t predictive;
+  independent channels), with the paper's optional pruning of the longest
+  run lengths; an event when the most probable run starts at least
+  ``min_distance`` points after the previous change point (the paper states
+  no rule). Reproduction test on the paper's well-log series (Figure 2).
+  ``BOCDDetector`` and its outputs are unchanged.
 * Move the E-Agglo diagnostic and calibration scripts and the SNLDS audit
   script and results to ``scripts/diagnostics/``. ``examples/`` now contains
   only the worked gallery examples and their supporting files; detector

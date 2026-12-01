@@ -42,6 +42,30 @@ adds O(m² K) time and O(m K) memory. Univariate inference costs O(n + m²) time
 Stable running moments and Cholesky evaluation avoid segment matrices; an
 eigenvalue fallback preserves a tiny prior ridge at deficient rank.
 
+## Online detector (`BOCDOnlineDetector`, `online.py`)
+
+The causal filter of Adams and MacKay (2007): the run length posterior of
+their Algorithm 1, updated point by point (`update` API of
+`BaseOnlineSegmenter`), under a Gaussian model with unknown mean and variance
+(Normal-Gamma prior, Student-t predictive; channels independent given the run
+length), with the optional pruning of the longest run lengths of Section 2.4.
+An event is emitted when the most probable run starts at least `min_distance`
+points after the previous change point; the paper states no rule.
+
+- Origin: reimplemented from the paper; it shares no code with the offline
+  detector or with the vendored `online_changepoint_detection` helper, whose
+  outputs are unchanged.
+- Defaults: `hazard_lambda=250` (paper, Sections 3.1 and 3.2); priors
+  `mu=0, kappa=1, alpha=0.1, beta=0.01`, from the example of the reference
+  implementation hildensia/bayesian_changepoint_detection (MIT), in data units
+  (no standardisation online); `prune_threshold=1e-4` (paper, Section 2.4);
+  `min_distance=25` (minimum segment length of `BOCDDetector`).
+- Validation: the posterior matches an independent probability-space
+  implementation of Algorithm 1 at every point (`tests/algorithms/test_bocd_online.py`);
+  on the paper's well-log series, the events in the subset of Figure 2 fall
+  0 to 3 points from the drops of the most probable run length read off the
+  figure (`tests/reproduction/test_bocd_online_paper.py`).
+
 ## Origin and validation
 
 Originally adapted from [hildensia/bayesian_changepoint_detection](https://github.com/hildensia/bayesian_changepoint_detection).
