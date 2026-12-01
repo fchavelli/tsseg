@@ -50,7 +50,7 @@ Optional extras
      - ``ChangeForestDetector``
    * - ``tsseg[fluss]``
      - stumpy
-     - ``FLUSSDetector``
+     - ``FLUSSDetector``, ``FLOSSDetector``
    * - ``tsseg[l1tf]``
      - OSQP
      - ``TrendFilteringDetector``

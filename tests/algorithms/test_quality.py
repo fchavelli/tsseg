@@ -79,6 +79,10 @@ KNOWN_FAILURES: dict[str, str] = {
         "noise kinks that the l1 trend filter does not isolate (10 to 300 "
         "scattered kinks from penalty 10 to 300 on the easy series)"
     ),
+    "FLOSSDetector": (
+        "none (online, no guided mode; defaults): as for FLUSSDetector, "
+        "z-normalised windows of white noise hide mean shifts"
+    ),
     "FLUSSDetector": (
         "[485, 739] guided; none unsupervised (threshold 0.5): on z-normalized "
         "windows of white noise the mean shifts do not show, the corrected arc "
