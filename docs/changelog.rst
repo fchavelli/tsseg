@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``HdpHsmmDetector.predict(X)`` now labels a series that differs from the
+  fitted input with a new fit, with a warning, preserving the original
+  fitted attributes. Previously it returned the fitted series' labels,
+  including the wrong output length when the new series had another length.
 * Move the E-Agglo diagnostic and calibration scripts and the SNLDS audit
   script and results to ``scripts/diagnostics/``. ``examples/`` now contains
   only the worked gallery examples and their supporting files; detector
