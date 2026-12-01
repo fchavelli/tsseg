@@ -57,6 +57,19 @@ def test_initial_blocks():
     assert list(EAggloDetector(member=member).fit_predict(x)) == [100, 200]
 
 
+@pytest.mark.parametrize("labels", [[-1, 0, 1], [0, 0.5, 1]])
+def test_sorted_initial_cluster_labels_do_not_change_partition(labels):
+    """Relabelling the same initial blocks must preserve the segmentation."""
+    x = np.r_[np.arange(6) * 0.1, 10 + np.arange(6) * 0.1, -5 + np.arange(6) * 0.1]
+    reference = EAggloDetector(member=np.repeat([0, 1, 2], 6)).fit(x)
+    detector = EAggloDetector(member=np.repeat(labels, 6)).fit(x)
+
+    np.testing.assert_array_equal(detector.predict(x), [6, 12])
+    np.testing.assert_array_equal(detector.merged_, reference.merged_)
+    np.testing.assert_array_equal(detector.gof_, reference.gof_)
+    np.testing.assert_array_equal(detector.cluster_, reference.cluster_)
+
+
 def test_penalty_functions():
     assert len_penalty([0, 10, 30]) == -3
     assert mean_diff_penalty([30, 0, 10]) == pytest.approx(15.0)
@@ -77,6 +90,12 @@ def test_distance_helpers_match_scipy(alpha):
 
 def test_unsorted_initial_blocks_are_rejected():
     member = np.repeat([1, 0, 2], 100)
+    with pytest.raises(ValueError, match="sorted"):
+        EAggloDetector(member=member).fit(_three_segments())
+
+
+def test_nan_initial_block_labels_are_rejected():
+    member = np.repeat([0, np.nan, 2], 100)
     with pytest.raises(ValueError, match="sorted"):
         EAggloDetector(member=member).fit(_three_segments())
 

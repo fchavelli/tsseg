@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix ``EAggloDetector(member=...)`` for sorted negative or fractional cluster
+  labels that collided during relabelling. Equivalent initial partitions now
+  produce the same segmentation instead of raising ``ZeroDivisionError``.
+
 * Move the E-Agglo diagnostic and calibration scripts and the SNLDS audit
   script and results to ``scripts/diagnostics/``. ``examples/`` now contains
   only the worked gallery examples and their supporting files; detector
