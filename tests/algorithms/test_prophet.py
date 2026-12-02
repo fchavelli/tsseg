@@ -43,6 +43,39 @@ def test_zero_change_points():
     assert ProphetDetector(n_changepoints=0).fit_predict(_steps()).size == 0
 
 
+@pytest.mark.parametrize("zero_guidance", [False, True])
+def test_empty_prediction_clears_the_previous_candidate_profile(zero_guidance):
+    detector = ProphetDetector(
+        n_changepoints=1,
+        n_changepoint_func=(lambda x: int(len(x) > 1)) if zero_guidance else None,
+        n_candidates=5,
+    )
+    # Constant data exercises the real profile and selection code without
+    # fitting Prophet: every candidate has a zero rate change.
+    detector.fit_predict(np.zeros(20))
+    candidates = detector.candidates_.copy()
+    strengths = detector.changepoint_strengths_.copy()
+    assert candidates.size == strengths.size == 5
+
+    # With fixed guidance the series has no interior candidate; with the
+    # callable it requests zero changes and bypasses profile construction.
+    assert detector.predict(np.zeros(1)).size == 0
+    assert detector.candidates_.size == detector.changepoint_strengths_.size == 0
+
+    # A subsequent nonempty prediction still repopulates both diagnostics.
+    detector.predict(np.zeros(20))
+    np.testing.assert_array_equal(detector.candidates_, candidates)
+    np.testing.assert_array_equal(detector.changepoint_strengths_, strengths)
+
+
+@pytest.mark.parametrize("n_changepoints", [0, 1])
+def test_first_empty_prediction_has_an_empty_candidate_profile(n_changepoints):
+    detector = ProphetDetector(n_changepoints=n_changepoints)
+    assert detector.fit_predict(np.zeros(1)).size == 0
+    assert detector.candidates_.size == detector.changepoint_strengths_.size == 0
+    assert np.issubdtype(detector.candidates_.dtype, np.integer)
+
+
 def test_minimum_distance():
     pred = ProphetDetector(n_changepoints=6, tolerance=0.05).fit_predict(_steps())
     assert np.all(np.diff(pred) >= 0.05 * N)

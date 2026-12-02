@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Clear ``ProphetDetector.candidates_`` with its strength array when prediction
+  requests no changes or the series has no interior candidates, so diagnostics
+  describe the current input rather than retaining a previous series' indices.
+
 * Fix ``EAggloDetector(member=...)`` for sorted negative or fractional cluster
   labels that collided during relabelling. Equivalent initial partitions now
   produce the same segmentation instead of raising ``ZeroDivisionError``.
