@@ -107,6 +107,21 @@ def test_sigma_divides_the_stream():
     assert FOCuSDetector().update(x).shape[0] > scaled.shape[0]
 
 
+@pytest.mark.parametrize("offset", [1e5, 1e7, -1e9])
+def test_level_of_the_stream_does_not_matter(offset):
+    # LR_n does not change under a shift of the points; summing raw points
+    # far from zero would lose it to rounding (false alarms at 1e6 sigma).
+    rng = np.random.default_rng(0)
+    x = np.concatenate([rng.normal(0, 1, 20_000), rng.normal(0.5, 1, 2_000)])
+    reference = FOCuSDetector().update(x)
+    shifted = FOCuSDetector().update(x + offset)
+    np.testing.assert_array_equal(shifted["position"], reference["position"])
+    np.testing.assert_array_equal(
+        shifted["detection_time"], reference["detection_time"]
+    )
+    np.testing.assert_allclose(shifted["score"], reference["score"], rtol=1e-6)
+
+
 def test_detects_mean_shifts_in_both_directions():
     rng = np.random.default_rng(1)
     x = np.concatenate(

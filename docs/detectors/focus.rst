@@ -55,10 +55,11 @@ Parameters
    * - ``threshold``
      - float
      - ``20.0``
-     - Detection threshold on the likelihood ratio statistic, in units of
-       ``sigma``. The value of the first example of the authors' package;
-       the paper sets thresholds by simulation for a target average run
-       length.
+     - Detection threshold on the likelihood ratio statistic
+       :math:`\mathrm{LR}_n` of the stream divided by ``sigma``, the scale
+       of the authors' package: twice the paper's :math:`\lambda`, which
+       thresholds half of it (Algorithm 1). The value of the first example
+       of the package.
    * - ``sigma``
      - float
      - ``1.0``
@@ -92,7 +93,16 @@ Usage
 
 The statistic assumes unit variance after division by ``sigma``: on a stream
 of another scale, set ``sigma`` (for example, the standard deviation of a
-change-free stretch), or the threshold loses its meaning.
+change-free stretch), or the threshold loses its meaning. The level of the
+stream does not matter: each run subtracts its first point before summing,
+which leaves the statistic unchanged and keeps it accurate far from zero.
+
+On white noise of unit variance, the default threshold raises about one
+false alarm per 10,000 points (10.5 on average over ten series of 100,000
+points, 6 to 20). The paper's simulations use thresholds for an average run
+length of :math:`10^6` (:math:`\lambda \approx 14.5`, ``threshold``
+:math:`\approx 29`); its application (Section 5, Appendix D) sets
+:math:`\lambda` to 1.5 times the largest statistic of a training period.
 
 Implementation notes
 --------------------
@@ -106,23 +116,25 @@ Implementation notes
   :math:`\ge`). The event score is the statistic at detection.
 - The paper and the package stop at the first detection. To detect several
   changes, the paper's application (Section 5) restarts at the estimated
-  change; it also inflates the threshold after each detection by a factor
-  :math:`\log \tau_s / \log(\tau_s - \tau_{s-1})`, which this detector does
-  not do.
-- Not implemented: FOCuS0 (known pre-change mean), the robust biweight loss
-  of R-FOCuS (used by the paper on its real data), and the package's other
-  models (Poisson, Bernoulli, Gamma, non-parametric, autoregressive,
+  change; this detector replays the points after it, one reading of that
+  sentence. The paper also inflates the threshold after each detection by a
+  factor :math:`\log \tau_s / \log(\tau_s - \tau_{s-1})`, of the estimated
+  changes in Section 5 and of the stopping times in Appendix D; this
+  detector keeps the threshold fixed.
+- Not implemented: FOCuS0 (known pre-change mean) and its bounded-cost
+  variant on a grid of means (end of Section 2.2.2), the robust biweight
+  loss of R-FOCuS (used by the paper on its real data), and the package's
+  other models (Poisson, Bernoulli, Gamma, non-parametric, autoregressive,
   multivariate).
-- On white noise of unit variance, the default threshold raises about 1.4
-  false alarms per 10,000 points (14 on 100,000).
 - Reproduction (``tests/reproduction/test_focus_nab.py``), on the ten AWS
   Cloudwatch CPU series of the Numenta Anomaly Benchmark used by the paper
   (Section 5), each divided by the standard deviation of its first 15%: the
   statistic equals the brute-force likelihood ratio at every point (largest
-  relative error 1.4e-11), with at most 39 candidates per point. With the
-  defaults, 16 of the 17 labelled anomalies have a detection within
-  :math:`0.05 n`, but only 157 of the 545 detections are within such a
-  window: the Gaussian statistic reacts to the outliers and bursts of these
+  relative error 4.4e-11), with at most 39 candidates per point. With the
+  defaults, and without counting the detections of the first 15% (the
+  paper's probation period), 16 of the 17 labelled anomalies have a
+  detection within :math:`0.05 n`, but only 157 of the 483 detections are
+  within such a window: the Gaussian statistic reacts to the outliers and bursts of these
   series, which is why the paper uses R-FOCuS there (precision 0.58, recall
   0.82, Table 1; not reproduced).
 

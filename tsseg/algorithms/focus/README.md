@@ -36,8 +36,10 @@ replays the points after it.
   commit `f65f781` (focus-cpt 0.1.11). `detector.py` adapts its univariate
   Gaussian core: the candidate pruning of `include/Info.h`
   (`OneSideUnivariateInfo`, `UnivariateInfo`) and the Gaussian statistic of
-  `include/Costs.h` (`compute_costs_gaussian_helper`, without `theta0`). The
-  restart after a detection follows the paper's application (Section 5).
+  `include/Costs.h` (`compute_costs_gaussian_helper`, without `theta0`); each
+  run subtracts its first point before summing (same statistic, accurate far
+  from zero). The restart after a detection follows the paper's application
+  (Section 5).
 - License: focus-cpt is GPL-3.0-or-later; the adapted code keeps that license
   (see `LICENSE`), the rest of the directory is AGPL-3.0-only, like tsseg.
 

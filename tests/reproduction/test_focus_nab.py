@@ -17,18 +17,21 @@ over all change times, to a relative 1e-9 (floating point: the brute force
 sums the same points in another order); the candidates kept stay few. (2)
 Detection, for the record: ``FOCuSDetector`` with its defaults (threshold 20,
 restart at each detected change), scored as in the paper (a detection is
-correct within 0.05 n of a labelled anomaly; recall = labelled anomalies
-with a correct detection, precision = detections that are correct).
+correct within 0.05 n of a labelled anomaly; detections in the first 15%,
+the probation period, are not counted (Figure 9); recall = labelled
+anomalies with a correct detection, precision = detections that are
+correct).
 
 Result (2026-12-03): (1) passes on the ten series: largest relative error
-1.4e-11, at most 39 candidates per point (4,032 points per series). (2) is
+4.4e-11 (the brute force sums raw points, FOCuS centres each run), at most
+39 candidates per point (4,032 points per series). (2) is
 not a reproduction of Table 1: the paper's R-FOCuS caps the loss of outlying
 points and tunes the threshold per series on the first 15% (Appendix D),
 neither of which this detector does. The Gaussian statistic reacts to the
 point outliers and level bursts of these series: recall 16/17 = 0.94 but
-precision 0.29 (545 detections). Note that the paper's text swaps the
-definitions of precision and recall (Section 5); this test uses the usual
-ones. The official package (focus-cpt, compiled C++) was not run: no wheel
+precision 157/483 = 0.33. The paper's text swaps the definitions of
+precision and recall (Section 5), but its Table 1 matches the usual ones
+(7 false detections), which this test uses. The official package (focus-cpt, compiled C++) was not run: no wheel
 is published and its outputs are not compared. Runtime about 10 seconds
 (download: 1.2 MB).
 """
@@ -67,7 +70,7 @@ TRAINING = 0.15
 WINDOW = 0.05
 #: Observed detection counts (2026-12-03): correct anomalies, labelled
 #: anomalies, correct detections, detections.
-OBSERVED = (16, 17, 157, 545)
+OBSERVED = (16, 17, 157, 483)
 
 
 def _load(name, labels):
@@ -114,6 +117,7 @@ def test_detections_on_the_paper_series(nab):
     hit = total_anomalies = correct = detections = 0
     for x, sigma, anomalies in nab.values():
         times = FOCuSDetector(sigma=sigma).update(x)["detection_time"]
+        times = times[times >= int(TRAINING * x.shape[0])]  # probation period
         window = int(WINDOW * x.shape[0])
         hit += sum(np.any(np.abs(times - a) <= window) for a in anomalies)
         total_anomalies += len(anomalies)

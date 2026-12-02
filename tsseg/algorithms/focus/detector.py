@@ -32,9 +32,10 @@ class _FOCuSRun:
     sides start with the candidate ``(0, 0)``, which is never pruned.
     """
 
-    __slots__ = ("n", "S", "r_tau", "r_s", "l_tau", "l_s")
+    __slots__ = ("n", "S", "r_tau", "r_s", "l_tau", "l_s", "origin")
 
     def __init__(self) -> None:
+        self.origin = None  # first point of the run, subtracted from every point
         self.n = 0
         self.S = 0.0
         self.r_tau = [0]
@@ -57,9 +58,17 @@ class _FOCuSRun:
                 break
 
     def update(self, x: float) -> tuple[float, int]:
-        """Ingest one point; return the statistic and its change time."""
+        """Ingest one point; return the statistic and its change time.
+
+        The points are summed after subtracting the first point of the run:
+        the statistic and the pruning do not change under a shift of the
+        points, and the sums stay small, so a stream far from zero (relative
+        to ``sigma``) loses no precision.
+        """
+        if self.origin is None:
+            self.origin = x
         self.n += 1
-        self.S += x
+        self.S += x - self.origin
         self._prune(self.r_tau, self.r_s, right=True)
         self.r_tau.append(self.n)
         self.r_s.append(self.S)
@@ -145,17 +154,24 @@ class FOCuSDetector(BaseOnlineSegmenter):
     Parameters
     ----------
     threshold : float, default=20.0
-        Detection threshold on the likelihood ratio statistic (twice the log
-        likelihood ratio, in units of ``sigma``). The default is the
-        threshold of the first example of the authors' package (Romano et
-        al., 2026, Section 3); the paper chooses thresholds by simulation for
-        a target average run length. Larger values give fewer false alarms
-        and longer delays.
+        Detection threshold on the likelihood ratio statistic ``LR_n`` of
+        equation (11), computed on the stream divided by ``sigma``: twice the
+        log likelihood ratio, the scale of the authors' package. Algorithm 1
+        and Figures 4 and 7 of the paper threshold half of it, so
+        ``threshold`` is twice the paper's lambda. The default is the
+        threshold of the first example of the package (Romano et al., 2026,
+        Section 3); on white noise it gives about one false alarm per 10,000
+        points. The paper's simulations use thresholds for an average run
+        length of 10**6 (lambda about 14.5, ``threshold`` about 29); its
+        application (Section 5, Appendix D) sets lambda to 1.5 times the
+        largest statistic of a training period. Larger values give fewer
+        false alarms and longer delays.
     sigma : float, default=1.0
         Known standard deviation of the noise: the stream is divided by
         ``sigma`` before detection. The model assumes it known (Section 3);
         the statistic of a stream on another scale is not comparable with
-        ``threshold``.
+        ``threshold``. The stream need not be centred: the statistic does not
+        depend on its level.
     axis : int, default=0
         Time axis of the input.
 
@@ -178,7 +194,9 @@ class FOCuSDetector(BaseOnlineSegmenter):
     authors' package, which keeps, for increases and for decreases, the
     candidates whose post-change mean estimate grows (resp. shrinks) towards
     the latest ones; the statistic is exact (tests compare it with the
-    maximum over every change time). A change is detected when the statistic
+    maximum over every change time). Unlike the package, each run subtracts
+    its first point before summing, which leaves the statistic unchanged but
+    keeps it accurate on streams far from zero. A change is detected when the statistic
     is strictly greater than ``threshold``, as in the package (the paper's
     Algorithm 1 uses ``>=``). Ties between candidates go to the first in the
     package's order (increases, then decreases, oldest first).
@@ -187,9 +205,11 @@ class FOCuSDetector(BaseOnlineSegmenter):
     stop. To detect several, the paper's application (Section 5) restarts
     FOCuS at the estimated change; this detector does the same, replaying the
     points after the change, so a change already among them can be detected
-    at once, with the same detection time. The paper also inflates the threshold after each
-    detection, by a factor ``log(tau_s) / log(tau_s - tau_{s-1})`` designed
-    for its anomaly benchmark; this detector keeps the threshold fixed.
+    at once, with the same detection time. The paper also inflates the
+    threshold after each detection, by a factor
+    ``log(tau_s) / log(tau_s - tau_{s-1})`` for its anomaly benchmark (of the
+    estimated changes in Section 5, of the stopping times in Appendix D);
+    this detector keeps the threshold fixed.
 
     **Memory.** The candidates are few, but the points since the last
     restart are kept for the replay: memory grows with the length of the
@@ -197,7 +217,9 @@ class FOCuSDetector(BaseOnlineSegmenter):
     ``2 * log(n)``), plus the replay of the points after a detected change.
 
     **Not implemented.** FOCuS0 (known pre-change mean, Section 2), which
-    cannot restart without a known mean for every segment; the robust
+    cannot restart without a known mean for every segment; its bounded-cost
+    variant that evaluates at most P candidates on a grid of means (end of
+    Section 2.2.2); the robust
     biweight loss of R-FOCuS (Section 4.1), used by the paper on the AWS
     Cloudwatch data; the other models of the package (Poisson, Bernoulli,
     Gamma, non-parametric, autoregressive) and its multivariate detector.
