@@ -9,6 +9,14 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* New online detector ``FOCuSDetector`` (FOCuS, Romano et al., JMLR 2023):
+  after each point, the exact likelihood ratio statistic of a change in mean
+  (unknown means, Gaussian noise of known standard deviation ``sigma``), with
+  functional pruning of the candidate change times (about ``2 log n`` kept),
+  following the univariate Gaussian core of the authors' package focus-cpt
+  (GPL-3.0-or-later). A change is detected when the statistic exceeds
+  ``threshold`` (20 by default); the detector restarts at the estimated
+  change and replays the points after it. Univariate, unsupervised.
 * Fix ``EAggloDetector(member=...)`` for sorted negative or fractional cluster
   labels that collided during relabelling. Equivalent initial partitions now
   produce the same segmentation instead of raising ``ZeroDivisionError``.

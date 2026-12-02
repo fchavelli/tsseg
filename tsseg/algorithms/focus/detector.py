@@ -1,0 +1,292 @@
+"""FOCuS: online detection of a change in mean by functional pruning.
+
+The candidate pruning and the Gaussian likelihood ratio follow the univariate
+Gaussian core of the authors' package focus-cpt 0.1.11 (``include/Info.h``,
+``OneSideUnivariateInfo`` and ``UnivariateInfo``; ``include/Costs.h``,
+``compute_costs_gaussian_helper``), https://github.com/gtromano/unified_focus
+(commit ``f65f781``), Copyright (C) G. Romano, K. Ward, Y. Fan, G. Rigaill,
+V. Runge, P. Fearnhead and I. A. Eckley, distributed under the GNU General
+Public License, version 3 or (at your option) any later version. See the
+``LICENSE`` file of this directory.
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from ..base_online import BaseOnlineSegmenter, make_events
+from ..param_schema import Closed, Interval, ParamDef
+
+__all__ = ["FOCuSDetector"]
+
+
+class _FOCuSRun:
+    """FOCuS for the points since the last restart (unknown pre-change mean).
+
+    Each side keeps the candidate change times ``tau`` (number of points
+    before the change) and the cumulative sums ``s`` at those times: the
+    vertices of the lower (right side, increases) or upper (left side,
+    decreases) convex hull of the random walk of the cumulative sums. Both
+    sides start with the candidate ``(0, 0)``, which is never pruned.
+    """
+
+    __slots__ = ("n", "S", "r_tau", "r_s", "l_tau", "l_s")
+
+    def __init__(self) -> None:
+        self.n = 0
+        self.S = 0.0
+        self.r_tau = [0]
+        self.r_s = [0.0]
+        self.l_tau = [0]
+        self.l_s = [0.0]
+
+    def _prune(self, taus: list, sums: list, right: bool) -> None:
+        # OneSideUnivariateInfo::prune_right_by_monotonicity: drop the last
+        # candidate while its post-change mean is not beyond that of the
+        # previous one (no greater for increases, no smaller for decreases).
+        n, S = self.n, self.S
+        while len(taus) > 1:
+            ratio1 = (S - sums[-1]) / (n - taus[-1])
+            ratio0 = (S - sums[-2]) / (n - taus[-2])
+            if (ratio1 <= ratio0) if right else (ratio1 >= ratio0):
+                taus.pop()
+                sums.pop()
+            else:
+                break
+
+    def update(self, x: float) -> tuple[float, int]:
+        """Ingest one point; return the statistic and its change time."""
+        self.n += 1
+        self.S += x
+        self._prune(self.r_tau, self.r_s, right=True)
+        self.r_tau.append(self.n)
+        self.r_s.append(self.S)
+        self._prune(self.l_tau, self.l_s, right=False)
+        self.l_tau.append(self.n)
+        self.l_s.append(self.S)
+        return self.statistic()
+
+    def statistic(self) -> tuple[float, int]:
+        """Likelihood ratio of the best change, and that change's time.
+
+        ``compute_costs_gaussian_helper`` without ``theta0``: for a candidate
+        ``(tau, s)``, ``s**2 / tau + (S - s)**2 / (n - tau) - S**2 / n``,
+        zero when ``tau`` is 0 or ``n``. Candidates are scanned right side
+        first, then left side; the first maximum wins.
+        """
+        n, S = self.n, self.S
+        term3 = (S * S) / n
+        best, best_tau = -math.inf, 0
+        for taus, sums in ((self.r_tau, self.r_s), (self.l_tau, self.l_s)):
+            for tau, s in zip(taus, sums, strict=True):
+                right_len = n - tau
+                if tau <= 0 or right_len <= 0:
+                    cost = 0.0
+                else:
+                    d = S - s
+                    cost = (s * s) / tau + (d * d) / right_len - term3
+                    if math.isnan(cost):
+                        cost = 0.0
+                if cost > best:
+                    best, best_tau = cost, tau
+        return best, best_tau
+
+    def n_candidates(self) -> int:
+        return len(self.r_tau) + len(self.l_tau)
+
+
+class _FOCuSStream:
+    """FOCuS restarted at each detected change, with the points since then."""
+
+    def __init__(self, threshold: float) -> None:
+        self.threshold = threshold
+        self.offset = 0  # stream index of the first point of the current run
+        self.buffer: list[float] = []  # points of the current run
+        self.run = _FOCuSRun()
+        self.statistic = 0.0
+
+    def step(self, x: float) -> list[tuple[int, float]]:
+        """Ingest one point; return the ``(position, statistic)`` detected."""
+        self.buffer.append(x)
+        events = []
+        i = len(self.buffer) - 1
+        while i < len(self.buffer):
+            stat, tau = self.run.update(self.buffer[i])
+            self.statistic = stat
+            i += 1
+            if stat > self.threshold:
+                # Restart at the estimated change (paper, Section 5) and
+                # replay the points after it, the current one included.
+                events.append((self.offset + tau, stat))
+                self.offset += tau
+                del self.buffer[:tau]
+                self.run = _FOCuSRun()
+                i = 0
+        return events
+
+
+class FOCuSDetector(BaseOnlineSegmenter):
+    """FOCuS online change point detector (Romano et al., 2023).
+
+    Functional Online CuSUM detects a change in the mean of a univariate
+    Gaussian stream with known variance and unknown pre- and post-change
+    means. At each point it computes, exactly, the likelihood ratio statistic
+    of a single change at any past time against no change (Section 3 of the
+    paper, equation (11)), by keeping only the candidate change times that
+    can still maximise it: the vertices of the convex hull of the cumulative
+    sums, about ``2 * log(n)`` of them on average (Theorems 3 and 4). A
+    change is detected when the statistic exceeds ``threshold``; its position
+    is the candidate that maximises the statistic, and the detector restarts
+    there, replaying the points since the change (Section 5), so that it
+    detects the next one.
+
+    Parameters
+    ----------
+    threshold : float, default=20.0
+        Detection threshold on the likelihood ratio statistic (twice the log
+        likelihood ratio, in units of ``sigma``). The default is the
+        threshold of the first example of the authors' package (Romano et
+        al., 2026, Section 3); the paper chooses thresholds by simulation for
+        a target average run length. Larger values give fewer false alarms
+        and longer delays.
+    sigma : float, default=1.0
+        Known standard deviation of the noise: the stream is divided by
+        ``sigma`` before detection. The model assumes it known (Section 3);
+        the statistic of a stream on another scale is not comparable with
+        ``threshold``.
+    axis : int, default=0
+        Time axis of the input.
+
+    Attributes
+    ----------
+    statistic_ : float
+        Statistic at the last point ingested, since the last restart.
+    n_candidates_ : int
+        Number of candidate change times kept (both sides, each with the
+        start of the run).
+
+    Notes
+    -----
+    **Statistic.** For candidate change times ``tau`` among the ``n`` points
+    since the last restart, with cumulative sums ``S_tau`` and ``S_n`` of the
+    standardised points, the statistic is the maximum over ``tau`` of
+    ``S_tau**2 / tau + (S_n - S_tau)**2 / (n - tau) - S_n**2 / n``: the
+    likelihood ratio statistic ``LR_n`` of equation (11), with the means
+    before and after the change estimated. Candidates are pruned as in the
+    authors' package, which keeps, for increases and for decreases, the
+    candidates whose post-change mean estimate grows (resp. shrinks) towards
+    the latest ones; the statistic is exact (tests compare it with the
+    maximum over every change time). A change is detected when the statistic
+    is strictly greater than ``threshold``, as in the package (the paper's
+    Algorithm 1 uses ``>=``). Ties between candidates go to the first in the
+    package's order (increases, then decreases, oldest first).
+
+    **Several changes.** The paper and the package detect one change and
+    stop. To detect several, the paper's application (Section 5) restarts
+    FOCuS at the estimated change; this detector does the same, replaying the
+    points after the change, so a change already among them can be detected
+    at once, with the same detection time. The paper also inflates the threshold after each
+    detection, by a factor ``log(tau_s) / log(tau_s - tau_{s-1})`` designed
+    for its anomaly benchmark; this detector keeps the threshold fixed.
+
+    **Memory.** The candidates are few, but the points since the last
+    restart are kept for the replay: memory grows with the length of the
+    current segment. The cost per point is that of the candidates (about
+    ``2 * log(n)``), plus the replay of the points after a detected change.
+
+    **Not implemented.** FOCuS0 (known pre-change mean, Section 2), which
+    cannot restart without a known mean for every segment; the robust
+    biweight loss of R-FOCuS (Section 4.1), used by the paper on the AWS
+    Cloudwatch data; the other models of the package (Poisson, Bernoulli,
+    Gamma, non-parametric, autoregressive) and its multivariate detector.
+    Multivariate series are rejected.
+
+    References
+    ----------
+    .. [1] G. Romano, I. A. Eckley, P. Fearnhead and G. Rigaill, "Fast online
+       changepoint detection via functional pruning CUSUM statistics,"
+       Journal of Machine Learning Research, vol. 24, no. 81, pp. 1-36,
+       2023. https://jmlr.org/papers/v24/21-1230.html
+    .. [2] G. Romano, K. Ward, Y. Fan, G. Rigaill, V. Runge, I. A. Eckley and
+       P. Fearnhead, "focus and focus-cpt: fast online changepoint detection
+       in R and Python," arXiv:2607.19961, 2026.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from tsseg.algorithms import FOCuSDetector
+    >>> rng = np.random.default_rng(0)
+    >>> X = np.concatenate([rng.normal(0, 1, 500), rng.normal(2, 1, 500)])
+    >>> det = FOCuSDetector()
+    >>> events = np.concatenate([det.update(X[i : i + 100]) for i in range(0, 1000, 100)])
+    >>> events.dtype.names
+    ('position', 'detection_time', 'score')
+    """
+
+    _tags = {
+        "capability:univariate": True,
+        "capability:multivariate": False,
+        "online:memory": "growing",
+    }
+
+    _parameter_schema = {
+        "threshold": ParamDef(
+            constraint=Interval(float, 0, None, Closed.NEITHER),
+            description="Detection threshold on the likelihood ratio statistic.",
+        ),
+        "sigma": ParamDef(
+            constraint=Interval(float, 0, None, Closed.NEITHER),
+            description="Known standard deviation of the noise.",
+        ),
+    }
+
+    _stream_attributes = ("_stream",)
+
+    def __init__(
+        self,
+        *,
+        threshold: float = 20.0,
+        sigma: float = 1.0,
+        axis: int = 0,
+    ) -> None:
+        self.threshold = threshold
+        self.sigma = sigma
+        super().__init__(axis=axis)
+
+    def _init_stream(self) -> None:
+        self._stream = _FOCuSStream(float(self.threshold))
+
+    def _update(self, X: np.ndarray) -> np.ndarray:
+        values = np.asarray(X, dtype=np.float64)[:, 0] / float(self.sigma)
+        stream = self._stream
+        positions, times, scores = [], [], []
+        for i, value in enumerate(values.tolist()):
+            t = self.n_seen_ + i
+            for position, stat in stream.step(value):
+                positions.append(position)
+                times.append(t)
+                scores.append(stat)
+        return make_events(positions, times, scores)
+
+    def _stream_state(self) -> _FOCuSStream:
+        stream = self.__dict__.get("_stream")
+        if stream is None:
+            raise AttributeError("set once the stream has started")
+        return stream
+
+    @property
+    def statistic_(self) -> float:
+        """Statistic at the last point ingested, since the last restart."""
+        return self._stream_state().statistic
+
+    @property
+    def n_candidates_(self) -> int:
+        """Number of candidate change times kept."""
+        return self._stream_state().run.n_candidates()
+
+    @classmethod
+    def _get_test_params(cls, parameter_set: str = "default"):
+        """Parameters for the generic tests (the defaults)."""
+        return {"threshold": 20.0}
