@@ -89,7 +89,7 @@ extra, for instance `pip install "tsseg[torch]"`, or all of them at once with
 
 | Extra | Adds | For |
 | --- | --- | --- |
-| `tsseg[accelerators]` | Numba, Cython | AutoPlait, CLaP, ClaSP, ClaSS and E-Agglo (required); Gaussian HMM, HDP-HSMM, PELT, DynP, BinSeg, BottomUp, Window and Seeded BinSeg (speed-up) |
+| `tsseg[accelerators]` | Numba | AutoPlait, CLaP, ClaSP, ClaSS and E-Agglo (required); Gaussian HMM, HDP-HSMM, PELT, DynP, BinSeg, BottomUp, Window and Seeded BinSeg (speed-up) |
 | `tsseg[aeon]` | aeon's time series classifiers | `ClapDetector` |
 | `tsseg[torch]` | PyTorch | `TireDetector`, `Time2StateDetector`, `E2USDDetector` |
 | `tsseg[tglad]` | PyTorch, NetworkX | `TGLADDetector` |
@@ -98,7 +98,7 @@ extra, for instance `pip install "tsseg[torch]"`, or all of them at once with
 | `tsseg[prophet]` | Prophet | `ProphetDetector` |
 | `tsseg[beast]` | Rbeast | `BeastDetector` |
 | `tsseg[changeforest]` | changeforest | `ChangeForestDetector` |
-| `tsseg[fluss]` | stumpy | `FLUSSDetector` |
+| `tsseg[fluss]` | stumpy | `FLUSSDetector`, `FLOSSDetector` |
 | `tsseg[l1tf]` | OSQP | `TrendFilteringDetector` |
 | `tsseg[docs]` | Sphinx toolchain | building the documentation |
 | `tsseg[all]` | everything above | |
@@ -234,6 +234,7 @@ homogeneous, with filters and search.
 | [DynP](https://fchavelli.github.io/tsseg/detectors/dynp.html)<br>`DynpDetector` | exact dynamic programming | | ✓ | Auger & Lawrence (1989) |
 | [E-Agglo](https://fchavelli.github.io/tsseg/detectors/eagglo.html) 📦<br>`EAggloDetector` | agglomerative, energy distance | ✓ | | Matteson & James (2014), JASA |
 | [ESPRESSO](https://fchavelli.github.io/tsseg/detectors/espresso.html)<br>`EspressoDetector` | entropy and shape of the matrix profile | | ✓ | Deldari et al. (2020), UbiComp |
+| [FLOSS](https://fchavelli.github.io/tsseg/detectors/floss.html) 📦<br>`FLOSSDetector` | online arc curve of the matrix profile (`update` API) | ✓ | | Gharghabi et al. (2017), ICDM |
 | [FLUSS](https://fchavelli.github.io/tsseg/detectors/fluss.html) 📦<br>`FLUSSDetector` | arc curve of the matrix profile | ✓ | ✓ | Gharghabi et al. (2017), ICDM |
 | [GGS](https://fchavelli.github.io/tsseg/detectors/ggs.html)<br>`GreedyGaussianDetector` | greedy Gaussian likelihood | ✓ | ✓ | Hallac et al. (2019), ADAC |
 | [iCID](https://fchavelli.github.io/tsseg/detectors/icid.html)<br>`ICIDDetector` | isolation distributional kernel | ✓ | | Cao et al. (2024), JAIR |

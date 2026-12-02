@@ -93,6 +93,7 @@ ALGORITHM_OVERRIDES: dict[str, AlgorithmOverride] = {
     "ClapDetector": AlgorithmOverride(dependencies=("numba", "aeon")),
     "EAggloDetector": AlgorithmOverride(dependencies=("numba",)),
     "E2USDDetector": AlgorithmOverride(dependencies=("torch",)),
+    "FLOSSDetector": AlgorithmOverride(dependencies=("stumpy",)),
     "FLUSSDetector": AlgorithmOverride(dependencies=("stumpy",)),
     "TrendFilteringDetector": AlgorithmOverride(dependencies=("osqp",)),
     "PatssDetector": AlgorithmOverride(dependencies=("npbad",)),

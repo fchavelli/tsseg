@@ -9,6 +9,7 @@ from .changefinder.online import ChangeFinderOnlineDetector
 from .dynp.detector import DynpDetector
 from .espresso.detector import EspressoDetector
 from .fluss.detector import FLUSSDetector
+from .fluss.online import FLOSSDetector
 from .gaussian_hmm.detector import GaussianHMMDetector
 from .ggs.detector import GreedyGaussianDetector
 from .hdp_hsmm.detector import HdpHsmmDetector
@@ -82,6 +83,7 @@ __all__ = [
     "E2USDDetector",
     "EAggloDetector",
     "EspressoDetector",
+    "FLOSSDetector",
     "FLUSSDetector",
     "GaussianHMMDetector",
     "GreedyGaussianDetector",
