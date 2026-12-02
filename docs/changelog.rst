@@ -13,6 +13,10 @@ Unreleased
   fitted input with a new fit, with a warning, preserving the original
   fitted attributes. Previously it returned the fitted series' labels,
   including the wrong output length when the new series had another length.
+* Fix ``EAggloDetector(member=...)`` for sorted negative or fractional cluster
+  labels that collided during relabelling. Equivalent initial partitions now
+  produce the same segmentation instead of raising ``ZeroDivisionError``.
+
 * Move the E-Agglo diagnostic and calibration scripts and the SNLDS audit
   script and results to ``scripts/diagnostics/``. ``examples/`` now contains
   only the worked gallery examples and their supporting files; detector
@@ -23,7 +27,15 @@ Unreleased
   Correct the link to the installation guide.
 * Add a Contributor Covenant Code of Conduct, contribution workflow, security
   policy and support guide, with GitHub issue forms and a pull request template.
-
+* New online detector ``FLOSSDetector`` (FLOSS, Gharghabi et al., ICDM 2017),
+  the online counterpart of ``FLUSSDetector``: it keeps the last
+  ``sliding_window_size`` points (10,000 by default), updates their
+  one-directional matrix profile point by point with ``stumpy.floss``, and
+  reports a change point where the one-directional corrected arc curve drops
+  below ``threshold`` (0.45 by default), at least ``exclusion_factor *
+  window_size`` points after the previous one. Univariate and multivariate
+  (mean of the curves of the channels), unsupervised; needs the ``fluss``
+  extra. ``FLUSSDetector`` and its outputs are unchanged.
 * New ``OnlineF1Score(max_delay=...)`` metric for online event logs. Matching
   uses the first detection time in each true change's half-open deadline
   interval, bounded by the next change. Returns F1@D, precision, recall,
@@ -60,6 +72,10 @@ Unreleased
   detection times as claspy). Univariate, unsupervised, ``numba`` required
   (``tsseg[accelerators]``). Mean Covering 0.838 on the 75 TSSB series
   (authors' code: 0.807).
+* The ``accelerators`` extra and the Conda environment recipe no longer
+  request Cython, which tsseg does not use. Numba and detector behaviour
+  are unchanged. Install Cython explicitly for other packages or manual
+  source builds that require it; existing installations retain it.
 * New online detector ``ChangeFinderOnlineDetector`` (ChangeFinder,
   Takeuchi & Yamanishi, TKDE 2006). Its change point score is that of
   ``ChangeFinderDetector``, equal at every point and computed as the stream

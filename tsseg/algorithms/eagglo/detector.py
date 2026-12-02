@@ -318,14 +318,12 @@ class EAggloDetector(BaseSegmenter):
         if self.member is None:
             self.n_cluster = len(X)
         else:
-            # Relabel user-specified clusters as before. With singleton defaults,
-            # the labels already are consecutive: avoid n scans of n labels.
-            unique_labels = np.sort(np.unique(self._member))
-            self.n_cluster = len(unique_labels)
-            for i in range(self.n_cluster):
-                self._member[np.where(self._member == unique_labels[i])[0]] = i
             if not all(sorted(self._member) == self._member):
                 raise ValueError("'_member' should be sorted")
+            # Map original labels once: writing codes in place can collide with
+            # labels not yet processed and merge distinct initial blocks.
+            unique_labels, self._member = np.unique(self._member, return_inverse=True)
+            self.n_cluster = len(unique_labels)
 
         self.sizes = np.zeros(2 * self.n_cluster)
         if self.member is None:

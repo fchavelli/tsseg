@@ -1,3 +1,4 @@
 from .detector import FLUSSDetector
+from .online import FLOSSDetector
 
-__all__ = ["FLUSSDetector"]
+__all__ = ["FLOSSDetector", "FLUSSDetector"]
