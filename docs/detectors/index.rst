@@ -52,6 +52,7 @@ Change point detection
    dynp
    eagglo
    espresso
+   floss
    fluss
    ggs
    icid
@@ -110,6 +111,7 @@ An online detector (tag ``capability:online``, base class
 :doc:`ClaSS <class>`, :doc:`ChangeFinder online <changefinder_online>` and
 :doc:`BOCD online <bocd_online>`)
 also ingests a stream:
+:doc:`FLOSS <floss>`) also ingests a stream:
 
 * ``update(X)`` takes new points (a scalar, ``k`` univariate points, or a
   ``(k, n_channels)`` block) and returns the change points detected meanwhile
