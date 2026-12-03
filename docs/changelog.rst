@@ -9,6 +9,16 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* New online detector ``NEWMADetector`` (NEWMA, Keriven, Garreau and Poli,
+  IEEE TSP 2020), reimplemented from the paper: two exponentially weighted
+  moving averages of random Fourier features of a Gaussian kernel, with a
+  fast and a slow forgetting factor, whose distance approximates the maximum
+  mean discrepancy between the last ``window_size`` points and older ones.
+  Forgetting factors and number of features from ``window_size`` by the
+  paper's heuristics, bandwidth by the median trick on the warm-up, adaptive
+  threshold of the paper (Section 5.3); an event at each crossing of the
+  threshold, at its detection time. Univariate and multivariate,
+  unsupervised, constant memory.
 * Clear ``ProphetDetector.candidates_`` with its strength array when prediction
   requests no changes or the series has no interior candidates, so diagnostics
   describe the current input rather than retaining a previous series' indices.
