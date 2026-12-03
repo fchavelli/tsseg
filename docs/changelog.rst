@@ -12,6 +12,17 @@ Unreleased
 * ``ClapDetector.predict`` and ``fit_predict`` now return a copy of the cached
   state labels for the fitted series. Editing a prediction no longer changes
   the fitted states or later predictions.
+* Remove the root ``scripts/`` directory and its development-only E-Agglo
+  and SNLDS diagnostic artifacts. Detector guides retain the recorded
+  findings and API examples without commands or links to the removed tools.
+
+* Update the documentation to advertise 40+ detectors and order the detector
+  listings alphabetically. The taxonomy marks streaming detectors with ↝ and
+  adds a Show → Online toggle, including shareable links and direct links
+  from detector pages. Express l1 trend filtering's complexity for a full
+  multivariate run, with solver iteration counts omitted in the taxonomy as
+  for other iterative methods.
+
 * ``TiccDetector`` now returns a copy of its cached state labels. Modifying
   an array returned by ``predict`` or ``fit_predict`` no longer changes the
   fitted labels or later predictions.
@@ -55,10 +66,6 @@ Unreleased
   labels that collided during relabelling. Equivalent initial partitions now
   produce the same segmentation instead of raising ``ZeroDivisionError``.
 
-* Move the E-Agglo diagnostic and calibration scripts and the SNLDS audit
-  script and results to ``scripts/diagnostics/``. ``examples/`` now contains
-  only the worked gallery examples and their supporting files; detector
-  guides use the updated commands.
 * Clarify the getting-started guide's constructor-based guidance: passing
   ``y`` does not set change-point or state counts for the illustrated
   detectors, and DynP still uses a fixed count when ``n_cps`` is omitted.
@@ -317,7 +324,7 @@ modules are removed without deprecation. New:
   now constructs both initial states on Keras 3. Segmentation outputs change.
   The detector remains experimental. Its documentation separates historical
   scores from the corrected implementation and explains computational and
-  modelling limitations; a diagnostic script supports small before/after runs.
+  modelling limitations, including small before/after diagnostics.
 * New ``TrendFilteringDetector``: l1 trend filtering (Kim, Koh, Boyd and
   Gorinevsky, SIAM Review 2009) as a convex-relaxation baseline. On every
   channel it estimates the piecewise-linear trend that minimises
@@ -340,9 +347,9 @@ modules are removed without deprecation. New:
   Python list for every partition. The statistic and returned segmentation
   are unchanged. A local 4,000-point, four-channel example took 1.67 s instead
   of 18.06 s after initial compilation; time and memory remain quadratic.
-  The detector guide and ``scripts/diagnostics/eagglo_diagnostics.py`` explain and
-  illustrate the distinct causes of over-segmentation: the inherited ``ecp``
-  statistic, penalty scale, initial partition and serial dependence.
+  The detector guide explains and illustrates the distinct causes of
+  over-segmentation: the inherited ``ecp`` statistic, penalty scale, initial
+  partition and serial dependence.
   A separate MoCap calibration example recommends per-channel
   z-normalisation, ``alpha=0.5``, blocks of 200 and no penalty: mean
   BiCovering 0.718 on the nine original trials, against 0.272 with the
