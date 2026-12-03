@@ -18,6 +18,9 @@ Unreleased
   ``min_distance`` points after the previous change point (the paper states
   no rule). Reproduction test on the paper's well-log series (Figure 2).
   ``BOCDDetector`` and its outputs are unchanged.
+* ``RandomDetector`` now rejects a positive guided change-point count on a
+  one-sample series, consistently with longer series. Previously this case
+  silently produced zero change points.
 * Fix ``EAggloDetector(member=...)`` for sorted negative or fractional cluster
   labels that collided during relabelling. Equivalent initial partitions now
   produce the same segmentation instead of raising ``ZeroDivisionError``.
