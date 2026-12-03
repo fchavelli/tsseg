@@ -13,6 +13,18 @@ Unreleased
   requests no changes or the series has no interior candidates, so diagnostics
   describe the current input rather than retaining a previous series' indices.
 
+* New ``BOCDOnlineDetector``: Bayesian online change point detection (Adams
+  and MacKay, 2007), an online detector (``update`` API). The run length
+  posterior of Algorithm 1 of the paper, exact under a Gaussian model with
+  unknown mean and variance (Normal-Gamma prior, Student-t predictive;
+  independent channels), with the paper's optional pruning of the longest
+  run lengths; an event when the most probable run starts at least
+  ``min_distance`` points after the previous change point (the paper states
+  no rule). Reproduction test on the paper's well-log series (Figure 2).
+  ``BOCDDetector`` and its outputs are unchanged.
+* ``RandomDetector`` now rejects a positive guided change-point count on a
+  one-sample series, consistently with longer series. Previously this case
+  silently produced zero change points.
 * Fix ``EAggloDetector(member=...)`` for sorted negative or fractional cluster
   labels that collided during relabelling. Equivalent initial partitions now
   produce the same segmentation instead of raising ``ZeroDivisionError``.
