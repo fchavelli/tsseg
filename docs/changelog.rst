@@ -9,6 +9,13 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Update the documentation to advertise 40+ detectors and order the detector
+  listings alphabetically. The taxonomy marks streaming detectors with ↝ and
+  adds a Show → Online toggle, including shareable links and direct links
+  from detector pages. Express l1 trend filtering's complexity for a full
+  multivariate run, with solver iteration counts omitted in the taxonomy as
+  for other iterative methods.
+
 * ``TiccDetector`` now returns a copy of its cached state labels. Modifying
   an array returned by ``predict`` or ``fit_predict`` no longer changes the
   fitted labels or later predictions.

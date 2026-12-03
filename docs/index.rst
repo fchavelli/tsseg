@@ -15,7 +15,7 @@ tsseg: time series segmentation in Python
          <b>ECML-PKDD 2026</b><span>Read the demo paper</span>
        </a>
        <p class="ts-title">Time series <span class="ts-grad">segmentation</span> in Python</p>
-       <p class="ts-sub">Change point detection and state detection: 30+ algorithms behind one
+       <p class="ts-sub">Change point detection and state detection: 40+ algorithms behind one
          scikit-learn-style API, with the metrics to evaluate them.</p>
        <div class="ts-install">
          <span class="ts-prompt">$</span><code>pip install tsseg</code>
@@ -43,7 +43,7 @@ tsseg: time series segmentation in Python
    </div>
 
    <div class="ts-stats">
-     <div class="ts-stat"><b>30+</b><span>detectors, classic to deep</span></div>
+     <div class="ts-stat"><b>40+</b><span>detectors, classic to deep</span></div>
      <div class="ts-stat"><b>2</b><span>tasks: change points and states</span></div>
      <div class="ts-stat"><b>12</b><span>evaluation metrics</span></div>
      <div class="ts-stat"><b>592</b><span>series benchmarked in TSB-SEG</span></div>
