@@ -9,6 +9,11 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``SNLDSDetector.predict`` now rejects a different number of channels from
+  the fitted series before normalization. A univariate input after a
+  multivariate fit previously broadcast against the fitted channel statistics,
+  silently producing labels for artificial extra channels.
+
 * New online detector ``FOCuSDetector`` (FOCuS, Romano et al., JMLR 2023):
   after each point, the exact likelihood ratio statistic of a change in mean
   (unknown means, Gaussian noise of known standard deviation ``sigma``), with
