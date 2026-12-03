@@ -56,6 +56,7 @@ Change point detection
    fluss
    focus
    ggs
+   gridcp
    icid
    igts
    kcpd
@@ -110,8 +111,8 @@ Online detectors
 An online detector (tag ``capability:online``, base class
 ``tsseg.algorithms.base_online.BaseOnlineSegmenter``; for now
 :doc:`ClaSS <class>`, :doc:`ChangeFinder online <changefinder_online>`,
-:doc:`FLOSS <floss>`, :doc:`BOCD online <bocd_online>` and
-:doc:`FOCuS <focus>`) also ingests a stream:
+:doc:`FLOSS <floss>`, :doc:`BOCD online <bocd_online>`,
+:doc:`FOCuS <focus>` and :doc:`gridcp <gridcp>`) also ingests a stream:
 
 * ``update(X)`` takes new points (a scalar, ``k`` univariate points, or a
   ``(k, n_channels)`` block) and returns the change points detected meanwhile

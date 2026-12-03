@@ -217,7 +217,7 @@ them by how they search for a segmentation and by what makes a segment
 homogeneous, with filters and search.
 
 <details open>
-<summary><b>Change point detection (23)</b></summary>
+<summary><b>Change point detection (29)</b></summary>
 
 | Detector | Approach | Unsup. | Guided | Reference |
 | --- | --- | :---: | :---: | --- |
@@ -239,6 +239,7 @@ homogeneous, with filters and search.
 | [FLUSS](https://fchavelli.github.io/tsseg/detectors/fluss.html) 📦<br>`FLUSSDetector` | arc curve of the matrix profile | ✓ | ✓ | Gharghabi et al. (2017), ICDM |
 | [FOCuS](https://fchavelli.github.io/tsseg/detectors/focus.html)<br>`FOCuSDetector` | online exact likelihood ratio of a change in mean, functional pruning (`update` API) | ✓ | | Romano et al. (2023), JMLR |
 | [GGS](https://fchavelli.github.io/tsseg/detectors/ggs.html)<br>`GreedyGaussianDetector` | greedy Gaussian likelihood | ✓ | ✓ | Hallac et al. (2019), ADAC |
+| [gridcp](https://fchavelli.github.io/tsseg/detectors/gridcp.html)<br>`GridCPDetector` | online Gaussian likelihood ratio on a dynamic geometric grid of splits (`update` API) | ✓ | | Moen et al. (2026), arXiv |
 | [iCID](https://fchavelli.github.io/tsseg/detectors/icid.html)<br>`ICIDDetector` | isolation distributional kernel | ✓ | | Cao et al. (2024), JAIR |
 | [IGTS](https://fchavelli.github.io/tsseg/detectors/igts.html)<br>`InformationGainDetector` | information gain, top-down | ✓ | ✓ | Sadri et al. (2017), PMC |
 | [PELT](https://fchavelli.github.io/tsseg/detectors/pelt.html)<br>`PeltDetector` | exact penalised search with pruning | ✓ | | Killick et al. (2012), JASA |
@@ -414,6 +415,7 @@ Several algorithms bundle adapted or vendored code under their own licenses.
 | `class_streaming/` (ClaSS) | BSD-3 | [ermshaua/claspy](https://github.com/ermshaua/claspy) (`claspy/streaming`, 0.2.8) |
 | `ggs/` (adapted from aeon, itself from the authors' code) | BSD-3 and BSD-2 | [aeon-toolkit/aeon](https://github.com/aeon-toolkit/aeon); [cvxgrp/GGS](https://github.com/cvxgrp/GGS) |
 | `focus/` (univariate Gaussian core of focus-cpt 0.1.11) | GPL-3.0-or-later | [gtromano/unified_focus](https://github.com/gtromano/unified_focus) |
+| `gridcp/` (grid, alarm rule and per-channel Gaussian scores of gridcp 0.1.0) | MIT | [peraugustmoen/gridcp](https://github.com/peraugustmoen/gridcp) |
 | `icid/` | GPLv3 | [IsolationKernel/iCID](https://github.com/IsolationKernel/iCID) |
 | `laplacian/` (recurrence and diagonal median filter from librosa; Louvain from NetworkX) | ISC; BSD-3 | [librosa/librosa](https://github.com/librosa/librosa); [networkx/networkx](https://github.com/networkx/networkx) |
 | `patss/` | MIT | [KU Leuven DTAI](https://gitlab.kuleuven.be/u0143709/patss) |
