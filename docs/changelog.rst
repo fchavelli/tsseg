@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``TiccDetector`` now returns a copy of its cached state labels. Modifying
+  an array returned by ``predict`` or ``fit_predict`` no longer changes the
+  fitted labels or later predictions.
 * New ``BOCDOnlineDetector``: Bayesian online change point detection (Adams
   and MacKay, 2007), an online detector (``update`` API). The run length
   posterior of Algorithm 1 of the paper, exact under a Gaussian model with
