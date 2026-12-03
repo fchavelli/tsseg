@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Correct the ``RandomDetector`` usage example and documentation: a supplied
+  change-point count takes effect only with ``semi_supervised=True`` and a
+  supplied ``n_states``. Show both guided and unguided usage, and clarify
+  that the detector returns state labels and may not use every available state.
 * Clear ``ProphetDetector.candidates_`` with its strength array when prediction
   requests no changes or the series has no interior candidates, so diagnostics
   describe the current input rather than retaining a previous series' indices.
