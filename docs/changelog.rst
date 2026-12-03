@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Clarify stopping-criterion guidance for ``BinSegDetector`` and
+  ``BottomUpDetector``: ``n_cps`` takes precedence with a warning per ignored
+  ``penalty`` or ``epsilon``; those two are mutually exclusive only without
+  ``n_cps``. Detector behavior is unchanged.
 * Correct Window detector parameter guidance: ``width`` is the total span
   of both adjacent windows, and the penalty parameter is named ``pen``.
 * Correct the ``RandomDetector`` usage example and documentation: a supplied
