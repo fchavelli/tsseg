@@ -42,6 +42,7 @@ Change point detection
    beast
    binseg
    bocd
+   bocd_online
    bottomup
    changefinder
    changefinder_online
@@ -108,6 +109,8 @@ Online detectors
 An online detector (tag ``capability:online``, base class
 ``tsseg.algorithms.base_online.BaseOnlineSegmenter``; for now
 :doc:`ClaSS <class>`, :doc:`ChangeFinder online <changefinder_online>` and
+:doc:`BOCD online <bocd_online>`)
+also ingests a stream:
 :doc:`FLOSS <floss>`) also ingests a stream:
 
 * ``update(X)`` takes new points (a scalar, ``k`` univariate points, or a
