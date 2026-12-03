@@ -56,7 +56,7 @@ def test_predict_after_the_fit_series_is_modified_in_place():
         assert detector.predict(x).tolist() == [0, 0, 0, 0, 1, 1, 1, 1, 1, 1]
 
 
-def test_predict_on_the_fit_series_reuses_the_fit():
+def test_predict_on_the_fit_series_reuses_the_fit(monkeypatch):
     x1 = _two_groups()
     detector = HidalgoDetector(**PARAMS).fit(x1)
     with warnings.catch_warnings():
@@ -64,6 +64,37 @@ def test_predict_on_the_fit_series_reuses_the_fit():
         # equal values in a new array are the series given to fit
         assert detector.predict(x1.copy()).tolist() == FIT_LABELS
         assert detector.fit_predict(x1).tolist() == FIT_LABELS
+    fitted_labels = detector._Z
+    posterior = detector._Pi
+
+    def unexpected_fit(*args, **kwargs):
+        pytest.fail("A cached prediction must not refit the detector")
+
+    monkeypatch.setattr(HidalgoDetector, "_fit", unexpected_fit)
+    assert detector.predict(x1.copy()).tolist() == FIT_LABELS
+    assert detector._Z is fitted_labels
+    assert detector._Pi is posterior
+
+
+@pytest.mark.parametrize("axis", [0, 1])
+@pytest.mark.parametrize("fit_predict", [False, True])
+def test_editing_prediction_labels_preserves_the_fitted_states(axis, fit_predict):
+    x = _two_groups()
+    data = x if axis == 0 else x.T
+    detector = HidalgoDetector(**PARAMS, axis=axis)
+    if fit_predict:
+        labels = detector.fit_predict(data)
+    else:
+        labels = detector.fit(data).predict(data)
+    assert labels.tolist() == FIT_LABELS
+    posterior = detector._Pi.copy()
+
+    # A caller may relabel a prediction without changing the fitted manifolds.
+    labels[:] = -1
+
+    assert detector.predict(data.copy()).tolist() == FIT_LABELS
+    np.testing.assert_array_equal(detector._Pi, posterior)
+    np.testing.assert_array_equal(detector._Z, FIT_LABELS)
 
 
 def test_points_without_a_probable_state_are_labelled_minus_one():
