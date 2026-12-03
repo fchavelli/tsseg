@@ -222,3 +222,40 @@ def test_fit_leaves_the_python_random_stream_alone():
         n_states=2, n_train_steps=1, train_window=64, batch_size=2, random_state=0
     ).fit(X)
     assert random.random() == expected
+
+
+@pytest.mark.parametrize("axis", [0, 1])
+def test_predict_refuses_missing_fitted_channels(axis):
+    _tf_stack()
+    X = np.random.default_rng(0).normal(size=(24, 2))
+    detector = SNLDSDetector(
+        n_states=2,
+        hidden_dim=2,
+        rnn_dim=2,
+        n_train_steps=1,
+        train_window=8,
+        batch_size=1,
+        random_state=0,
+        axis=axis,
+    ).fit(X if axis == 0 else X.T)
+
+    oriented_X = X if axis == 0 else X.T
+    expected = detector.predict(oriented_X)
+
+    # One channel used to broadcast against both fitted normalization vectors,
+    # silently supplying two synthetic channels to the trained model. Cover
+    # both vector and matrix representations of a univariate series.
+    column = X[:, :1] if axis == 0 else X[:, :1].T
+    for missing_channel_X in (X[:, 0], column):
+        with pytest.raises(ValueError, match="X has 1 channels.*fitted on 2"):
+            detector.predict(missing_channel_X)
+
+    extra_channel_X = np.column_stack([X, X[:, 0]])
+    with pytest.raises(ValueError, match="X has 3 channels.*fitted on 2"):
+        detector.predict(extra_channel_X if axis == 0 else extra_channel_X.T)
+
+    # Valid predictions still use the fitted model, including new lengths,
+    # after refusing an incompatible input.
+    np.testing.assert_array_equal(detector.predict(oriented_X), expected)
+    shorter_X = X[:12] if axis == 0 else X[:12].T
+    assert detector.predict(shorter_X).shape == (12,)

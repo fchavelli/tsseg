@@ -12,6 +12,19 @@ Unreleased
 * ``TiccDetector`` now returns a copy of its cached state labels. Modifying
   an array returned by ``predict`` or ``fit_predict`` no longer changes the
   fitted labels or later predictions.
+* ``SNLDSDetector.predict`` now rejects a different number of channels from
+  the fitted series before normalization. A univariate input after a
+  multivariate fit previously broadcast against the fitted channel statistics,
+  silently producing labels for artificial extra channels.
+
+* New online detector ``FOCuSDetector`` (FOCuS, Romano et al., JMLR 2023):
+  after each point, the exact likelihood ratio statistic of a change in mean
+  (unknown means, Gaussian noise of known standard deviation ``sigma``), with
+  functional pruning of the candidate change times (about ``2 log n`` kept),
+  following the univariate Gaussian core of the authors' package focus-cpt
+  (GPL-3.0-or-later). A change is detected when the statistic exceeds
+  ``threshold`` (20 by default); the detector restarts at the estimated
+  change and replays the points after it. Univariate, unsupervised.
 * New ``BOCDOnlineDetector``: Bayesian online change point detection (Adams
   and MacKay, 2007), an online detector (``update`` API). The run length
   posterior of Algorithm 1 of the paper, exact under a Gaussian model with
