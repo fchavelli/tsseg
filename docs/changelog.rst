@@ -12,6 +12,9 @@ Unreleased
 * ``ClapDetector.predict`` and ``fit_predict`` now return a copy of the cached
   state labels for the fitted series. Editing a prediction no longer changes
   the fitted states or later predictions.
+* ``TiccDetector`` now returns a copy of its cached state labels. Modifying
+  an array returned by ``predict`` or ``fit_predict`` no longer changes the
+  fitted labels or later predictions.
 * Clear ``ProphetDetector.candidates_`` with its strength array when prediction
   requests no changes or the series has no interior candidates, so diagnostics
   describe the current input rather than retaining a previous series' indices.
