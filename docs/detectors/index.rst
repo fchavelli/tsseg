@@ -1,7 +1,7 @@
 Detectors
 =========
 
-``tsseg.algorithms`` exposes 30+ segmentation algorithms behind a common
+``tsseg.algorithms`` exposes 40+ segmentation algorithms behind a common
 ``fit`` / ``predict`` / ``fit_predict`` API. Every detector inherits from
 ``tsseg.algorithms.base.BaseSegmenter``, which follows the segmenter API of
 `aeon <https://github.com/aeon-toolkit/aeon>`_ (a copy of it: ``tsseg`` does
@@ -44,6 +44,7 @@ Change point detection
    bocd
    bocd_online
    bottomup
+   cachalot
    changefinder
    changefinder_online
    changeforest
@@ -62,14 +63,13 @@ Change point detection
    l1tf
    pelt
    prophet
+   rulsif
    ruptures
    seeded_binseg
-   rulsif
    sst
    tglad
    tire
    tscp2
-   cachalot
    window
 
 State detection
@@ -109,8 +109,8 @@ Online detectors
 
 An online detector (tag ``capability:online``, base class
 ``tsseg.algorithms.base_online.BaseOnlineSegmenter``; for now
-:doc:`ClaSS <class>`, :doc:`ChangeFinder online <changefinder_online>`,
-:doc:`FLOSS <floss>`, :doc:`BOCD online <bocd_online>` and
+:doc:`BOCD online <bocd_online>`, :doc:`ChangeFinder online <changefinder_online>`,
+:doc:`ClaSS <class>`, :doc:`FLOSS <floss>` and
 :doc:`FOCuS <focus>`) also ingests a stream:
 
 * ``update(X)`` takes new points (a scalar, ``k`` univariate points, or a

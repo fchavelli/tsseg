@@ -334,7 +334,7 @@ class ClapDetector(BaseSegmenter):
         """
         self._check_is_fitted()
         if np.array_equal(X, self._X):
-            return self.states_
+            return self.states_.copy()
         warnings.warn(
             "Input data X differs from that given to fit(): labelling X with a "
             "new fit, without updating the fitted attributes. To store them, "
