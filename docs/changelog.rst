@@ -9,6 +9,11 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``FLOSSDetector`` exposes the corrected arc curve of its current sliding
+  window as ``profile_`` (read-only; set once the window is full; mean over
+  the channels): ``profile_[i]`` is the curve at point
+  ``n_seen_ - sliding_window_size + i``. Event scores are read on this
+  curve. Outputs are unchanged.
 * ``ClapDetector.predict`` and ``fit_predict`` now return a copy of the cached
   state labels for the fitted series. Editing a prediction no longer changes
   the fitted states or later predictions.
