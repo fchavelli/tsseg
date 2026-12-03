@@ -473,6 +473,7 @@ class SNLDSDetector(BaseSegmenter):
         Parameters
         ----------
         X : np.ndarray, shape (n_timepoints, n_channels)
+            The number of channels must match the series given to ``fit``.
 
         Returns
         -------
@@ -480,6 +481,12 @@ class SNLDSDetector(BaseSegmenter):
             Integer state labels in {0, ..., n_states-1}.
         """
         import tensorflow as tf
+
+        if X.shape[1] != self._obs_dim:
+            raise ValueError(
+                f"X has {X.shape[1]} channels, but SNLDSDetector was fitted on "
+                f"{self._obs_dim}"
+            )
 
         # Normalise with training stats
         X_norm = (X - self._mean) / self._std

@@ -237,6 +237,7 @@ homogeneous, with filters and search.
 | [ESPRESSO](https://fchavelli.github.io/tsseg/detectors/espresso.html)<br>`EspressoDetector` | entropy and shape of the matrix profile | | ✓ | Deldari et al. (2020), UbiComp |
 | [FLOSS](https://fchavelli.github.io/tsseg/detectors/floss.html) 📦<br>`FLOSSDetector` | online arc curve of the matrix profile (`update` API) | ✓ | | Gharghabi et al. (2017), ICDM |
 | [FLUSS](https://fchavelli.github.io/tsseg/detectors/fluss.html) 📦<br>`FLUSSDetector` | arc curve of the matrix profile | ✓ | ✓ | Gharghabi et al. (2017), ICDM |
+| [FOCuS](https://fchavelli.github.io/tsseg/detectors/focus.html)<br>`FOCuSDetector` | online exact likelihood ratio of a change in mean, functional pruning (`update` API) | ✓ | | Romano et al. (2023), JMLR |
 | [GGS](https://fchavelli.github.io/tsseg/detectors/ggs.html)<br>`GreedyGaussianDetector` | greedy Gaussian likelihood | ✓ | ✓ | Hallac et al. (2019), ADAC |
 | [iCID](https://fchavelli.github.io/tsseg/detectors/icid.html)<br>`ICIDDetector` | isolation distributional kernel | ✓ | | Cao et al. (2024), JAIR |
 | [IGTS](https://fchavelli.github.io/tsseg/detectors/igts.html)<br>`InformationGainDetector` | information gain, top-down | ✓ | ✓ | Sadri et al. (2017), PMC |
@@ -412,6 +413,7 @@ Several algorithms bundle adapted or vendored code under their own licenses.
 | `clap/` (ClaSP / CLaP) | BSD-3 | [ermshaua/claspy](https://github.com/ermshaua/claspy) |
 | `class_streaming/` (ClaSS) | BSD-3 | [ermshaua/claspy](https://github.com/ermshaua/claspy) (`claspy/streaming`, 0.2.8) |
 | `ggs/` (adapted from aeon, itself from the authors' code) | BSD-3 and BSD-2 | [aeon-toolkit/aeon](https://github.com/aeon-toolkit/aeon); [cvxgrp/GGS](https://github.com/cvxgrp/GGS) |
+| `focus/` (univariate Gaussian core of focus-cpt 0.1.11) | GPL-3.0-or-later | [gtromano/unified_focus](https://github.com/gtromano/unified_focus) |
 | `icid/` | GPLv3 | [IsolationKernel/iCID](https://github.com/IsolationKernel/iCID) |
 | `laplacian/` (recurrence and diagonal median filter from librosa; Louvain from NetworkX) | ISC; BSD-3 | [librosa/librosa](https://github.com/librosa/librosa); [networkx/networkx](https://github.com/networkx/networkx) |
 | `patss/` | MIT | [KU Leuven DTAI](https://gitlab.kuleuven.be/u0143709/patss) |

@@ -11,6 +11,7 @@ from .dynp.detector import DynpDetector
 from .espresso.detector import EspressoDetector
 from .fluss.detector import FLUSSDetector
 from .fluss.online import FLOSSDetector
+from .focus.detector import FOCuSDetector
 from .gaussian_hmm.detector import GaussianHMMDetector
 from .ggs.detector import GreedyGaussianDetector
 from .hdp_hsmm.detector import HdpHsmmDetector
@@ -86,6 +87,7 @@ __all__ = [
     "EAggloDetector",
     "EspressoDetector",
     "FLOSSDetector",
+    "FOCuSDetector",
     "FLUSSDetector",
     "GaussianHMMDetector",
     "GreedyGaussianDetector",
