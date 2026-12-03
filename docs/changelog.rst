@@ -9,6 +9,8 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Correct AMOC's documented extra-memory bound to ``O(n d)`` for ``n`` samples
+  and ``d`` channels, accounting for its cumulative-sum arrays.
 * ``ClaspDetector`` and ``HdpHsmmDetector`` now return a copy of their cached
   fitted predictions. Editing an array returned by ``predict`` or
   ``fit_predict`` no longer overwrites the fitted change points or state
