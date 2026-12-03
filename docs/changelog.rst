@@ -9,6 +9,12 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``FLOSSDetector`` exposes the corrected arc curve of its current sliding
+  window as ``profile_`` (read-only; set once the window is full; mean over
+  the channels): ``profile_[i]`` is the curve at point
+  ``n_seen_ - sliding_window_size + i``. Event scores are read on this
+  curve. Outputs are unchanged.
+
 * ``SNLDSDetector.predict`` now rejects a different number of channels from
   the fitted series before normalization. A univariate input after a
   multivariate fit previously broadcast against the fitted channel statistics,
