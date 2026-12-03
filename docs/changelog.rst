@@ -13,6 +13,9 @@ Unreleased
   fitted input with a new fit, with a warning, preserving the original
   fitted attributes. Previously it returned the fitted series' labels,
   including the wrong output length when the new series had another length.
+* ``RandomDetector`` now rejects a positive guided change-point count on a
+  one-sample series, consistently with longer series. Previously this case
+  silently produced zero change points.
 * Fix ``EAggloDetector(member=...)`` for sorted negative or fractional cluster
   labels that collided during relabelling. Equivalent initial partitions now
   produce the same segmentation instead of raising ``ZeroDivisionError``.

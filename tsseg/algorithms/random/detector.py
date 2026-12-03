@@ -219,9 +219,6 @@ class RandomDetector(BaseSegmenter):
     def _resolve_change_point_count(
         self, rng: np.random.Generator, max_possible_cps: int
     ) -> int:
-        if max_possible_cps == 0:
-            return 0
-
         if self.semi_supervised:
             if self.n_change_points is None:
                 raise ValueError("n_change_points must be set in semi-supervised mode.")
@@ -231,6 +228,9 @@ class RandomDetector(BaseSegmenter):
                     "the series length."
                 )
             return self.n_change_points
+
+        if max_possible_cps == 0:
+            return 0
 
         upper_bound = min(14, max_possible_cps)
         if upper_bound < 3:
