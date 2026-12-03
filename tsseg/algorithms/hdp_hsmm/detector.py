@@ -624,4 +624,4 @@ class HdpHsmmDetector(BaseSegmenter):
     def _predict(self, X):
         if self._states_seq is None:
             return np.zeros(len(X), dtype=int)
-        return self._states_seq
+        return self._states_seq.copy()

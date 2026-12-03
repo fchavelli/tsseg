@@ -9,6 +9,11 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``ClaspDetector`` and ``HdpHsmmDetector`` now return a copy of their cached
+  fitted predictions. Editing an array returned by ``predict`` or
+  ``fit_predict`` no longer overwrites the fitted change points or state
+  labels, or changes subsequent predictions. Fitting and prediction values
+  are unchanged.
 * ``SNLDSDetector.predict`` now rejects a different number of channels from
   the fitted series before normalization. A univariate input after a
   multivariate fit previously broadcast against the fitted channel statistics,

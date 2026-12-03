@@ -272,13 +272,48 @@ def test_clasp_predict_after_the_fit_series_is_modified_in_place():
         np.testing.assert_array_equal(detector.predict(x), expected)
 
 
-def test_clasp_predict_on_the_fit_series_reuses_the_fit():
+@pytest.mark.parametrize("axis", [0, 1])
+@pytest.mark.parametrize("entry_point", ["predict", "fit_predict"])
+def test_clasp_prediction_edits_leave_fitted_change_points_unchanged(axis, entry_point):
+    x = _mean_shifts()[:, None]
+    data = x if axis == 0 else x.T
+    detector = ClaspDetector(**GUIDED, n_jobs=1, axis=axis)
+    if entry_point == "fit_predict":
+        result = detector.fit_predict(data)
+    else:
+        detector.fit(data)
+        result = detector.predict(data)
+    expected = detector.change_points_.copy()
+    assert result.size > 0
+    np.testing.assert_array_equal(result, expected)
+
+    result[:] = -1
+
+    np.testing.assert_array_equal(detector.change_points_, expected)
+    repeated = detector.predict(data.copy())
+    np.testing.assert_array_equal(repeated, expected)
+    assert not np.shares_memory(result, detector.change_points_)
+    assert not np.shares_memory(repeated, detector.change_points_)
+
+
+def test_clasp_predict_on_the_fit_series_reuses_the_fit(monkeypatch):
     x = _mean_shifts()
     detector = ClaspDetector(**GUIDED, n_jobs=1).fit(x)
+    fitted, model = detector.change_points_, detector.model
+    expected = fitted.copy()
+
+    def unexpected_fit(*args, **kwargs):
+        pytest.fail("Equal values must reuse the fitted model")
+
+    monkeypatch.setattr(ClaspDetector, "_fit", unexpected_fit)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         # equal values in a new array are the series given to fit
-        assert detector.predict(x.copy()) is detector.change_points_
+        result = detector.predict(x.copy())
+    np.testing.assert_array_equal(result, expected)
+    assert not np.shares_memory(result, fitted)
+    assert detector.model is model
+    assert detector.change_points_ is fitted
 
 
 def test_clap_predict_on_another_series_of_the_same_length():
