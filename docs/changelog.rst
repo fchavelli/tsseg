@@ -9,6 +9,8 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Correct Window detector parameter guidance: ``width`` is the total span
+  of both adjacent windows, and the penalty parameter is named ``pen``.
 * Clear ``ProphetDetector.candidates_`` with its strength array when prediction
   requests no changes or the series has no interior candidates, so diagnostics
   describe the current input rather than retaining a previous series' indices.

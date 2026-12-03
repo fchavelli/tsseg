@@ -4,10 +4,15 @@ Sliding-window change point detection. Computes a discrepancy (gain) score by
 comparing the distributions inside two adjacent windows as they slide along the
 signal. Peaks in the score profile indicate change points.
 
+`width` is the total length of both adjacent windows, rounded down to an even
+number. Each half contains `width // 2` samples: `width=50` and `width=51`
+both compare 25 samples immediately before the candidate index with 25 samples
+starting at it.
+
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised (`n_cps`) or unsupervised (`penalty` or `epsilon`)
+- Semi-supervised (`n_cps`) or unsupervised (`pen` or `epsilon`)
 - Supports multiple cost models: L2, L1, RBF, linear, normal, cosine
 - Univariate and multivariate
 
