@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Clear ``ProphetDetector.candidates_`` with its strength array when prediction
+  requests no changes or the series has no interior candidates, so diagnostics
+  describe the current input rather than retaining a previous series' indices.
 * ``HdpHsmmDetector.predict(X)`` now labels a series that differs from the
   fitted input with a new fit, with a warning, preserving the original
   fitted attributes. Previously it returned the fitted series' labels,
