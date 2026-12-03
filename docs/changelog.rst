@@ -9,6 +9,11 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``ClaspDetector`` and ``HdpHsmmDetector`` now return a copy of their cached
+  fitted predictions. Editing an array returned by ``predict`` or
+  ``fit_predict`` no longer overwrites the fitted change points or state
+  labels, or changes subsequent predictions. Fitting and prediction values
+  are unchanged.
 * ``FLOSSDetector`` exposes the corrected arc curve of its current sliding
   window as ``profile_`` (read-only; set once the window is full; mean over
   the channels): ``profile_[i]`` is the curve at point
