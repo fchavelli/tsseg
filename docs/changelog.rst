@@ -9,6 +9,8 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Correct Window detector parameter guidance: ``width`` is the total span
+  of both adjacent windows, and the penalty parameter is named ``pen``.
 * Correct the ``RandomDetector`` usage example and documentation: a supplied
   change-point count takes effect only with ``semi_supervised=True`` and a
   supplied ``n_states``. Show both guided and unguided usage, and clarify
