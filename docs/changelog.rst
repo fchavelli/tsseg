@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``ClapDetector.predict`` and ``fit_predict`` now return a copy of the cached
+  state labels for the fitted series. Editing a prediction no longer changes
+  the fitted states or later predictions.
+
 * ``SNLDSDetector.predict`` now rejects a different number of channels from
   the fitted series before normalization. A univariate input after a
   multivariate fit previously broadcast against the fitted channel statistics,
