@@ -14,7 +14,10 @@ which repeatedly apply the single-change solver on sub-segments of the signal.
 | **Type:** change point detection
 | **Supervision:** fully unsupervised
 | **Scope:** univariate and multivariate
-| **Complexity:** :math:`O(n\,d)` time, :math:`O(1)` extra memory
+| **Complexity:** :math:`O(n\,d)` time and extra memory, for *n* samples and *d* channels
+
+Prediction centres the signal and builds cumulative sums and cumulative squared
+sums for all samples and channels; these arrays require :math:`O(n\,d)` memory.
 
 Parameters
 ----------

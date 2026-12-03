@@ -218,14 +218,40 @@ def test_predict_after_the_fit_series_is_modified_in_place():
         assert _runs(detector.predict(x)) == ([199], [1, 0])
 
 
-def test_predict_on_the_fit_series_reuses_the_fit():
+@pytest.mark.parametrize("method", ["fit_predict", "predict"])
+def test_modifying_prediction_does_not_change_later_predictions(method):
+    x = _series()
+    detector = TiccDetector(**GUIDED)
+    if method == "fit_predict":
+        labels = detector.fit_predict(x)
+    else:
+        detector.fit(x)
+        labels = detector.predict(x)
+    expected = labels.copy()
+    assert _runs(expected) == ([199, 399], [0, 1, 0])
+
+    labels[:] = -1
+
+    np.testing.assert_array_equal(detector.predict(x), expected)
+    np.testing.assert_array_equal(detector._state_labels, expected)
+
+
+def test_predict_on_the_fit_series_reuses_the_fit(monkeypatch):
     x1 = _series()
     detector = TiccDetector(**GUIDED).fit(x1)
     labels = detector._state_labels
+    fitted_model = detector.ticc_
+
+    def unexpected_refit(*args, **kwargs):
+        pytest.fail("predict on the fitted series must reuse the fit")
+
+    monkeypatch.setattr(detector, "_fit_ticc", unexpected_refit)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         # equal values in a new array are the series given to fit
-        assert detector.predict(x1.copy()) is labels
+        np.testing.assert_array_equal(detector.predict(x1.copy()), labels)
+        assert detector._state_labels is labels
+        assert detector.ticc_ is fitted_model
         assert _runs(TiccDetector(**GUIDED).fit_predict(x1)) == (
             [199, 399],
             [0, 1, 0],

@@ -10,7 +10,10 @@ building block for multi-change detectors such as Binary Segmentation.
 - Fully unsupervised (no hyperparameter for the number of segments)
 - Detects at most one change point per call
 - Univariate and multivariate
-- O(n d) time, O(1) extra memory
+- O(n d) time and extra memory, for n samples and d channels
+
+Prediction centres the signal and builds cumulative sums and cumulative squared
+sums for all samples and channels; these arrays require O(n d) memory.
 
 ## Implementation
 
