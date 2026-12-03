@@ -13,6 +13,16 @@ Unreleased
   and SNLDS diagnostic artifacts. Detector guides retain the recorded
   findings and API examples without commands or links to the removed tools.
 
+* Update the documentation to advertise 40+ detectors and order the detector
+  listings alphabetically. The taxonomy marks streaming detectors with ↝ and
+  adds a Show → Online toggle, including shareable links and direct links
+  from detector pages. Express l1 trend filtering's complexity for a full
+  multivariate run, with solver iteration counts omitted in the taxonomy as
+  for other iterative methods.
+
+* ``TiccDetector`` now returns a copy of its cached state labels. Modifying
+  an array returned by ``predict`` or ``fit_predict`` no longer changes the
+  fitted labels or later predictions.
 * Clear ``ProphetDetector.candidates_`` with its strength array when prediction
   requests no changes or the series has no interior candidates, so diagnostics
   describe the current input rather than retaining a previous series' indices.
