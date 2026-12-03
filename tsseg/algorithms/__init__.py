@@ -2,6 +2,7 @@ from .amoc.detector import AmocDetector
 from .autoplait.detector import AutoPlaitDetector
 from .binseg.detector import BinSegDetector
 from .bocd.detector import BOCDDetector
+from .bocd.online import BOCDOnlineDetector
 from .bottomup.detector import BottomUpDetector
 from .cachalot.detector import CachalotDetector
 from .changefinder.detector import ChangeFinderDetector
@@ -10,6 +11,7 @@ from .dynp.detector import DynpDetector
 from .espresso.detector import EspressoDetector
 from .fluss.detector import FLUSSDetector
 from .fluss.online import FLOSSDetector
+from .focus.detector import FOCuSDetector
 from .gaussian_hmm.detector import GaussianHMMDetector
 from .ggs.detector import GreedyGaussianDetector
 from .hdp_hsmm.detector import HdpHsmmDetector
@@ -72,6 +74,7 @@ __all__ = [
     "BeastDetector",
     "BinSegDetector",
     "BOCDDetector",
+    "BOCDOnlineDetector",
     "BottomUpDetector",
     "ChangeFinderDetector",
     "ChangeFinderOnlineDetector",
@@ -84,6 +87,7 @@ __all__ = [
     "EAggloDetector",
     "EspressoDetector",
     "FLOSSDetector",
+    "FOCuSDetector",
     "FLUSSDetector",
     "GaussianHMMDetector",
     "GreedyGaussianDetector",

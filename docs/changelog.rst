@@ -14,6 +14,26 @@ Unreleased
   multivariate fit previously broadcast against the fitted channel statistics,
   silently producing labels for artificial extra channels.
 
+* New online detector ``FOCuSDetector`` (FOCuS, Romano et al., JMLR 2023):
+  after each point, the exact likelihood ratio statistic of a change in mean
+  (unknown means, Gaussian noise of known standard deviation ``sigma``), with
+  functional pruning of the candidate change times (about ``2 log n`` kept),
+  following the univariate Gaussian core of the authors' package focus-cpt
+  (GPL-3.0-or-later). A change is detected when the statistic exceeds
+  ``threshold`` (20 by default); the detector restarts at the estimated
+  change and replays the points after it. Univariate, unsupervised.
+* New ``BOCDOnlineDetector``: Bayesian online change point detection (Adams
+  and MacKay, 2007), an online detector (``update`` API). The run length
+  posterior of Algorithm 1 of the paper, exact under a Gaussian model with
+  unknown mean and variance (Normal-Gamma prior, Student-t predictive;
+  independent channels), with the paper's optional pruning of the longest
+  run lengths; an event when the most probable run starts at least
+  ``min_distance`` points after the previous change point (the paper states
+  no rule). Reproduction test on the paper's well-log series (Figure 2).
+  ``BOCDDetector`` and its outputs are unchanged.
+* ``RandomDetector`` now rejects a positive guided change-point count on a
+  one-sample series, consistently with longer series. Previously this case
+  silently produced zero change points.
 * Fix ``EAggloDetector(member=...)`` for sorted negative or fractional cluster
   labels that collided during relabelling. Equivalent initial partitions now
   produce the same segmentation instead of raising ``ZeroDivisionError``.
