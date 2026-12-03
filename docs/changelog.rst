@@ -12,6 +12,9 @@ Unreleased
 * Correct AMOC's documented extra-memory bound to ``O(n d)`` for ``n`` samples
   and ``d`` channels, accounting for its cumulative-sum arrays.
 
+* ``TiccDetector`` now returns a copy of its cached state labels. Modifying
+  an array returned by ``predict`` or ``fit_predict`` no longer changes the
+  fitted labels or later predictions.
 * Clear ``ProphetDetector.candidates_`` with its strength array when prediction
   requests no changes or the series has no interior candidates, so diagnostics
   describe the current input rather than retaining a previous series' indices.
