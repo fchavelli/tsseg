@@ -244,19 +244,24 @@ class GridCPDetector(BaseOnlineSegmenter):
           covariance). The default: the score of the paper's real-data
           example (Section 3.2).
         - ``"cusum"``: change in mean, known unit variance (squared CUSUM,
-          equation (2)): standardise the stream first.
+          equation (2)): standardise the stream first, with a scale
+          estimated on a change-free stretch (the detector has no
+          calibration ``fit``).
         - ``"gaussian_variance"``: change in variance, known zero mean:
-          centre the stream first.
+          centre the stream first, likewise.
         - ``"gaussian_mean_or_variance"``: change in mean and/or variance,
           both unknown.
     threshold : float, default=2.8
         Detection threshold ``lambda`` on the penalised score (equation (4)).
         The default is the threshold of the paper's example of Section 3.2
-        (``"gaussian_mean"`` on the well-log data), which the authors
-        calibrated by Monte Carlo to a false alarm probability of 5%. A
-        threshold is specific to the score, the aggregation, the penalty,
-        the number of channels and the stream length it was calibrated for:
-        calibrate it (Section 5 of the paper) for other settings.
+        (``"gaussian_mean"`` with the penalty, on the well-log data), which
+        the authors calibrated on that series itself, by bootstrap (Figure 2,
+        Section 5.3), to a false alarm probability of 5%. A threshold is
+        specific to the data, the score, the aggregation, the penalty, the
+        number of channels and the stream length it was calibrated for:
+        calibrate it (Section 5 of the paper) for other settings. With
+        ``enable_penalty=False`` the default is far too low (an alarm on
+        almost every white-noise stream of a few hundred points).
     aggregation : {"max", "sum"}, default="max"
         How the per-channel statistics are combined (Section 4): ``"max"``
         (sensitive to a change in few channels) or ``"sum"`` (a change spread
@@ -267,7 +272,9 @@ class GridCPDetector(BaseOnlineSegmenter):
         the number ``t`` of points since the last reset, as the authors
         recommend for a target false alarm probability (Section 5.1).
         ``False`` uses the constant penalty 1, for a target average run
-        length (Section 5.2); the scale of ``threshold`` then differs.
+        length (Section 5.2); ``threshold`` is then on the scale of the
+        centred likelihood ratio and must be set accordingly (25 gave no
+        alarm on 200 white-noise streams of 675 points).
     axis : int, default=0
         Time axis of the input.
 
@@ -298,17 +305,25 @@ class GridCPDetector(BaseOnlineSegmenter):
     and divided by the penalty. Splits with fewer than three points on
     either side (one for ``"cusum"`` and ``"gaussian_variance"``) score 0,
     and so do channels whose variance estimate is not positive, as in
-    gridcp. An alarm needs a score strictly greater than ``threshold``.
+    gridcp (Appendix A.2 does not cover them): a segment of constant values,
+    such as a noise-free step, does not raise the variance scores. An alarm
+    needs a score strictly greater than ``threshold``.
 
     **Grid.** The splits follow ``_update_grid`` of gridcp exactly: after
     ``t`` points the lags ``t - n1`` form the set ``G(t)`` of Moen (2026),
-    whose sizes grow as ``2 log2 t``, with a split at most twice as far as
-    any lag up to ``t / 2`` (Lemma 1 of that paper, Section 2.3 here).
+    whose sizes grow as ``2 log2 t``; for any lag ``d`` up to ``t / 2``, the
+    grid holds a lag between ``d / 2`` and ``d`` (Lemma 1 of that paper,
+    Section 2.3 here).
 
     **Change points.** The paper reports alarm times; the detector reports,
     as the event position, the split of maximum score at the alarm (the
     ``max_split_point`` output of gridcp, shifted to the global index), and
-    the alarm time as the detection time. After an alarm the detector
+    the alarm time as the detection time. This position is an estimate on
+    the grid only: when the change is detected quickly, it is often the last
+    split allowed by the minimum segment size (two points before the alarm
+    for ``"gaussian_mean"``); when it is detected late, its lag is within a
+    factor 2 of the true one. The paper warns that such localisation may
+    place the change too early (Section 7). After an alarm the detector
     restarts from scratch at the next point: the paper's choice (Sections
     3.2 and 7), which never mixes pre-change points into the new run, at
     the price of skipping changes closer to each other than the detection

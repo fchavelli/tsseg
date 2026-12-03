@@ -14,15 +14,15 @@ penalised score at one of them exceeds a threshold :math:`\lambda`:
 
 .. math::
 
-   \max_{n_1 \in B(t)} \frac{S^{(t)}_{n_1}}{\mathrm{pen}(t)} > \lambda,
+   \max_{b \in B(t)} \frac{S^{(t)}_b}{\mathrm{pen}(t)} > \lambda,
 
 where :math:`t` is the number of points since the last reset and
-:math:`S^{(t)}_{n_1}` the score of a change after the first :math:`n_1` of
-them. A full scan over every split costs :math:`O(t)` per point. gridcp
+:math:`S^{(t)}_b` the score of a change at the point :math:`b` (counted from
+1), after the first :math:`n_1 = b - 1` points. A full scan over every split costs :math:`O(t)` per point. gridcp
 instead uses the *dynamic geometric grid* :math:`B(t)` of Moen (2026): the
-lags :math:`t - n_1` are spaced geometrically (dense near the present), so
-there are :math:`O(\log t)` of them, any lag up to :math:`t/2` has one
-within a factor 2, and every split of :math:`B(t+1)` is either in
+lags :math:`t + 1 - b` are spaced geometrically (dense near the present), so
+there are :math:`O(\log t)` of them, any lag :math:`d \le t/2` has one
+between :math:`d/2` and :math:`d`, and every split of :math:`B(t+1)` is either in
 :math:`B(t)` or new. Each split keeps the running sums of the points before
 it, recycled from one point to the next, so memory is also
 :math:`O(\log t)`.
@@ -63,9 +63,9 @@ See :ref:`online-detectors` for the ``update`` API and the events it returns.
 | **Type:** change point detection, online
 | **Supervision:** unsupervised
 | **Scope:** univariate and multivariate (Gaussian scores per channel)
-| **Complexity:** :math:`O(d \log n)` time and memory per point, where *n*
-  is the number of points since the last reset and *d* the number of
-  channels
+| **Complexity:** :math:`O(d \log n)` time per point and :math:`O(d \log
+  n)` memory, where *n* is the number of points since the last reset and
+  *d* the number of channels
 
 Parameters
 ----------
@@ -87,8 +87,9 @@ Parameters
      - float
      - ``2.8``
      - Threshold :math:`\lambda` on the penalised score. The value of the
-       paper's well-log example (``"gaussian_mean"``), calibrated by the
-       authors to a false alarm probability of 5%.
+       paper's well-log example (``"gaussian_mean"`` with the penalty),
+       calibrated by the authors on that series (bootstrap) to a false
+       alarm probability of 5%.
    * - ``aggregation``
      - str
      - ``"max"``
@@ -127,14 +128,31 @@ Usage
 
    GridCPDetector().fit_predict(X)  # batch use: replay of the stream
 
-A threshold is specific to the score, the aggregation, the penalty, the
-number of channels and the horizon it was calibrated for; the paper
-calibrates it by Monte Carlo simulation of change-free streams (Section 5),
-which this detector does not implement. On white noise, the default
-``"gaussian_mean"`` detector raised an alarm within the first 675 points on
-7.5% of 200 series, and once in ten series of 100,000 points (the penalty
-grows with the run). ``"cusum"`` assumes unit variance (standardise the
-stream first) and ``"gaussian_variance"`` a zero mean (centre it first).
+A threshold is specific to the data, the score, the aggregation, the
+penalty, the number of channels and the horizon it was calibrated for; the
+paper calibrates it by Monte Carlo simulation of change-free streams, or
+from change-free data (Section 5), which this detector does not implement.
+On white noise, the default ``"gaussian_mean"`` detector raised an alarm
+within the first 675 points on 7.5% of 200 series, and once in ten series of
+100,000 points (the penalty grows with the run). With
+``enable_penalty=False`` the score is not divided by the penalty, and the
+default threshold raises an alarm on almost every such series: set the
+threshold on the scale of the centred likelihood ratio (25 gave no alarm on
+200 such series).
+``"cusum"`` assumes unit variance and ``"gaussian_variance"`` a zero mean:
+standardise or centre the stream with statistics of a change-free stretch
+(the detector has no calibration ``fit``), not of the whole series, which
+would use future points.
+
+The event position is the split of maximum score at the alarm, an estimate
+restricted to the grid: when a change is detected within a few points, it is
+often the last split allowed by the minimum segment size (two points before
+the alarm for ``"gaussian_mean"``); when it is detected late, its lag is
+within a factor 2 of the true one. The paper evaluates alarm times only and
+warns that such localisation may place a change too early (Section 7).
+Splits and channels with a variance estimate that is not positive score 0,
+as in the package, so a segment of constant values (a noise-free step) does
+not raise the variance scores.
 
 Implementation notes
 --------------------
@@ -142,8 +160,8 @@ Implementation notes
 - The grid update, the alarm rule, the penalty, the aggregations and the
   four scores follow the authors' package gridcp 0.1.0 (MIT; see the
   ``LICENSE`` file of ``tsseg/algorithms/gridcp/``), in NumPy rather than
-  Numba. Tests compare the events and scores with those of the package on
-  16 settings (scores, aggregations, penalty on and off), the grid with
+  Numba. Tests compare the events, and the score of the first alarm, with
+  those of the package on 16 settings (scores, aggregations, penalty on and off), the grid with
   Figure 1 of the paper and its three properties, and the scores with the
   formulas of Appendix A.2 at every split.
 - The paper reports alarm times; the event position is the split of
