@@ -844,7 +844,7 @@ class HidalgoDetector(BaseSegmenter):
             below 0.8.
         """
         if np.array_equal(X, self._X):
-            return self._Z
+            return self._Z.copy()
         warnings.warn(
             "Input data X differs from that given to fit(): labelling X with a "
             "new fit, without updating the fitted attributes. To store them, "

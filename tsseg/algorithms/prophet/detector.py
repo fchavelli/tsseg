@@ -324,6 +324,7 @@ class ProphetDetector(BaseSegmenter):
             if self.n_changepoint_func is not None
             else self.n_changepoints
         )
+        self.candidates_ = np.empty(0, dtype=int)
         self.changepoint_strengths_ = np.empty(0, dtype=float)
         if n_cps == 0:
             self.changepoints_ = np.empty(0, dtype=int)

@@ -12,6 +12,16 @@ Unreleased
 * ``ClapDetector.predict`` and ``fit_predict`` now return a copy of the cached
   state labels for the fitted series. Editing a prediction no longer changes
   the fitted states or later predictions.
+* Clear ``ProphetDetector.candidates_`` with its strength array when prediction
+  requests no changes or the series has no interior candidates, so diagnostics
+  describe the current input rather than retaining a previous series' indices.
+* ``HdpHsmmDetector.predict(X)`` now labels a series that differs from the
+  fitted input with a new fit, with a warning, preserving the original
+  fitted attributes. Previously it returned the fitted series' labels,
+  including the wrong output length when the new series had another length.
+* ``HidalgoDetector`` now returns a copy of its cached fitted labels. Editing
+  an array returned by ``predict`` or ``fit_predict`` previously overwrote the
+  fitted manifold labels and corrupted later predictions on the fitted series.
 
 * ``SNLDSDetector.predict`` now rejects a different number of channels from
   the fitted series before normalization. A univariate input after a
