@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``ClapDetector.predict`` and ``fit_predict`` now return a copy of the cached
+  state labels for the fitted series. Editing a prediction no longer changes
+  the fitted states or later predictions.
 * Remove the root ``scripts/`` directory and its development-only E-Agglo
   and SNLDS diagnostic artifacts. Detector guides retain the recorded
   findings and API examples without commands or links to the removed tools.
