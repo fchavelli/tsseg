@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Correct the ``RandomDetector`` usage example and documentation: a supplied
+  change-point count takes effect only with ``semi_supervised=True`` and a
+  supplied ``n_states``. Show both guided and unguided usage, and clarify
+  that the detector returns state labels and may not use every available state.
 * Correct AMOC's documented extra-memory bound to ``O(n d)`` for ``n`` samples
   and ``d`` channels, accounting for its cumulative-sum arrays.
 * ``ClaspDetector`` and ``HdpHsmmDetector`` now return a copy of their cached
