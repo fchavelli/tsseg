@@ -14,6 +14,9 @@ Unreleased
   the channels): ``profile_[i]`` is the curve at point
   ``n_seen_ - sliding_window_size + i``. Event scores are read on this
   curve. Outputs are unchanged.
+* ``TiccDetector`` now returns a copy of its cached state labels. Modifying
+  an array returned by ``predict`` or ``fit_predict`` no longer changes the
+  fitted labels or later predictions.
 * Clear ``ProphetDetector.candidates_`` with its strength array when prediction
   requests no changes or the series has no interior candidates, so diagnostics
   describe the current input rather than retaining a previous series' indices.
