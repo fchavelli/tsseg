@@ -181,17 +181,9 @@ The correction is a candidate for further evaluation, not evidence that this
 detector is now a useful baseline. In particular, increasing training time or
 changing defaults is not justified by this diagnostic alone.
 
-``scripts/diagnostics/snlds_audit.py`` regenerates these measurements;
-``snlds_audit_results.json`` beside it records the raw results and source hashes.
-Run the same script on the baseline commit (``e0b09b3``) and on the corrected
-checkout (``--regime audit``, the default of the script, keeps the training
-regime of the audit; ``--regime default`` uses the current defaults), for
-example:
-
-.. code-block:: console
-
-   python -m scripts.diagnostics.snlds_audit --case mean-shifts
-   python -m scripts.diagnostics.snlds_audit --case mocap
+The baseline in this comparison is commit ``e0b09b3``. These measurements
+use the historical training regime described above, rather than the current
+defaults.
 
 Default training regime
 ~~~~~~~~~~~~~~~~~~~~~~~

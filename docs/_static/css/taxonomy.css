@@ -883,7 +883,16 @@ html[data-theme="dark"] .tx-rowhead .tx-mf {
   box-shadow: none;
 }
 
-/* guidance and extra badges */
+/* guidance, online and extra badges */
+.tx-badge-online {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tx-k);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
 .tx-k {
   display: inline-flex;
   align-items: center;
@@ -1152,6 +1161,10 @@ th[aria-sort="descending"] .tx-sort-ind::after {
 .tx-pill.is-bench {
   background: color-mix(in srgb, var(--pst-color-primary) 13%, transparent);
   color: var(--pst-color-primary);
+}
+.tx-pill.is-online {
+  background: color-mix(in srgb, var(--tx-k) 14%, transparent);
+  color: var(--tx-k);
 }
 .tx-card-name {
   color: var(--tx-ink);

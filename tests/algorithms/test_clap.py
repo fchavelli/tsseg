@@ -351,10 +351,40 @@ def test_clap_predict_after_the_fit_series_is_modified_in_place():
         np.testing.assert_array_equal(detector.predict(x), expected)
 
 
-def test_clap_predict_on_the_fit_series_reuses_the_fit():
+@pytest.mark.parametrize("axis", [0, 1])
+@pytest.mark.parametrize("entry_point", ["predict", "fit_predict"])
+def test_clap_prediction_edits_leave_fitted_states_unchanged(axis, entry_point):
+    pytest.importorskip("aeon")
+    x = _three_change_points()[:, None]
+    if axis == 1:
+        x = x.T
+    detector = ClapDetector(window_size=20, change_points=[150, 300, 450], axis=axis)
+    if entry_point == "fit_predict":
+        result = detector.fit_predict(x)
+    else:
+        detector.fit(x)
+        result = detector.predict(x)
+    expected = detector.states_.copy()
+    result[:] = -1
+
+    np.testing.assert_array_equal(detector.predict(x.copy()), expected)
+    np.testing.assert_array_equal(detector.states_, expected)
+
+
+def test_clap_predict_on_the_fit_series_reuses_the_fit(monkeypatch):
     pytest.importorskip("aeon")
     x = _mean_shifts()
     detector = ClapDetector(**GUIDED).fit(x)
+    model, states = detector._clap, detector.states_
+
+    def unexpected_refit(*args, **kwargs):
+        pytest.fail("predict on equal input must reuse the fitted states")
+
+    monkeypatch.setattr(ClapDetector, "_fit", unexpected_refit)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        assert detector.predict(x.copy()) is detector.states_
+        result = detector.predict(x.copy())
+    np.testing.assert_array_equal(result, states)
+    assert not np.shares_memory(result, states)
+    assert detector._clap is model
+    assert detector.states_ is states
