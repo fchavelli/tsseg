@@ -26,7 +26,10 @@ Result (2026-12-04): defaults 0.10 false alarm per change, delay 81.1 points,
 no missed change; Figure 10 values 0.12, 53.7, none. Delays are of the
 order of the paper's (90); false alarms and missed changes are fewer, which
 the unstated mixture parameters can explain (changes of means of scale 10
-are large). Tolerance: delay within 50% of 90, at most 2 false alarms per
+are large; the median trick gives a bandwidth of about 132 here, 200.15 in
+Figure 10(b)). The false alarm bound is one-sided: the paper's mixture
+parameters are unknown, so fewer false alarms than its 1.9 is not taken as
+a failure. Tolerance: delay within 50% of 90, at most 2 false alarms per
 change (the paper's 1.9) and 2% of missed changes. Runtime about one minute.
 """
 

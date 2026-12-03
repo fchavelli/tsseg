@@ -20,8 +20,9 @@ weighted moving averages of them, with a fast and a slow forgetting factor
 
 Their difference compares a weighted average of the features over the last
 :math:`B` points (``window_size``) with one over the older points, without
-storing any point. Its norm :math:`S_t = \lVert z_t - z'_t \rVert`
-approximates the maximum mean discrepancy between recent and older points,
+storing any point. Its norm :math:`S_t = \lVert z_t - z'_t \rVert` is,
+up to a constant factor, an approximation of the maximum mean discrepancy
+between recent and older points,
 so it grows after a change in the distribution of the stream: mean,
 variance or shape. A point is flagged when :math:`S_t` crosses a threshold,
 adaptive by default: :math:`S_t^2 \ge \mu_t + a \sigma_t`, where
@@ -39,9 +40,9 @@ See :ref:`online-detectors` for the ``update`` API and the events it returns.
 | **Type:** change point detection, online
 | **Supervision:** unsupervised
 | **Scope:** univariate and multivariate (changes in distribution)
-| **Complexity:** :math:`O(m d)` time per point and :math:`O(m)` memory,
-  for *m* random features and *d* channels, after a warm-up of
-  ``n_warmup`` points kept in memory
+| **Complexity:** :math:`O(m d)` time and memory per point, for *m*
+  random features and *d* channels, independent of the length of the
+  stream, after a warm-up of ``n_warmup`` points kept in memory
 | **Implementation:** reimplemented from the paper (``tsseg``)
 
 Parameters
@@ -112,11 +113,12 @@ Usage
        events = det.update(block)     # events detected in this block
    change_points = NEWMADetector(window_size=100, random_state=0).predict(X)
 
-With the adaptive threshold, about 5% of the points of a stationary stream
-are above it by construction. On univariate white noise, the defaults emit
+The adaptive threshold targets 5% of the points above it if :math:`S_t^2`
+were Gaussian, the paper's heuristic (it is closer to a weighted chi-square):
+on univariate white noise, about 8.5% are above it, and the defaults emit
 about 13 events per 1,000 points after the warm-up (``threshold_coef=3``:
-about 4). The threshold also learns from the changes of the stream: on the
-paper's synthetic stream, with a change every 2,000 points, it emits 0.1
+about 4). The threshold also learns from the changes of the stream: on a re-creation of
+the paper's synthetic stream, with a change every 2,000 points, it emits 0.1
 false alarm per change. Raise ``threshold_coef`` or set a fixed
 ``threshold`` to report fewer changes. The early points after the warm-up
 also raise alarms on short series, while the moving averages and the

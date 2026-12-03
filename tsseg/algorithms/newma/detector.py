@@ -137,8 +137,9 @@ class NEWMADetector(BaseOnlineSegmenter):
     points and one over the points before (Proposition 1), so the statistic
     ``S_t = ||z_t - z'_t||`` grows after a change in the distribution of
     the stream, without storing any point. ``Psi`` is the random Fourier
-    feature map of a Gaussian kernel (Section 4), so ``S_t`` approximates
-    the maximum mean discrepancy between recent and older points. A change
+    feature map of a Gaussian kernel (Section 4), so ``S_t`` is about
+    ``C`` times the maximum mean discrepancy between recent and older points
+    (Proposition 3, with ``C = (1 - lambda)**B - (1 - Lambda)**B``). A change
     is flagged when ``S_t`` crosses a threshold, adaptive by default
     (Section 5.3).
 
@@ -153,7 +154,7 @@ class NEWMADetector(BaseOnlineSegmenter):
         Fast forgetting factor ``Lambda``, in ``(1 / (window_size + 1), 1)``;
         the slow one ``lambda`` is then the unique value that keeps the
         window size ``B`` (Section 3.3). ``None`` (default) chooses
-        ``Lambda`` by the heuristic of Section 3.3 (``Lambda* = 0.00812``,
+        ``Lambda`` by the heuristic of Section 3.3 (``Lambda* = 0.00811``,
         ``lambda* = 0.00157`` for ``window_size=250``).
     n_features : int, optional
         Number ``m`` of random Fourier features. ``None`` (default):
@@ -234,14 +235,15 @@ class NEWMADetector(BaseOnlineSegmenter):
 
     **Defaults.** ``window_size``, ``n_features``, the bandwidth and
     ``threshold_coef`` follow the paper. The heuristic of Section 3.3, as
-    written, gives ``Lambda* = 0.00812`` for ``B = 250``; Figure 10 of the
+    written, gives ``Lambda* = 0.00811`` for ``B = 250``; Figure 10 of the
     paper reports ``Lambda* = 0.00606`` and ``m = 3457`` for the same
     window, a value that this formula does not give (Figure 10(c) shows
     similar results for ``Lambda`` between 0.0043 and 0.0079).
     ``adaptive_rate`` and the warm-up are tsseg's choices.
 
-    **Cost.** ``O(m d)`` per point and ``O(m)`` memory after the warm-up
-    (the paper's Table 1, with dense random Fourier features); the warm-up
+    **Cost.** ``O(m d)`` per point and ``O(m d)`` memory, independent of
+    the length of the stream (the paper's Tables 1 and 2, with dense random
+    Fourier features: the ``d x m`` frequencies are stored); the warm-up
     keeps ``n_warmup`` points. Not implemented: the Fastfood and optical
     features of Section 4.3, other embeddings ``Psi``, and the theoretical
     thresholds of Sections 5.1 and 5.2.
