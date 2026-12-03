@@ -40,8 +40,11 @@ requires a conic solver and is not implemented.
 | **Type:** change point detection
 | **Supervision:** unsupervised
 | **Scope:** univariate and multivariate
-| **Complexity:** :math:`O(n)` memory per solve; the OSQP iterations are
-  :math:`O(n)` each, and the polish is a sparse solve of the reduced system
+| **Complexity:** :math:`O(I\,d\,n)` time and :math:`O(d\,n)` memory for a
+  full run on *d* channels of length *n*, where *I* counts the solver and
+  active-set polishing passes. With a fixed iteration budget, this is
+  :math:`O(d\,n)` as displayed in the taxonomy; convergence depends on the
+  data, penalty and solver tolerances.
 | **Requires:** OSQP (:code:`pip install tsseg[l1tf]`)
 
 Parameters
