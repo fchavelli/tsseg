@@ -188,6 +188,12 @@ class HdpHsmmDetector(BaseSegmenter):
         ``log p(X | theta)`` at the last sample, state sequence integrated out, on the
         series actually modelled (reduced and normalised).
 
+    Notes
+    -----
+    ``predict(X)`` reuses the fitted sample when ``X`` has the same values as
+    the series given to ``fit``. A different series is labelled with a new
+    fit, with a warning, without changing the original fitted attributes.
+
     References
     ----------
     Johnson, M. J. and Willsky, A. S. (2013). Bayesian Nonparametric Hidden Semi-Markov
@@ -399,6 +405,7 @@ class HdpHsmmDetector(BaseSegmenter):
                 RuntimeWarning,
                 stacklevel=2,
             )
+        self._X = X.copy()
         X = self._prepare_signal(X)
         T0 = X.shape[0]
         if T0 == 0:
@@ -622,6 +629,15 @@ class HdpHsmmDetector(BaseSegmenter):
         return z, segs
 
     def _predict(self, X):
-        if self._states_seq is None:
-            return np.zeros(len(X), dtype=int)
-        return self._states_seq
+        """Return the fitted sample, or refit a copy on a different series."""
+        if np.array_equal(X, self._X):
+            return self._states_seq
+        warnings.warn(
+            "Input data X differs from that given to fit(): labelling X with a "
+            "new fit, without updating the fitted attributes. To store them, "
+            "use fit(X) or fit_predict(X).",
+            UserWarning,
+            stacklevel=3,
+        )
+        # X is already time-major, whatever self.axis.
+        return self.clone().fit(X, axis=0)._states_seq
