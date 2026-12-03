@@ -336,7 +336,7 @@ class TiccDetector(BaseSegmenter):
         """
         self._check_is_fitted()
         if np.array_equal(X, self._X):
-            return self._state_labels
+            return self._state_labels.copy()
         warnings.warn(
             "Input data X differs from that given to fit(): labelling X with a "
             "new fit, without updating the fitted attributes. To store them, "

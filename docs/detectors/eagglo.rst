@@ -191,19 +191,11 @@ trials improve under this diagnostic; one gets worse. The results indicate a
 broader sensitivity on MoCap, without isolating serial dependence from other
 variation inside an activity or establishing an automatic remedy.
 
-Run these diagnostics from a source checkout:
-
-.. code-block:: sh
-
-   PYTHONPATH=. python scripts/diagnostics/eagglo_diagnostics.py > /tmp/eagglo.jsonl
-
-Add ``--all-mocap`` to reproduce the nine-trial comparison.
-
-The script also measures runtime after initial compilation. It uses the
-bundled raw MoCap trial, so its numbers are not a replay of a benchmark with
-different preprocessing. The synthetic examples are diagnostics, not a
-reproduction of the publication's experimental results. For the authors'
-examples and implementation details, see the
+The diagnostic runs also measured runtime after initial compilation. They
+used the bundled raw MoCap trial, so their numbers are not a replay of a
+benchmark with different preprocessing. The synthetic examples are
+diagnostics, not a reproduction of the publication's experimental results.
+For the authors' examples and implementation details, see the
 `ecp paper <https://arxiv.org/abs/1309.3295>`_ and
 `R implementation <https://github.com/cran/ecp/blob/master/R/e_agglomerative.R>`_.
 
@@ -286,18 +278,6 @@ from 0.750 to zero because the coarse boundaries miss the 1% tolerance. The
 paper motivates block initialisation and permits exponents below one; the
 specific values here come from this calibration, not a recommendation made
 by the authors.
-
-To reproduce the grid, its cross-validation, and the final comparison:
-
-.. code-block:: sh
-
-   PYTHONPATH=. python scripts/diagnostics/eagglo_mocap_calibration.py --sweep --verify
-
-The script writes the full grid, ranking, held-out selections and verified
-predictions under ``/tmp/eagglo-mocap-calibration`` (``--output`` changes this).
-Exploration shares a SciPy pairwise-distance matrix across block sizes and
-reuses merge histories across penalties. Verification recomputes the default
-and proposed profiles with the public detector and its normal kernels.
 
 API reference
 -------------
