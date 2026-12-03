@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Correct AMOC's documented extra-memory bound to ``O(n d)`` for ``n`` samples
+  and ``d`` channels, accounting for its cumulative-sum arrays.
+
 * Clear ``ProphetDetector.candidates_`` with its strength array when prediction
   requests no changes or the series has no interior candidates, so diagnostics
   describe the current input rather than retaining a previous series' indices.
