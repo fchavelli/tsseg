@@ -62,7 +62,7 @@ class BinSegDetector(BaseSegmenter):
         continues while the best split lowers the cost by more than
         ``penalty``. Must be strictly positive. ``None`` means 10 when neither
         ``n_cps`` nor ``epsilon`` is given, and no penalty otherwise. At most
-        one of ``penalty`` and ``epsilon`` may be set.
+        one of ``penalty`` and ``epsilon`` may be set when ``n_cps`` is ``None``.
     pen_scale : {None, "bic"}, default=None
         ``"bic"``: ``penalty`` is a coefficient on ``log(n) * u``, u the cost of
         one sample of the whole signal (d for ``"l2"`` on unit-variance
@@ -87,8 +87,8 @@ class BinSegDetector(BaseSegmenter):
     Raises
     ------
     ValueError
-        If both ``penalty`` and ``epsilon`` are set without ``n_cps``, or if
-        ``penalty`` or ``epsilon`` is not strictly positive.
+        If ``n_cps`` is ``None`` and either both ``penalty`` and ``epsilon``
+        are set or one of them is not strictly positive.
     """
 
     _tags = {
@@ -122,7 +122,10 @@ class BinSegDetector(BaseSegmenter):
         ),
         "penalty": ParamDef(
             constraint=Interval(float, 0, None, Closed.NEITHER),
-            description="Penalty threshold (mutually exclusive with n_cps/epsilon).",
+            description=(
+                "Penalty threshold, ignored with a warning when n_cps is set; "
+                "otherwise mutually exclusive with epsilon."
+            ),
             nullable=True,
             group="stopping_criterion",
         ),

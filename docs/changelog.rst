@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Clarify stopping-criterion guidance for ``BinSegDetector`` and
+  ``BottomUpDetector``: ``n_cps`` takes precedence with a warning per ignored
+  ``penalty`` or ``epsilon``; those two are mutually exclusive only without
+  ``n_cps``. Detector behavior is unchanged.
 * Clear ``ProphetDetector.candidates_`` with its strength array when prediction
   requests no changes or the series has no interior candidates, so diagnostics
   describe the current input rather than retaining a previous series' indices.
