@@ -631,7 +631,7 @@ class HdpHsmmDetector(BaseSegmenter):
     def _predict(self, X):
         """Return the fitted sample, or refit a copy on a different series."""
         if np.array_equal(X, self._X):
-            return self._states_seq
+            return self._states_seq.copy()
         warnings.warn(
             "Input data X differs from that given to fit(): labelling X with a "
             "new fit, without updating the fitted attributes. To store them, "
