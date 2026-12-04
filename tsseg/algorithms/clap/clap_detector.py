@@ -267,6 +267,9 @@ class ClapDetector(BaseSegmenter):
 
         # a copy: an array modified in place after fit is a new series
         self._X = X.copy()
+        # ClaSP's compiled FFT path uses float64 intermediates.
+        if X.dtype == np.float32:
+            X = X.astype(np.float64)
         self.ts_len_ = X.shape[0]
 
         self._clap = CLaP(

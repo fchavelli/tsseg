@@ -234,6 +234,9 @@ class ClaspDetector(BaseSegmenter):
 
         # a copy: an array modified in place after fit is a new series
         self._X = X.copy()
+        # ClaSP's compiled FFT path uses float64 intermediates.
+        if X.dtype == np.float32:
+            X = X.astype(np.float64)
         effective_n_segments = self.n_segments
         if self.n_change_points is not None:
             effective_n_segments = int(self.n_change_points) + 1

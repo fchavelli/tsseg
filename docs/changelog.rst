@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``ClaspDetector`` and ``ClapDetector`` now accept ``float32`` inputs in
+  guided and learned segmentation. Their ClaSP stage previously failed Numba
+  compilation when mixing float32 input with float64 FFT intermediates.
+  Computation promotes float32 values to float64 without modifying the input.
 * Clarify IGTS parameter guidance: ``k_max`` is a fixed change-point budget,
   ``step`` controls its candidate grid, and input augmentation is automatic
   for both univariate and multivariate series. Detector behavior is unchanged.
