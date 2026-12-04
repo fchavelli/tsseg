@@ -8,10 +8,13 @@ segments, change points at 300 and 700 in 1000 points, means that differ by
 2.4 to 6.5 standard deviations of the noise.
 
 Each detector is built as in the generic suite (``ALGORITHM_OVERRIDES``),
-with ``random_state=0`` when it takes a seed and defaults to ``None``. It
-runs in guided mode when it has one (the true count is passed to the
-constructor, so what is tested is where the change points or states fall),
-unsupervised otherwise.
+with ``random_state=0`` when it takes a seed and defaults to ``None``.
+Active offline detectors run with NumPy's global RNG seeded to 0, so
+detectors without a seed parameter do not depend on earlier tests. The
+previous RNG state is restored afterward, including on a quality failure.
+Each detector runs in guided mode when it has one (the true count is passed
+to the constructor, so what is tested is where the change points or states
+fall), unsupervised otherwise.
 
 - Change point detectors: F1 score of at least 0.75 with a margin of 50
   points (5 % of the series), that is both change points found with at most
@@ -31,6 +34,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from tsseg.algorithms.base_online import BaseOnlineSegmenter
 from tsseg.metrics import AdjustedRandIndex, F1Score
 
 from .conftest import apply_supervision, make_instance
@@ -159,6 +163,28 @@ KNOWN_FAILURES: dict[str, str] = {
 #: Detectors whose output varies from run to run without the
 #: ``non_deterministic`` tag (TS-CP2: T29); their ``xfail`` is not strict.
 _UNDECLARED_NON_DETERMINISTIC = {"TSCP2Detector"}
+
+
+@pytest.fixture(autouse=True)
+def _isolated_numpy_rng(request):
+    """Keep active offline quality cases independent of NumPy test order."""
+    # Lazy detector imports can consume NumPy draws during fixture setup.
+    state = np.random.get_state()
+    restore = True
+    try:
+        name, _, _, instance = request.getfixturevalue("algorithm")
+        if isinstance(instance, BaseOnlineSegmenter) or name in {
+            "HMMDetector",
+            "PatssDetector",
+            "KCPDDetector",
+        }:
+            restore = False
+        else:
+            np.random.seed(0)
+        yield
+    finally:
+        if restore:
+            np.random.set_state(state)
 
 
 def _quality(instance, result: np.ndarray, data: dict) -> tuple[str, float, float]:

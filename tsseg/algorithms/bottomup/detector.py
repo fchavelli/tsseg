@@ -52,7 +52,7 @@ class BottomUpDetector(BaseSegmenter):
         continues while the cheapest merge increases the cost by less than
         ``penalty``. Must be strictly positive. ``None`` means 10 when neither
         ``n_cps`` nor ``epsilon`` is given, and no penalty otherwise. At most
-        one of ``penalty`` and ``epsilon`` may be set.
+        one of ``penalty`` and ``epsilon`` may be set when ``n_cps`` is ``None``.
     pen_scale : {None, "bic"}, default=None
         ``None``: ``penalty`` is used as is. ``"bic"``: ``penalty`` is a
         coefficient on ``log(n) * u``, u the cost of one sample of the whole
@@ -76,8 +76,8 @@ class BottomUpDetector(BaseSegmenter):
     Raises
     ------
     ValueError
-        If both ``penalty`` and ``epsilon`` are set without ``n_cps``, or if
-        ``penalty`` or ``epsilon`` is not strictly positive.
+        If ``n_cps`` is ``None`` and either both ``penalty`` and ``epsilon``
+        are set or one of them is not strictly positive.
     """
 
     _tags = {

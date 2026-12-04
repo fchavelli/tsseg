@@ -14,6 +14,7 @@ from .fluss.online import FLOSSDetector
 from .focus.detector import FOCuSDetector
 from .gaussian_hmm.detector import GaussianHMMDetector
 from .ggs.detector import GreedyGaussianDetector
+from .gridcp.detector import GridCPDetector
 from .hdp_hsmm.detector import HdpHsmmDetector
 from .hidalgo.detector import HidalgoDetector
 from .hmm.detector import HMMDetector
@@ -92,6 +93,7 @@ __all__ = [
     "FLUSSDetector",
     "GaussianHMMDetector",
     "GreedyGaussianDetector",
+    "GridCPDetector",
     "HdpHsmmDetector",
     "HidalgoDetector",
     "HMMDetector",
