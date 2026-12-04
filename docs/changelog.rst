@@ -9,6 +9,11 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix integer inputs to ``GreedyGaussianDetector``, ``EAggloDetector``,
+  ``ClapDetector`` and ``ClaspDetector`` by converting their values to floats
+  before numerical kernels. Integer series previously caused overflowing
+  covariance products in GGS or compilation errors in the distance kernels.
+  Floating-point inputs and caller-owned arrays are unchanged.
 * Clarify stopping-criterion guidance for ``BinSegDetector`` and
   ``BottomUpDetector``: ``n_cps`` takes precedence with a warning per ignored
   ``penalty`` or ``epsilon``; those two are mutually exclusive only without
