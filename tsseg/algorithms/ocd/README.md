@@ -17,13 +17,13 @@ scales in each coordinate, aggregated across scales and coordinates.
 ## Algorithm overview
 
 Each channel is standardised with a baseline mean and standard deviation
-estimated on the first `n_baseline` points. For each channel `j` and each
-alternative mean `b` of a signed dyadic grid, a one-sided CUSUM tracks the
-best tail of the stream for testing `N(b, 1)` against `N(0, 1)`. The
-*diagonal* statistic is the largest CUSUM; the *off-diagonal* statistics sum,
-over the other channels, the squared normalised sums of the same tail, with
-(sparse) or without (dense) a hard threshold `2 log p`. A change is declared
-when one statistic exceeds its Monte Carlo threshold (Section 4.1 of the
+estimated on the first `n_baseline` points (by default 100 per channel, at
+least 200). For each channel `j` and each alternative mean `b` of a signed
+dyadic grid, a one-sided CUSUM tracks the best tail of the stream for
+testing `N(b, 1)` against `N(0, 1)`. The *diagonal* statistic is the largest
+CUSUM; the *off-diagonal* statistics sum, over the other channels, the
+squared normalised sums of the same tail, with (sparse) or without (dense) a
+hard threshold `2 log p`. A change is declared when one statistic exceeds its Monte Carlo threshold (Section 4.1 of the
 paper: `1/e` quantiles of the peak statistics over simulated streams of
 `patience` points). The event position is the first point of the tail that
 fired; the detector then restarts with a new baseline.
@@ -44,8 +44,9 @@ fired; the detector then restarts with a new baseline.
   `checkChange`). The Monte Carlo streams are simulated in batches.
 - tsseg rules (the package stops at its first declaration and reports no
   location): the baseline is estimated in the stream, on its first
-  `n_baseline` points and again after each detection; the event position is
-  the start of the tail of the statistic that fired.
+  `n_baseline` points and again after each detection (with `n_baseline=0`,
+  a known baseline, it stops at the first declaration, like the package); the
+  event position is the start of the tail of the statistic that fired.
 - License: ocd is GPL-3 (see `LICENSE`); the rest of the directory is
   AGPL-3.0-only, like tsseg.
 

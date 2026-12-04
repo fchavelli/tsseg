@@ -8,7 +8,11 @@ import numpy as np
 import pytest
 
 from tsseg.algorithms import OCDDetector
-from tsseg.algorithms.ocd.detector import _OCDRuns, _simulate_thresholds
+from tsseg.algorithms.ocd.detector import (
+    _baseline_length,
+    _OCDRuns,
+    _simulate_thresholds,
+)
 
 ALL = np.array([True, True, True])
 
@@ -130,11 +134,11 @@ def test_position_is_the_start_of_the_tail_that_fired():
     rng = np.random.default_rng(0)
     Z = rng.normal(size=(600, 4))
     Z[400:] += 2.0
-    det = OCDDetector(thresholds=(12.0, 30.0, 30.0), n_baseline=0)
+    det = OCDDetector(thresholds=(15.0, 40.0, 40.0), n_baseline=0)
     events = det.update(Z)
-    assert events.shape[0] >= 1
-    first = events[events["detection_time"] >= 400][0]
-    assert first["detection_time"] - 400 <= 10
+    assert events.shape[0] == 1
+    first = events[0]
+    assert 0 <= first["detection_time"] - 400 <= 10
     assert abs(int(first["position"]) - 400) <= 3
     assert first["score"] >= 1.0
 
@@ -199,3 +203,29 @@ def test_invalid_thresholds(thresholds):
 def test_too_short_patience_raises():
     with pytest.raises(ValueError, match="patience"):
         _simulate_thresholds(1, 1, 50.0, "auto", 5, 0)
+
+
+def test_known_baseline_stops_at_the_first_declaration():
+    """With n_baseline=0, one change gives one event (Algorithm 1 stops)."""
+    rng = np.random.default_rng(4)
+    Z = rng.normal(size=(2000, 4))
+    Z[1000:] += 2.0
+    det = OCDDetector(thresholds=(15.0, 40.0, 40.0), n_baseline=0)
+    events = det.update(Z)
+    assert events.shape[0] == 1
+    assert abs(int(events["position"][0]) - 1000) <= 3
+    assert det.update(Z[1000:]).shape[0] == 0
+    det.reset_stream()
+    assert det.update(Z).shape[0] == 1
+
+
+def test_default_baseline_grows_with_the_channels():
+    assert _baseline_length(None, 1) == 200
+    assert _baseline_length(None, 5) == 500
+    assert _baseline_length(7, 5) == 7
+    rng = np.random.default_rng(8)
+    X = rng.normal(size=(299, 3))
+    X[150:] += 20.0
+    det = OCDDetector(thresholds=(5.0, 5.0, 5.0))
+    assert det.update(X).shape[0] == 0
+    assert det.statistic_ == 0.0

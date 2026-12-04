@@ -186,6 +186,19 @@ def _simulate_thresholds(
 _cached_thresholds = functools.lru_cache(maxsize=64)(_simulate_thresholds)
 
 
+def _baseline_length(n_baseline: int | None, n_channels: int) -> int:
+    """``n_baseline``, or ``max(200, 100 p)`` by default.
+
+    The mean error of the baseline estimate has a norm of about
+    ``sqrt(p / n_baseline)`` standard deviations: 100 points per channel keep
+    it near 0.1, so that it barely shortens the run length below the
+    calibrated patience.
+    """
+    if n_baseline is None:
+        return max(200, 100 * n_channels)
+    return int(n_baseline)
+
+
 class _OCDStream:
     """Baseline estimation, monitoring and restart (the stream state)."""
 
@@ -201,6 +214,7 @@ class _OCDStream:
         "scale",
         "runs",
         "statistic",
+        "declared",
     )
 
     def __init__(self, n_channels, beta, sparsity, thresholds, n_baseline):
@@ -209,6 +223,7 @@ class _OCDStream:
         self.used = _USED[sparsity]
         self.thresholds = np.where(self.used, thresholds, np.inf)
         self.n_baseline = n_baseline
+        self.declared = False
         self._new_run()
 
     def _new_run(self) -> None:
@@ -231,6 +246,8 @@ class _OCDStream:
 
     def step(self, x: np.ndarray, t: int) -> tuple[int, float] | None:
         """Ingest the point of global index ``t``; return an alarm, if any."""
+        if self.declared:
+            return None
         if self.runs is None:
             # Baseline mean and standard deviation (Welford's update; the
             # sample standard deviation of update_param, 1 for one point).
@@ -249,7 +266,12 @@ class _OCDStream:
         if self.statistic >= 1.0:  # checkChange
             position = max(t - int(tails[0, best]) + 1, 1)
             score = self.statistic
-            self._new_run()
+            if self.n_baseline == 0:
+                # A known baseline no longer holds after the change: stop at
+                # the first declaration, as Algorithm 1 and the R package.
+                self.declared = True
+            else:
+                self._new_run()
             return position, score
         return None
 
@@ -275,7 +297,8 @@ class OCDDetector(BaseOnlineSegmenter):
     Before monitoring, the detector estimates the mean and standard
     deviation of each channel on ``n_baseline`` points, then standardises
     the stream with them. After a detection it restarts from scratch: a new
-    baseline on the next ``n_baseline`` points, then monitoring.
+    baseline on the next ``n_baseline`` points, then monitoring (with
+    ``n_baseline=0``, a known baseline, it stops at the first detection).
 
     Parameters
     ----------
@@ -304,20 +327,25 @@ class OCDDetector(BaseOnlineSegmenter):
         instead of the Monte Carlo calibration; the threshold of a statistic
         that ``sparsity`` leaves out is ignored, and ``float("inf")``
         disables a statistic.
-    n_baseline : int, default=200
+    n_baseline : int, optional
         Number of points, at the start of the stream and after each
         detection, on which the baseline mean and standard deviation of each
         channel are estimated (no detection meanwhile). The estimate must be
         precise compared with ``beta``: its mean error has a norm of about
-        ``sqrt(p / n_baseline)`` standard deviations, so use many more
-        points than channels (the paper used 3840 points for 39 channels,
-        Section 4.4). 0 skips the estimation: the stream must then be
-        standardised already (mean 0, unit variance, as the R package
-        assumes by default).
+        ``sqrt(p / n_baseline)`` standard deviations, which the detector
+        takes for a change. ``None`` (default) uses ``max(200, 100 p)``
+        points (the paper used 3840 points for 39 channels, Section 4.4).
+        0 skips the estimation: the stream must then be standardised
+        already (mean 0, unit variance, as the R package assumes by
+        default), and the detector stops at its first declaration, as
+        Algorithm 1 and the R package (a known baseline no longer holds
+        after the change).
     random_state : int, optional
         Seed of the Monte Carlo calibration. ``None`` (default) draws new
-        thresholds at each stream start (the tag ``non_deterministic`` is
-        then set, unless ``thresholds`` is given).
+        thresholds at each stream start, so each ``predict``, ``fit`` and
+        ``reset_stream`` runs the calibration again (the tag
+        ``non_deterministic`` is then set, unless ``thresholds`` is given);
+        an integer computes them once per process and setting.
     axis : int, default=0
         Time axis of the input.
 
@@ -362,8 +390,9 @@ class OCDDetector(BaseOnlineSegmenter):
     thresholds depend on the number of channels, ``beta``, ``sparsity``,
     ``patience`` and ``n_mc``; with an integer ``random_state`` they are
     computed once per process and setting. The calibration ingests
-    ``n_mc * patience`` simulated points (a few seconds for a few channels,
-    about a minute for 100 channels).
+    ``n_mc * patience`` simulated points (with the defaults, on one core:
+    under a second for one channel, about 3 s for 10 channels and 3 minutes
+    for 100 channels).
 
     **Baseline, restart and change points (tsseg rules).** The R package
     estimates the baseline on data the user designates, monitors, and stops
@@ -375,16 +404,21 @@ class OCDDetector(BaseOnlineSegmenter):
     (channel, scale) pair that attains the statistic with the largest
     normalised value at the declaration (``detection_time - t + 1``), the
     start of the likelihood ratio test that fired; the detection time is the
-    declaration; the score is the normalised statistic (at least 1).
-    Changes closer than the detection delay plus ``n_baseline`` to the
-    previous detection are missed.
+    declaration; the score is the normalised statistic (at least 1). For
+    an off-diagonal statistic the tail is that of the anchor channel's
+    CUSUM, which may start before the change when the anchor carries little
+    of it. Changes closer than the detection delay plus ``n_baseline`` to
+    the previous detection are missed. With ``n_baseline=0`` the detector
+    emits at most one event.
 
     **Assumptions.** The method assumes independent Gaussian observations
     with a diagonal covariance and a change in mean only; the paper whitens
     temporal dependence first (residuals of an autoregressive fit, Section
     4.4). The Monte Carlo thresholds assume a standard Gaussian baseline;
     estimating the baseline on few points, heavy tails or autocorrelation
-    shorten the run length below ``patience``.
+    shorten the run length below ``patience``. The ``1/e`` quantiles of
+    ``n_mc = 100`` peaks are themselves noisy (the paper does not state its
+    number of simulated streams).
 
     **Not implemented.** The variant ``ocd'`` of Algorithm 2 (used by the
     theory), the theoretical thresholds of Theorems 1, 3 and 5, and the
@@ -443,7 +477,8 @@ class OCDDetector(BaseOnlineSegmenter):
         ),
         "n_baseline": ParamDef(
             constraint=Interval(int, 0, None, Closed.LEFT),
-            description="Points of baseline estimation before monitoring.",
+            description="Points of baseline estimation (None: max(200, 100 p)).",
+            nullable=True,
         ),
         "random_state": ParamDef(
             constraint=Interval(int, 0, None, Closed.LEFT),
@@ -462,7 +497,7 @@ class OCDDetector(BaseOnlineSegmenter):
         patience: int = 5000,
         n_mc: int = 100,
         thresholds: tuple[float, float, float] | None = None,
-        n_baseline: int = 200,
+        n_baseline: int | None = None,
         random_state: int | None = None,
         axis: int = 0,
     ) -> None:
@@ -503,7 +538,7 @@ class OCDDetector(BaseOnlineSegmenter):
             float(self.beta),
             str(self.sparsity),
             self._resolve_thresholds(),
-            int(self.n_baseline),
+            _baseline_length(self.n_baseline, int(self.n_channels_)),
         )
 
     def _update(self, X: np.ndarray) -> np.ndarray:

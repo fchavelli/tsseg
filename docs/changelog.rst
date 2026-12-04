@@ -16,7 +16,8 @@ Unreleased
   off-diagonal statistics, with Monte Carlo thresholds for a target patience
   (default 5000 points). Port of the authors' R package ocd 1.1 (GPL-3); the
   baseline mean and standard deviation are estimated on the first
-  ``n_baseline`` points and again after each detection, and the event
+  ``n_baseline`` points (by default 100 per channel, at least 200) and again
+  after each detection, and the event
   position is the start of the tail that fired. Univariate and multivariate,
   unsupervised, constant memory.
 * Clarify IGTS parameter guidance: ``k_max`` is a fixed change-point budget,

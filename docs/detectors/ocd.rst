@@ -55,7 +55,10 @@ At a declaration, the event position is the first point of the tail of the
 (channel, scale) pair that attains the statistic with the largest
 normalised value, the detection time is the declaration, and the score is
 that normalised statistic (at least 1); the detector then restarts with a
-new baseline on the next ``n_baseline`` points.
+new baseline on the next ``n_baseline`` points. With ``n_baseline=0`` (the
+stream is standardised beforehand, the paper's known baseline) it stops at
+its first declaration, as Algorithm 1 and the R package do: the known
+baseline no longer holds after the change.
 
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
@@ -105,15 +108,17 @@ Parameters
      - ``(T_diag, T_off_d, T_off_s)`` instead of the Monte Carlo
        calibration; ``float("inf")`` disables a statistic.
    * - ``n_baseline``
-     - int
-     - ``200``
+     - int or None
+     - ``None``
      - Points of baseline estimation at the start and after each detection;
-       0 if the stream is already standardised.
+       ``None`` uses :math:`\max(200, 100 d)`; 0 if the stream is already
+       standardised (one event at most).
    * - ``random_state``
      - int or None
      - ``None``
      - Seed of the calibration; with an integer, the thresholds are
-       computed once per process and setting.
+       computed once per process and setting; with ``None``, every
+       ``predict``, ``fit`` and ``reset_stream`` calibrates again.
    * - ``axis``
      - int
      - ``0``
@@ -144,14 +149,16 @@ Usage
    OCDDetector(random_state=0).fit_predict(X)  # batch use: replay of the stream
 
 The baseline estimate must be precise compared with ``beta``: its mean
-error has a norm of about :math:`\sqrt{p / n_{\mathrm{baseline}}}` standard
-deviations, so use many more baseline points than channels (the paper used
-3840 points for 39 channels). On streams of white noise with a known
-standardisation (``n_baseline=0``), the default thresholds gave about one
-false alarm per 5000 points (0.85 with one channel, 1.0 with three, 20
-streams each); estimating the baseline on 200 points raised this to 1.1 and
-1.65. Temporal dependence or heavy tails shorten the run length further:
-the paper whitens the stream first (residuals of an autoregressive fit).
+error has a norm of about :math:`\sqrt{d / n_{\mathrm{baseline}}}` standard
+deviations, which the detector takes for a change, hence the default of 100
+points per channel (the paper used 3840 points for 39 channels). On 50,000
+points of white noise, the default thresholds (patience 5000, so about 10
+false alarms expected) gave 6, 8 and 8 alarms with 3, 10 and 30 channels
+and a known baseline (restarted after each alarm), and 14, 13 and 9 with the
+default baseline estimate; with 200 baseline points instead, an independent
+review counted 70 alarms with 10 channels and 113 with 30. Temporal
+dependence or heavy tails shorten the run length further: the paper whitens
+the stream first (residuals of an autoregressive fit).
 For a univariate stream the off-diagonal statistics are empty sums, and
 only the diagonal statistic is used.
 
@@ -163,7 +170,9 @@ Implementation notes
   authors' R package ocd 1.1 (GPL-3; see the ``LICENSE`` file of
   ``tsseg/algorithms/ocd/``), in NumPy; the simulated streams of the
   calibration are run in batches. Tests compare the statistics, at every
-  point, with a literal implementation of Algorithm 1 of the paper.
+  point, with a direct implementation of Algorithm 1 (full
+  :math:`p \times p` matrices per scale) that makes the package's choices
+  below.
 - As in the package, the off-diagonal statistics take their maximum over
   all the scales, where Algorithm 1 leaves out the smallest one
   (:math:`\ell = \lfloor \log_2 p \rfloor + 1`); the sparse threshold is
