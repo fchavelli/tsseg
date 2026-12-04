@@ -12,6 +12,7 @@ from .espresso.detector import EspressoDetector
 from .fluss.detector import FLUSSDetector
 from .fluss.online import FLOSSDetector
 from .focus.detector import FOCuSDetector
+from .focus.nonparametric import NPFOCuSDetector
 from .gaussian_hmm.detector import GaussianHMMDetector
 from .ggs.detector import GreedyGaussianDetector
 from .gridcp.detector import GridCPDetector
@@ -101,6 +102,7 @@ __all__ = [
     "KCPDDetector",
     "TrendFilteringDetector",
     "LaplacianDetector",
+    "NPFOCuSDetector",
     "PatssDetector",
     "PeltDetector",
     "ProphetDetector",
