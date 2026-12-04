@@ -217,7 +217,7 @@ them by how they search for a segmentation and by what makes a segment
 homogeneous, with filters and search.
 
 <details open>
-<summary><b>Change point detection (33)</b></summary>
+<summary><b>Change point detection (34)</b></summary>
 
 | Detector | Approach | Unsup. | Guided | Reference |
 | --- | --- | :---: | :---: | --- |
@@ -245,6 +245,7 @@ homogeneous, with filters and search.
 | [IGTS](https://fchavelli.github.io/tsseg/detectors/igts.html)<br>`InformationGainDetector` | information gain, top-down | ✓ | ✓ | Sadri et al. (2017), PMC |
 | [l1 TF](https://fchavelli.github.io/tsseg/detectors/l1tf.html) 📦<br>`TrendFilteringDetector` | kinks of the l1-penalised piecewise-linear trend | ✓ | | Kim et al. (2009), SIAM Rev. |
 | [mSSA-CPD](https://fchavelli.github.io/tsseg/detectors/mssa.html)<br>`MSSADetector` | online CUSUM of the distance to the subspace of a stacked Page matrix (`update` API) | ✓ | | Alanqary et al. (2021), NeurIPS |
+| [NEWMA](https://fchavelli.github.io/tsseg/detectors/newma.html)<br>`NEWMADetector` | online comparison of two EWMAs of random Fourier features, adaptive threshold (`update` API) | ✓ | | Keriven et al. (2020), IEEE TSP |
 | [PELT](https://fchavelli.github.io/tsseg/detectors/pelt.html)<br>`PeltDetector` | exact penalised search with pruning | ✓ | | Killick et al. (2012), JASA |
 | [Prophet](https://fchavelli.github.io/tsseg/detectors/prophet.html) 📦<br>`ProphetDetector` | trend change points of Prophet | ✓ | ✓ | Taylor & Letham (2018) |
 | [RuLSIF](https://fchavelli.github.io/tsseg/detectors/rulsif.html)<br>`RuLSIFDetector` | relative density-ratio estimation | ✓ | ✓ | Liu et al. (2013), Neural Netw. |

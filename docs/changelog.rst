@@ -20,6 +20,19 @@ Unreleased
   threshold by the paper's data-driven procedure (energy rule, noise
   variance, cross-validation) on each base matrix, unless given. Univariate
   and multivariate, unsupervised, bounded memory.
+* Clarify IGTS parameter guidance: ``k_max`` is a fixed change-point budget,
+  ``step`` controls its candidate grid, and input augmentation is automatic
+  for both univariate and multivariate series. Detector behavior is unchanged.
+* New online detector ``NEWMADetector`` (NEWMA, Keriven, Garreau and Poli,
+  IEEE TSP 2020), reimplemented from the paper: two exponentially weighted
+  moving averages of random Fourier features of a Gaussian kernel, with a
+  fast and a slow forgetting factor, whose distance approximates the maximum
+  mean discrepancy between the last ``window_size`` points and older ones.
+  Forgetting factors and number of features from ``window_size`` by the
+  paper's heuristics, bandwidth by the median trick on the warm-up, adaptive
+  threshold of the paper (Section 5.3); an event at each crossing of the
+  threshold, at its detection time. Univariate and multivariate,
+  unsupervised, constant memory.
 * Correct iCID's window guidance: ``window_size`` sets the length and stride
   of non-overlapping score blocks, including a shorter final block, rather
   than sliding windows. Detector behavior is unchanged.
