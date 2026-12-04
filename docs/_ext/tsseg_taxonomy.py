@@ -214,7 +214,7 @@ TSB_SEG = {
 }  # fmt: skip
 
 # Time complexity of one run as implemented, default settings, l2 cost; epochs
-# and sampler / EM iterations omitted (as in the TSB-SEG figure).
+# and solver / sampler / EM iteration counts omitted (as in the TSB-SEG figure).
 TYPICAL = {"PELT", "BinSeg", "BottomUp"}
 
 
@@ -304,7 +304,7 @@ METHODS = [
        "trend change points of Prophet", "Taylor & Letham (2018)", "dn"),
     _m("l1 TF", "TrendFilteringDetector", "l1tf", "convex", "model",
        "kinks of the l1-penalised piecewise-linear trend",
-       "Kim et al. (2009), SIAM Rev.", "n per OSQP iteration"),
+       "Kim et al. (2009), SIAM Rev.", "dn"),
     _m("Cachalot", "CachalotDetector", "cachalot", "convex", "model",
        "hybrid: Lasso candidates + reduced DP, optimal over candidate subsets",
        "Harchaoui & Lévy-Leduc (2007; 2010)", "d(n K + K^3)"),
@@ -458,6 +458,7 @@ def _tags(cls) -> dict:
         "guided": bool(get("capability:semi_supervised", False)),
         "uni": bool(get("capability:univariate", False)),
         "mv": bool(get("capability:multivariate", False)),
+        "online": bool(get("capability:online", False)),
         "deps": list(get("python_dependencies", None) or []),
     }
 
@@ -521,6 +522,7 @@ def build_data(env, docname: str) -> dict:
                 "guided": tags["guided"],
                 "uni": tags["uni"],
                 "mv": tags["mv"],
+                "online": tags["online"],
                 "extras": _extras_of(tags["deps"], EXTRAS),
                 "deep": spec["deep"],
                 "bench": spec["name"] in TSB_SEG,
@@ -557,6 +559,7 @@ def build_data(env, docname: str) -> dict:
         {"cls": cls, "url": url(page), "why": why}
         for cls, (page, why) in EXCLUDED.items()
     ]
+    methods.sort(key=lambda m: (m["status"] == "literature", m["name"].casefold()))
     return {
         "searches": SEARCHES,
         "criteria": CRITERIA,
@@ -582,6 +585,7 @@ def fallback_html(data: dict) -> str:
             ]
             links = ", ".join(
                 f'<a href="{html.escape(m["url"])}">{html.escape(m["name"])}</a>'
+                f"{' (↝ online)' if m['online'] else ''}"
                 f" ({html.escape(' / '.join(crit[r] for r in m['rows']))})"
                 for m in items
             )

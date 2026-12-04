@@ -41,7 +41,8 @@ Parameters
    * - ``width``
      - int
      - ``100``
-     - Width of each sliding window (in samples).
+     - Total length of the two adjacent windows, rounded down to an even
+       number. Each half contains ``width // 2`` samples.
    * - ``n_cps``
      - int / None
      - ``None``
@@ -98,6 +99,7 @@ Usage
 
    from tsseg.algorithms import WindowDetector
 
+   # 50 samples in total: 25 before each candidate index and 25 starting there
    detector = WindowDetector(width=50, model="l2", n_cps=3)
    change_points = detector.fit_predict(X)
 

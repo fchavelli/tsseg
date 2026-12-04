@@ -110,6 +110,14 @@ series is shorter than 10,000 points and 0.45 reports ten change points,
 every 100 points from 1168 to 2092, since the curve stays low over the whole
 square wave, whose nearest neighbours lie one period ahead.
 
+Once the window is full, ``det.profile_`` holds the corrected arc curve of
+the current window (read-only, mean over the channels), as the regime
+extraction reads it: ``det.profile_[i]`` is the curve at point
+``det.n_seen_ - det.sliding_window_size + i``, and an event's score is the
+value of this curve at its position when it is emitted. The curve reads low
+near the right exclusion zone (see below), so its minimum there is not by
+itself evidence of a change.
+
 Implementation notes
 --------------------
 

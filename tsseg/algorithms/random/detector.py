@@ -32,8 +32,8 @@ class RandomDetector(BaseSegmenter):
         Number of change points, used when ``semi_supervised=True``; at most
         ``n - 1`` for a series of ``n`` points. ``0`` gives a single segment.
     n_states : int, optional
-        Number of distinct states, used when ``semi_supervised=True``; at least
-        2 when there is a change point.
+        Number of available state labels, used when ``semi_supervised=True``;
+        at least 2 when there is a change point. Not every state needs to occur.
     random_state : int, optional
         Seed of the random generator, drawn again at each ``fit``. ``None``
         gives a different segmentation at each ``fit``.

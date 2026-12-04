@@ -12,6 +12,11 @@ lowest cost increase until a stopping criterion is reached.
 - O(n log n) time
 - Univariate and multivariate
 
+When `n_cps` is given, it takes precedence: any supplied `penalty` or `epsilon`
+is ignored, with one `UserWarning` per ignored argument. Without `n_cps`,
+provide at most one of `penalty` and `epsilon`; providing neither uses a penalty
+of 10.
+
 ## Implementation
 
 Wraps the vendored ruptures `BottomUp` solver.

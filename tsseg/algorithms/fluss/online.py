@@ -77,6 +77,20 @@ class FLOSSDetector(BaseOnlineSegmenter):
     axis : int, default=0
         Time axis of the input.
 
+    Attributes
+    ----------
+    profile_ : np.ndarray
+        Corrected arc curve of the current sliding window, after the last
+        point ingested by :meth:`update` (mean over the channels; ends set to
+        1, see Notes): ``sliding_window_size - window_size + 1`` values, where
+        ``profile_[i]`` is the curve at the subsequence that starts at point
+        ``n_seen_ - sliding_window_size + i``. This is the curve the regime
+        extraction reads, before it excludes the points near the last change
+        point. Read-only snapshot: later points do not modify it. Set once
+        the window is full (``AttributeError`` before), discarded by
+        :meth:`reset_stream` and :meth:`fit`; :meth:`predict` does not change
+        it.
+
     Notes
     -----
     The matrix profile, its update and the corrected arc curve come from
@@ -190,7 +204,7 @@ class FLOSSDetector(BaseOnlineSegmenter):
         ),
     }
 
-    _stream_attributes = ("_buffer", "_streams", "_last_cp")
+    _stream_attributes = ("_buffer", "_streams", "_last_cp", "_profile")
 
     def __init__(
         self,
@@ -222,6 +236,7 @@ class FLOSSDetector(BaseOnlineSegmenter):
         self._buffer = np.empty((self.sliding_window_size, self.n_channels_))
         self._streams = None
         self._last_cp = None
+        self._profile = None
 
     def _update(self, X: np.ndarray) -> np.ndarray:
         w = self.sliding_window_size
@@ -233,15 +248,28 @@ class FLOSSDetector(BaseOnlineSegmenter):
                 if t + 1 == w:
                     self._streams, cac = self._start_streams(self._buffer)
                     self._buffer = None
+                    self._profile = cac
                     events.append(self._extract(cac, start=0, detection_time=t))
             else:
                 for stream, value in zip(self._streams, x, strict=True):
                     stream.update(value)
+                # A new array at each point: earlier snapshots stay unchanged.
                 cac = np.mean([s.cac_1d_ for s in self._streams], axis=0)
+                self._profile = cac
                 events.append(self._extract(cac, start=t - w + 1, detection_time=t))
         if not events:
             return make_events([], [])
         return np.concatenate(events)
+
+    @property
+    def profile_(self) -> np.ndarray:
+        """Corrected arc curve of the current sliding window (read-only)."""
+        profile = self.__dict__.get("_profile")
+        if profile is None:
+            raise AttributeError("profile_ is set once the sliding window is full")
+        view = profile.view()
+        view.flags.writeable = False
+        return view
 
     def _finish_stream(self) -> np.ndarray:
         n = self.n_seen_

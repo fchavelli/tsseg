@@ -8,7 +8,7 @@
 <h1 align="center">tsseg: Time Series Segmentation in Python</h1>
 
 <p align="center">
-  Change point detection and state detection: 30+ algorithms, one scikit-learn-style API
+  Change point detection and state detection: 40+ algorithms, one scikit-learn-style API
 </p>
 
 <p align="center">
@@ -217,7 +217,7 @@ them by how they search for a segmentation and by what makes a segment
 homogeneous, with filters and search.
 
 <details open>
-<summary><b>Change point detection (29)</b></summary>
+<summary><b>Change point detection (31)</b></summary>
 
 | Detector | Approach | Unsup. | Guided | Reference |
 | --- | --- | :---: | :---: | --- |
@@ -227,9 +227,10 @@ homogeneous, with filters and search.
 | [BOCD](https://fchavelli.github.io/tsseg/detectors/bocd.html)<br>`BOCDDetector` | Offline Gaussian MAP partition, full covariance | ✓ | ✓ | Fearnhead (2006); Fearnhead & Liu (2007) |
 | [BOCD online](https://fchavelli.github.io/tsseg/detectors/bocd_online.html)<br>`BOCDOnlineDetector` | online run length posterior, Gaussian, independent channels (`update` API) | ✓ | | Adams & MacKay (2007), arXiv |
 | [BottomUp](https://fchavelli.github.io/tsseg/detectors/bottomup.html)<br>`BottomUpDetector` | greedy bottom-up merging | ✓ | ✓ | Keogh et al. (2001), ICDM |
-| [changeforest](https://fchavelli.github.io/tsseg/detectors/changeforest.html) 📦<br>`ChangeForestDetector` | random forest classifier between segments | ✓ | ✓ | Londschien et al. (2023), JMLR |
+| [Cachalot](https://fchavelli.github.io/tsseg/detectors/cachalot.html)<br>`CachalotDetector` | Lasso candidates, reduced dynamic programming | ✓ | | Harchaoui & Lévy-Leduc (2007; 2010) |
 | [ChangeFinder](https://fchavelli.github.io/tsseg/detectors/changefinder.html)<br>`ChangeFinderDetector` | two-stage autoregressive outlier scores | ✓ | ✓ | Takeuchi & Yamanishi (2006), TKDE |
 | [ChangeFinder online](https://fchavelli.github.io/tsseg/detectors/changefinder_online.html)<br>`ChangeFinderOnlineDetector` | online alarms on the two-stage autoregressive outlier score (`update` API) | ✓ | | Takeuchi & Yamanishi (2006), TKDE |
+| [changeforest](https://fchavelli.github.io/tsseg/detectors/changeforest.html) 📦<br>`ChangeForestDetector` | random forest classifier between segments | ✓ | ✓ | Londschien et al. (2023), JMLR |
 | [ClaSP](https://fchavelli.github.io/tsseg/detectors/clasp.html) 📦<br>`ClaspDetector` | classification score profile | ✓ | ✓ | Ermshaus et al. (2023), DMKD |
 | [ClaSS](https://fchavelli.github.io/tsseg/detectors/class.html) 📦<br>`ClaSSDetector` | online classification score stream (`update` API) | ✓ | | Ermshaus et al. (2024), PVLDB |
 | [DynP](https://fchavelli.github.io/tsseg/detectors/dynp.html)<br>`DynpDetector` | exact dynamic programming | | ✓ | Auger & Lawrence (1989) |
@@ -242,9 +243,11 @@ homogeneous, with filters and search.
 | [gridcp](https://fchavelli.github.io/tsseg/detectors/gridcp.html)<br>`GridCPDetector` | online Gaussian likelihood ratio on a dynamic geometric grid of splits (`update` API) | ✓ | | Moen et al. (2026), arXiv |
 | [iCID](https://fchavelli.github.io/tsseg/detectors/icid.html)<br>`ICIDDetector` | isolation distributional kernel | ✓ | | Cao et al. (2024), JAIR |
 | [IGTS](https://fchavelli.github.io/tsseg/detectors/igts.html)<br>`InformationGainDetector` | information gain, top-down | ✓ | ✓ | Sadri et al. (2017), PMC |
+| [l1 TF](https://fchavelli.github.io/tsseg/detectors/l1tf.html) 📦<br>`TrendFilteringDetector` | kinks of the l1-penalised piecewise-linear trend | ✓ | | Kim et al. (2009), SIAM Rev. |
 | [PELT](https://fchavelli.github.io/tsseg/detectors/pelt.html)<br>`PeltDetector` | exact penalised search with pruning | ✓ | | Killick et al. (2012), JASA |
 | [Prophet](https://fchavelli.github.io/tsseg/detectors/prophet.html) 📦<br>`ProphetDetector` | trend change points of Prophet | ✓ | ✓ | Taylor & Letham (2018) |
 | [RuLSIF](https://fchavelli.github.io/tsseg/detectors/rulsif.html)<br>`RuLSIFDetector` | relative density-ratio estimation | ✓ | ✓ | Liu et al. (2013), Neural Netw. |
+| [Seeded BS](https://fchavelli.github.io/tsseg/detectors/seeded_binseg.html)<br>`SeededBinSegDetector` | best split of seeded or wild intervals | ✓ | ✓ | Kovács et al. (2023), Biometrika; Fryzlewicz (2014), Ann. Stat. |
 | [SST](https://fchavelli.github.io/tsseg/detectors/sst.html)<br>`SSTDetector` | subspaces of past and future Hankel matrices | | ✓ | Idé & Tsuda (2007), SDM; Weber & Lenz (2025), IEEE Access |
 | [tGLAD](https://fchavelli.github.io/tsseg/detectors/tglad.html) 📦<br>`TGLADDetector` | changes of conditional independence graphs | ✓ | | Imani & Shrivastava (2023) |
 | [TIRE](https://fchavelli.github.io/tsseg/detectors/tire.html) 📦<br>`TireDetector` | autoencoder, time-invariant features | ✓ | ✓ | De Ryck et al. (2021), IEEE TSP |

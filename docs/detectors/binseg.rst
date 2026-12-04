@@ -34,7 +34,9 @@ Parameters
    * - ``n_cps``
      - int / None
      - ``None``
-     - Number of change points.  When ``None``, uses ``penalty`` or ``epsilon``.
+     - Number of change points.  When given, ``penalty`` and ``epsilon`` are
+       ignored, with a ``UserWarning`` for each one also given.  When ``None``,
+       uses ``penalty`` or ``epsilon``.
    * - ``model``
      - str
      - ``"l2"``
@@ -50,7 +52,8 @@ Parameters
    * - ``penalty``
      - float / None
      - ``None``
-     - Penalty value (BIC-style).  Mutually exclusive with ``n_cps`` / ``epsilon``.
+     - Penalty value, used only when ``n_cps`` is ``None``; then mutually
+       exclusive with ``epsilon``.  Must be strictly positive when used.
        ``None`` means 10 when neither ``n_cps`` nor ``epsilon`` is given.
    * - ``pen_scale``
      - str / None
@@ -64,7 +67,8 @@ Parameters
    * - ``epsilon``
      - float / None
      - ``None``
-     - Reconstruction-error tolerance.  Mutually exclusive with ``n_cps`` / ``penalty``.
+     - Reconstruction-error tolerance, used only when ``n_cps`` and ``penalty``
+       are ``None``.  Must be strictly positive when used.
    * - ``custom_cost``
      - BaseCost / None
      - ``None``

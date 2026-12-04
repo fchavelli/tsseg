@@ -1,7 +1,7 @@
 Detectors
 =========
 
-``tsseg.algorithms`` exposes 30+ segmentation algorithms behind a common
+``tsseg.algorithms`` exposes 40+ segmentation algorithms behind a common
 ``fit`` / ``predict`` / ``fit_predict`` API. Every detector inherits from
 ``tsseg.algorithms.base.BaseSegmenter``, which follows the segmenter API of
 `aeon <https://github.com/aeon-toolkit/aeon>`_ (a copy of it: ``tsseg`` does
@@ -44,6 +44,7 @@ Change point detection
    bocd
    bocd_online
    bottomup
+   cachalot
    changefinder
    changefinder_online
    changeforest
@@ -63,14 +64,13 @@ Change point detection
    l1tf
    pelt
    prophet
+   rulsif
    ruptures
    seeded_binseg
-   rulsif
    sst
    tglad
    tire
    tscp2
-   cachalot
    window
 
 State detection
