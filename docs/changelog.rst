@@ -19,6 +19,13 @@ Unreleased
   threshold of the paper (Section 5.3); an event at each crossing of the
   threshold, at its detection time. Univariate and multivariate,
   unsupervised, constant memory.
+* Correct iCID's window guidance: ``window_size`` sets the length and stride
+  of non-overlapping score blocks, including a shorter final block, rather
+  than sliding windows. Detector behavior is unchanged.
+* Correct GGS and FLUSS README guidance: their change-point budgets use
+  ``k_max`` and ``n_segments``, respectively. Add executable examples and
+  clarify FLUSS threshold mode (``n_segments=None``). Detector behavior is
+  unchanged.
 * Clarify stopping-criterion guidance for ``BinSegDetector`` and
   ``BottomUpDetector``: ``n_cps`` takes precedence with a warning per ignored
   ``penalty`` or ``epsilon``; those two are mutually exclusive only without

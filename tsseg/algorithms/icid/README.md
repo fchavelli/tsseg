@@ -2,8 +2,15 @@
 
 Change point detection based on isolation distributional kernels. Transforms
 the time series through an aNNEspace embedding, computes a dissimilarity score
-between consecutive windows, automatically selects the isolation parameter psi,
-and applies adaptive thresholding to emit change points.
+between consecutive non-overlapping windows, automatically selects the
+isolation parameter psi, and applies adaptive thresholding to emit change points.
+
+In tsseg, `window_size` is both the block length and the stride. Blocks start
+at 0, and the final block may be shorter. Each block's mean embedding is
+compared with the previous block's mean; its cosine-distance score is
+repeated over every sample in the block (the first block's raw score is zero).
+The scores are min-max scaled before thresholding. Reported change points
+start above-threshold runs and therefore lie on this block grid.
 
 ## Key properties
 
