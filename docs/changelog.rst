@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Correct iCID's window guidance: ``window_size`` sets the length and stride
+  of non-overlapping score blocks, including a shorter final block, rather
+  than sliding windows. Detector behavior is unchanged.
 * Clarify stopping-criterion guidance for ``BinSegDetector`` and
   ``BottomUpDetector``: ``n_cps`` takes precedence with a warning per ignored
   ``penalty`` or ``epsilon``; those two are mutually exclusive only without
