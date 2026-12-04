@@ -1,0 +1,188 @@
+mSSA-CPD
+========
+
+mSSA-CPD (multivariate singular spectrum analysis change point detection) –
+online detection of a change in the linear dynamics of a multivariate
+series, with a CUSUM of the distance of the last lagged vectors to a
+subspace estimated from past data.
+
+Description
+-----------
+
+Multivariate singular spectrum analysis models each channel as a mix of a
+few shared time series (harmonics, low-degree polynomials, exponentials and
+their products), whose lagged vectors span a low-dimensional subspace of
+:math:`\mathbb{R}^L`. The detector stacks the Page matrices of the first
+:math:`T_0` points of every channel (non-overlapping lagged vectors of
+length :math:`L`, one :math:`L \times T_0/L` matrix per channel,
+concatenated) into the *base matrix*, and takes as pre-change subspace the
+span of its :math:`k` leading left singular vectors. With
+:math:`\hat U_\perp` an orthonormal basis of the complement and
+:math:`X(t-L+1:t)` the :math:`L \times N` matrix of the last :math:`L`
+points, the detection score and the CUSUM statistic are
+
+.. math::
+
+   D(t) = \lVert \hat U_\perp^\top X(t-L+1:t) \rVert_F^2 - c,
+   \qquad y(t) = \max\{y(t-1) + D(t), 0\},
+
+with :math:`y = 0` once the base matrix is complete. A change is detected
+at the first :math:`t` with :math:`y(t) \ge h`; the detector then restarts
+with a new base matrix of the :math:`T_0` points from :math:`t`. Two
+variants: mSSA (Algorithm 1 of the paper) keeps the base matrix of each
+run; mSSA-MW (Algorithm 2, the default) re-estimates it at each point from
+the :math:`T_0` points that end :math:`L` points before :math:`t`.
+
+The order :math:`k`, the shift :math:`c` and the threshold :math:`h` are
+estimated on each base matrix by the data-driven procedure of the paper
+(Appendix D.1), unless given. The paper bounds the mean time to a false
+alarm from below by :math:`\exp(\Omega(h))` and the mean detection delay
+from above by :math:`O(h)` (Theorems 4.1 and 4.2).
+
+See :ref:`online-detectors` for the ``update`` API and the events it returns.
+
+| **Type:** change point detection, online
+| **Supervision:** unsupervised
+| **Scope:** univariate and multivariate (changes of the linear dynamics:
+  frequency, shape, amplitude, level while the lagged window straddles the
+  change)
+| **Complexity:** mSSA: one singular value decomposition of the
+  :math:`L \times N T_0 / L` base matrix per run (eleven with the
+  data-driven parameters), then :math:`O(L (L - k) N)` per point; mSSA-MW:
+  one decomposition per point; memory :math:`O((T_0 + L) N)`
+
+Parameters
+----------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 12 12 56
+
+   * - Name
+     - Type
+     - Default
+     - Description
+   * - ``base_size``
+     - int
+     - ``200``
+     - :math:`T_0`, points of the base matrix, rounded down to a multiple of
+       the lag. The paper sets it to 0.6 times the mean distance between
+       change points of each dataset, which an unsupervised detector does
+       not know. Changes less than about ``base_size`` points after a
+       detection are not detected.
+   * - ``lag``
+     - int or None
+     - ``None``
+     - :math:`L`, length of the lagged vectors; ``None`` uses
+       :math:`\lfloor\sqrt{T_0}\rfloor`, the default of the paper's
+       experiments. Section 3.3 recommends
+       :math:`\lfloor\sqrt{\min(N, T_0) T_0}\rfloor` for :math:`N`
+       channels.
+   * - ``rank``
+     - int or None
+     - ``None``
+     - :math:`k`, dimension of the subspace, below ``lag``; ``None``
+       estimates it on each base matrix (energy rule).
+   * - ``energy``
+     - float
+     - ``0.95``
+     - Fraction of the squared Frobenius norm of the base matrix that the
+       :math:`k` leading singular values must hold (rule (57) of the paper).
+   * - ``shift``
+     - float or None
+     - ``None``
+     - :math:`c \ge 0`; ``None`` estimates it on each base matrix.
+   * - ``threshold``
+     - float or None
+     - ``None``
+     - :math:`h > 0`; ``None`` uses ``threshold_factor`` times the
+       cross-validated distance.
+   * - ``threshold_factor``
+     - float
+     - ``5.0``
+     - :math:`\kappa_h` of the data-driven threshold (the paper also
+       considers 1 and 10).
+   * - ``moving_window``
+     - bool
+     - ``True``
+     - mSSA-MW (Algorithm 2) if True, mSSA (Algorithm 1) if False.
+   * - ``axis``
+     - int
+     - ``0``
+     - Time axis of the input.
+
+The attributes ``statistic_`` (CUSUM statistic at the last point),
+``rank_``, ``shift_`` and ``threshold_`` (values of the current run,
+``None`` while its base matrix is collected) are set once the stream has
+started.
+
+Usage
+-----
+
+.. code-block:: python
+
+   import numpy as np
+   from tsseg.algorithms import MSSADetector
+
+   rng = np.random.default_rng(0)
+   t = np.arange(2000)
+   X = np.where(t < 1000, np.sin(t / 10), np.sin(t / 3))  # frequency change
+   X = X + 0.05 * rng.standard_normal(2000)
+
+   det = MSSADetector()
+   for start in range(0, X.size, 100):          # a stream, 100 points at a time
+       for event in det.update(X[start : start + 100]):
+           print(event["position"], event["detection_time"], event["score"])
+
+   MSSADetector(moving_window=False).fit_predict(X)  # mSSA, replay of the stream
+
+The series is not normalised: channels on larger scales weigh more in the
+distance. A change of level alone leaves the subspace of a locally constant
+series unchanged, so it shows only while the lagged window straddles it.
+
+Implementation notes
+--------------------
+
+- Reimplemented from the paper and its supplementary material; the authors
+  published no code for the change point detector. Tests compare the
+  statistic, at every point, with a direct implementation of Algorithms 1
+  and 2, and the data-driven values with a direct implementation of
+  Appendix D.1.
+- The position and the detection time of an event are both the stopping
+  time :math:`\hat\tau`, the paper's estimate (its F1 scores compare it with
+  the labelled changes); the event score is :math:`y(\hat\tau)`.
+- Several changes: the paper restarts with the base matrix
+  :math:`X(\hat\tau : \hat\tau + T_0 - 1)` (Section 3.2); Algorithms 1 and 2
+  stop at the first detection. Both variants restart that way.
+- Data-driven parameters (Appendix D.1), for each run: :math:`k` by rule
+  (57); :math:`\hat\sigma^2`, the mean square of the entries of the part of
+  the base matrix beyond its :math:`k` leading singular vectors;
+  :math:`a_{\max}`, the largest distance of a held-out lagged matrix to the
+  subspace fitted on the others, by 10-fold cross-validation over the
+  column positions (contiguous folds in time). Then :math:`c` is the next
+  float above :math:`N (L - k) \hat\sigma^2 + a_{\max}` (the paper says
+  "slightly larger") and :math:`h = \kappa_h a_{\max}`. The folds, the
+  noise estimate and the re-estimation at each restart are not specified by
+  the paper; they are this detector's choices. In mSSA-MW they are
+  estimated on the first base matrix of a run and kept during the run.
+- Reproduction (``tests/reproduction/test_mssa_synthetic.py``), on the
+  univariate synthetic datasets of the paper re-created from Appendix D.3
+  (20 series each) with the defaults of Appendix D.1: mean F1 (margin 10)
+  of mSSA / mSSA-MW, Mean 0.624 / 0.624 (paper 0.673 / 0.697), Energy
+  0.599 / 0.597 (0.786 / 0.763), Frequency 0.806 / 0.812 (0.874 / 0.930).
+  The gap comes mostly from missed changes: on the re-created series, rule
+  (57) keeps one dimension, which leaves the slope of the slow harmonics in
+  the complement and raises the data-driven threshold; with the paper's
+  alternative ``rank=3``, Energy reaches 0.744 / 0.757. On the multivariate
+  Mixed dataset (100 channels), 0.40 / 0.33 against 0.740 / 0.856.
+
+References
+----------
+
+Alanqary, A., Alomar, A. and Shah, D. (2021). Change point detection via
+multivariate singular spectrum analysis. *Advances in Neural Information
+Processing Systems 34*, 23218–23230.
+https://proceedings.neurips.cc/paper/2021/hash/c348616cd8a86ee661c7c98800678fad-Abstract.html
+
+Agarwal, A., Alomar, A. and Shah, D. (2020). On multivariate singular
+spectrum analysis and its variants. arXiv:2006.13448.
