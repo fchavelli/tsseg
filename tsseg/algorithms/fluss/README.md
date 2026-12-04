@@ -7,9 +7,35 @@ boundaries at the valleys of this curve.
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised (`n_cps`) or unsupervised
+- Semi-supervised (`n_segments`) or unsupervised (`n_segments=None`)
 - Univariate and multivariate
 - Requires the `stumpy` library (`pip install "tsseg[fluss]"`)
+
+## Usage
+
+`n_segments=K + 1` requests at most `K` change points; `n_segments=1`
+returns none. The default, `n_segments=2`, requests at most one change point.
+The detector can return fewer when the corrected arc curve has too few
+minima below 1 outside the exclusion zones. To select minima below
+`threshold` instead, set `n_segments=None`; `threshold` is only used in
+that mode.
+
+```python
+import numpy as np
+from tsseg.algorithms import FLUSSDetector
+
+t = np.arange(200)
+x = np.concatenate([np.sin(t / 5), np.sign(np.sin(t / 7)), np.sin(t / 3)])
+x += 0.1 * np.random.default_rng(0).normal(size=x.size)
+
+# Three segments: up to two change-point indices.
+change_points = FLUSSDetector(window_size=20, n_segments=3).fit_predict(x)
+
+# Unknown count: keep corrected-arc-curve minima below the threshold.
+change_points = FLUSSDetector(
+    window_size=20, n_segments=None, threshold=0.2
+).fit_predict(x)
+```
 
 ## Implementation
 

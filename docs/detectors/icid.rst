@@ -8,9 +8,14 @@ Description
 
 iCID detects *change intervals* by projecting the time series into a
 high-dimensional distributional feature space (aNNEspace) and measuring
-cosine-distance dissimilarity between consecutive sliding windows.  A
-z-score-based threshold :math:`\alpha` determines whether a dissimilarity peak
-constitutes a true change.
+cosine-distance dissimilarity between consecutive windows. In tsseg, these
+are non-overlapping blocks of ``window_size`` samples, starting at 0; the
+last block may be shorter. Each block's mean embedding is compared with the
+previous block's mean, and that score is assigned to every sample in the
+block. The first block's raw score is zero. The scores are min-max scaled
+before thresholding at their mean plus ``alpha`` times their standard
+deviation. Change points mark the starts of above-threshold runs, so their
+resolution follows the block boundaries.
 
 The method is non-parametric, does not assume Gaussianity, and automatically
 selects the granularity through a list of ``psi`` (sub-sample) values.
@@ -36,7 +41,8 @@ Parameters
    * - ``window_size``
      - int
      - ``50``
-     - Sliding window size for computing dissimilarity.
+     - Length and stride of the non-overlapping score blocks. The last
+       block may be shorter.
    * - ``alpha``
      - float
      - ``0.5``
