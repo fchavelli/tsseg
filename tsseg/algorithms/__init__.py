@@ -24,6 +24,7 @@ from .kcpd.detector import KCPDDetector
 from .l1tf.detector import TrendFilteringDetector
 from .laplacian.detector import LaplacianDetector
 from .newma.detector import NEWMADetector
+from .ocd.detector import OCDDetector
 from .patss.detector import PatssDetector
 from .pelt.detector import PeltDetector
 from .random.detector import RandomDetector
@@ -103,6 +104,7 @@ __all__ = [
     "TrendFilteringDetector",
     "LaplacianDetector",
     "NEWMADetector",
+    "OCDDetector",
     "PatssDetector",
     "PeltDetector",
     "ProphetDetector",
