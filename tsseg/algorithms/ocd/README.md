@@ -19,14 +19,15 @@ scales in each coordinate, aggregated across scales and coordinates.
 Each channel is standardised with a baseline mean and standard deviation
 estimated on the first `n_baseline` points (by default 100 per channel, at
 least 200). For each channel `j` and each alternative mean `b` of a signed
-dyadic grid, a one-sided CUSUM tracks the best tail of the stream for
-testing `N(b, 1)` against `N(0, 1)`. The *diagonal* statistic is the largest
-CUSUM; the *off-diagonal* statistics sum, over the other channels, the
-squared normalised sums of the same tail, with (sparse) or without (dense) a
-hard threshold `2 log p`. A change is declared when one statistic exceeds its Monte Carlo threshold (Section 4.1 of the
-paper: `1/e` quantiles of the peak statistics over simulated streams of
-`patience` points). The event position is the first point of the tail that
-fired; the detector then restarts with a new baseline.
+dyadic grid, a one-sided CUSUM tracks the best tail of the stream for testing
+`N(b, 1)` against `N(0, 1)`. The *diagonal* statistic is the largest CUSUM;
+the *off-diagonal* statistics sum, over the other channels, the squared
+normalised sums of the same tail, with (sparse) or without (dense) a hard
+threshold `2 log p`. A change is declared when one statistic exceeds its
+Monte Carlo threshold (Section 4.1 of the paper: `1/e` quantiles of the peak
+statistics over simulated streams of `patience` points). The event position
+is the first point of the tail that fired; the detector then restarts with a
+new baseline.
 
 ## Origin
 
