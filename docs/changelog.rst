@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Correct GGS and FLUSS README guidance: their change-point budgets use
+  ``k_max`` and ``n_segments``, respectively. Add executable examples and
+  clarify FLUSS threshold mode (``n_segments=None``). Detector behavior is
+  unchanged.
 * Clarify stopping-criterion guidance for ``BinSegDetector`` and
   ``BottomUpDetector``: ``n_cps`` takes precedence with a warning per ignored
   ``penalty`` or ``epsilon``; those two are mutually exclusive only without
