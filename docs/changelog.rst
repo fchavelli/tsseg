@@ -12,6 +12,10 @@ Unreleased
 * Correct iCID's window guidance: ``window_size`` sets the length and stride
   of non-overlapping score blocks, including a shorter final block, rather
   than sliding windows. Detector behavior is unchanged.
+* Correct GGS and FLUSS README guidance: their change-point budgets use
+  ``k_max`` and ``n_segments``, respectively. Add executable examples and
+  clarify FLUSS threshold mode (``n_segments=None``). Detector behavior is
+  unchanged.
 * Clarify stopping-criterion guidance for ``BinSegDetector`` and
   ``BottomUpDetector``: ``n_cps`` takes precedence with a warning per ignored
   ``penalty`` or ``epsilon``; those two are mutually exclusive only without
@@ -67,6 +71,17 @@ Unreleased
   multivariate fit previously broadcast against the fitted channel statistics,
   silently producing labels for artificial extra channels.
 
+* New online detector ``GridCPDetector`` (gridcp, Moen et al., arXiv 2026):
+  after each point, a Gaussian likelihood ratio test of a change in mean,
+  in variance or in both (``score``), evaluated only at a dynamic geometric
+  grid of ``O(log n)`` split points and divided by a chi-squared penalty
+  that grows with the run; per-channel statistics combined by their
+  maximum or sum. Ports the grid, alarm rule and per-channel Gaussian
+  scores of the authors' package gridcp 0.1.0 (MIT). An alarm is raised
+  when the score exceeds ``threshold`` (2.8 by default, the value of the
+  paper's well-log example); the event position is the split of maximum
+  score, and the detector then restarts from scratch. Univariate and
+  multivariate, unsupervised.
 * New online detector ``FOCuSDetector`` (FOCuS, Romano et al., JMLR 2023):
   after each point, the exact likelihood ratio statistic of a change in mean
   (unknown means, Gaussian noise of known standard deviation ``sigma``), with
