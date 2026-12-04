@@ -100,7 +100,9 @@ class _OCDRuns:
         # sums of the tails that survive are unchanged, the others are 0.
         width = int(tails.max()) + 1
         key = (np.arange(n_runs)[:, None, None] * width + tails).ravel()
-        distinct, first, inverse = np.unique(key, return_index=True, return_inverse=True)
+        distinct, first, inverse = np.unique(
+            key, return_index=True, return_inverse=True
+        )
         self.sum_runs = distinct // width
         self.sum_tails = distinct % width
         self.sums = sums[self.column.ravel()[first]]
@@ -163,7 +165,9 @@ def _simulate_thresholds(
         runs = _OCDRuns(stop - start, n_channels, beta)
         peak = peaks[start:stop]
         for _ in range(patience):
-            stats, _ = runs.update(rng.standard_normal((stop - start, n_channels)), used)
+            stats, _ = runs.update(
+                rng.standard_normal((stop - start, n_channels)), used
+            )
             np.maximum(peak, stats, out=peak)
     q = math.exp(-1.0)
     individual = np.quantile(peaks, q, axis=0)

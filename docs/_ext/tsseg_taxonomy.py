@@ -251,6 +251,10 @@ METHODS = [
     _m("gridcp", "GridCPDetector", "gridcp", "profile", "model",
        "online: Gaussian likelihood ratio on a dynamic geometric grid of splits",
        "Moen et al. (2026), arXiv", "dn log n"),
+    _m("ocd", "OCDDetector", "ocd", "profile", "model",
+       "online: multiscale likelihood ratio tests of a mean change, "
+       "aggregated across coordinates",
+       "Chen et al. (2022), JRSS-B", "d^2 n log d"),
     _m("SST", "SSTDetector", "sst", "profile", "model",
        "subspaces of past and future Hankel matrices",
        "Idé & Tsuda (2007), SDM; Weber & Lenz (2025), IEEE Access", "nl log l"),

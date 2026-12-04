@@ -183,7 +183,7 @@ def test_constant_channel_keeps_a_unit_scale():
 def test_stream_attributes_before_start():
     det = OCDDetector(thresholds=(10.0, 25.0, 25.0))
     with pytest.raises(AttributeError):
-        det.thresholds_
+        _ = det.thresholds_
     det.update(np.zeros((5, 2)))
     assert det.statistic_ == 0.0  # still estimating the baseline
 
