@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Clarify IGTS parameter guidance: ``k_max`` is a fixed change-point budget,
+  ``step`` controls its candidate grid, and input augmentation is automatic
+  for both univariate and multivariate series. Detector behavior is unchanged.
 * Clarify stopping-criterion guidance for ``BinSegDetector`` and
   ``BottomUpDetector``: ``n_cps`` takes precedence with a warning per ignored
   ``penalty`` or ``epsilon``; those two are mutually exclusive only without

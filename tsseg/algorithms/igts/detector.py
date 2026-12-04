@@ -406,11 +406,15 @@ class InformationGainDetector(BaseSegmenter):
     creates the maximum information gain.  Once found, the process repeats
     until ``k_max`` splits have been made, or until every candidate position
     (the multiples of ``step``) is already a change point, in which case fewer
-    than ``k_max`` change points are returned.
+    than ``k_max`` change points are returned. The default budget is 10 change
+    points; the count is not estimated automatically. There is no stopping
+    test for a small or zero information gain, so even a constant series
+    receives ``k_max`` splits when enough candidates exist.
 
-    For **univariate** input the series is automatically augmented with its
-    normalised complement channel (Eq. 12-13 of [1]_) so that entropy can
-    vary across segments.
+    For both **univariate and multivariate** input, every channel is
+    automatically normalised and augmented with its complement (Eq. 12-13
+    of [1]_). This lets entropy vary across segments for a univariate input;
+    callers do not need to augment the input themselves.
 
     Parameters
     ----------
@@ -419,8 +423,8 @@ class InformationGainDetector(BaseSegmenter):
         segments. ``0`` returns no change point.
     step : int, default=5
         Step size, or stride for selecting candidate locations of change points.
-        For example a ``step=5`` would produce candidates [0, 5, 10, ...]. Has the
-        same meaning as ``step`` in ``range`` function.
+        Candidates are the positive multiples of ``step`` below the series
+        length. This controls the grid, not an automatic change-point count.
     axis : int, default=0
         Time axis: rows with ``0``, columns with ``1``.
 
