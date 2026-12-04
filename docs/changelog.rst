@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Correct iCID's window guidance: ``window_size`` sets the length and stride
+  of non-overlapping score blocks, including a shorter final block, rather
+  than sliding windows. Detector behavior is unchanged.
 * Correct GGS and FLUSS README guidance: their change-point budgets use
   ``k_max`` and ``n_segments``, respectively. Add executable examples and
   clarify FLUSS threshold mode (``n_segments=None``). Detector behavior is
