@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Clarify IGTS parameter guidance: ``k_max`` is a fixed change-point budget,
+  ``step`` controls its candidate grid, and input augmentation is automatic
+  for both univariate and multivariate series. Detector behavior is unchanged.
 * New online detector ``NEWMADetector`` (NEWMA, Keriven, Garreau and Poli,
   IEEE TSP 2020), reimplemented from the paper: two exponentially weighted
   moving averages of random Fourier features of a Gaussian kernel, with a
