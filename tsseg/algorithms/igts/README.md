@@ -7,9 +7,18 @@ histogram of discretised values.
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised (`k_max`) or unsupervised (step size controls granularity)
+- Semi-supervised (`k_max`) or unsupervised with the default fixed budget of
+  10 change points; the count is not estimated automatically
 - Univariate and multivariate
 - Uses cumulative-sum optimisation (Eq. 5-6) for O(m) segment entropy
+
+`k_max` fixes the number of splits, unless there are too few candidate
+locations. Candidates are the positive multiples of `step` below the series
+length. Changing `step` changes this grid; it does not add a stopping test for
+small or zero information gain. Even a constant series receives `k_max`
+change points when enough candidates exist. The wrapper automatically
+normalises and augments every input channel with its complement, including
+univariate input; no manual augmentation is needed.
 
 ## Changes from the aeon implementation
 

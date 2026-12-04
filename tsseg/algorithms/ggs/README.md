@@ -7,9 +7,32 @@ them with a local search.
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised (`n_cps`)
+- Semi-supervised (`k_max`, an upper bound on change points)
 - Multivariate (models full covariance structure)
 - Greedy with optional refinement
+
+## Usage
+
+Use `k_max` to set the maximum number of change points. The search can return
+fewer if another split does not improve the regularised likelihood;
+`k_max=0` returns no change points. The default budget is 10.
+
+```python
+import numpy as np
+from tsseg.algorithms import GreedyGaussianDetector
+
+rng = np.random.default_rng(0)
+X = np.concatenate(
+    [
+        rng.normal(0.0, 1.0, (150, 2)),
+        rng.normal(3.0, 1.0, (100, 2)),
+        rng.normal(-2.0, 0.5, (150, 2)),
+    ]
+)
+
+# Up to two change points, returned as indices rather than state labels.
+change_points = GreedyGaussianDetector(k_max=2, random_state=0).fit_predict(X)
+```
 
 ## Implementation
 

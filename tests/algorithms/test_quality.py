@@ -83,6 +83,13 @@ KNOWN_FAILURES: dict[str, str] = {
         "noise kinks that the l1 trend filter does not isolate (10 to 300 "
         "scattered kinks from penalty 10 to 300 on the easy series)"
     ),
+    "NEWMADetector": (
+        "none (online, no guided mode; defaults): the warm-up "
+        "(2 * window_size = 500 points) covers the change at 300, whose "
+        "excursion raises the adaptive threshold above the change at 700; "
+        "[239, 304] with window_size=100 (an early alarm while the adaptive "
+        "threshold starts from zero, and no alarm near 700)"
+    ),
     "FLOSSDetector": (
         "none (online, no guided mode; defaults): as for FLUSSDetector, "
         "z-normalised windows of white noise hide mean shifts"
