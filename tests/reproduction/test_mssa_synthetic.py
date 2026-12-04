@@ -16,7 +16,9 @@ variance 0.01; at each change the varying parameter is redrawn: Mean,
 ``C ~ U(0, 10)`` (``omega ~ U(5, 105)``, ``gamma ~ U(0, 7)``); Energy,
 ``gamma ~ U(0, u)`` with ``u`` alternating 5 and 7 (``omega ~ U(5, 105)``);
 Frequency, ``omega ~ U(5, u)`` with ``u`` alternating 35 and 75
-(``gamma ~ U(0, 7)``). 20 series per dataset, seed 0. ``MSSADetector`` with
+(``gamma ~ U(0, 7)``). "No trend component (alpha = 0)" is read as no
+term in ``t`` (a literal ``t**0`` adds a constant 1; the independent review
+measured at most 0.014 of F1 either way). 20 series per dataset, seed 0. ``MSSADetector`` with
 the defaults of Appendix D.1: ``base_size = 0.6 * 1000`` (0.6 times the mean
 distance between change points), ``lag = floor(sqrt(600)) = 24``, energy
 0.95, threshold factor 5, data-driven shift. F1 as in Section 5: a detection

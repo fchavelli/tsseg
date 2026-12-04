@@ -161,10 +161,18 @@ Implementation notes
   subspace fitted on the others, by 10-fold cross-validation over the
   column positions (contiguous folds in time). Then :math:`c` is the next
   float above :math:`N (L - k) \hat\sigma^2 + a_{\max}` (the paper says
-  "slightly larger") and :math:`h = \kappa_h a_{\max}`. The folds, the
-  noise estimate and the re-estimation at each restart are not specified by
-  the paper; they are this detector's choices. In mSSA-MW they are
-  estimated on the first base matrix of a run and kept during the run.
+  "slightly larger") and :math:`h = \kappa_h a_{\max}`. Appendix D.1
+  describes a single 90 % / 10 % split; the 10 folds take the maximum over
+  every position of the base (a single split of the last 10 % gave lower F1
+  scores on the paper's synthetic datasets). The noise estimate and the
+  re-estimation at each restart are not specified by the paper; they are
+  this detector's choices. In mSSA-MW they are estimated on the first base
+  matrix of a run and kept during the run. The estimated order is capped at
+  ``lag - 1`` (rule (57) has none), so that the complement is not empty.
+- Not implemented: the heuristic of Section 3.3 that grows :math:`T_0`
+  until the effective rank of the base matrix stops changing
+  (``base_size`` is fixed), the grid search of the paper's "best"
+  results, and the lag factors 0.7 and 0.3 of Appendix D.1 (pass ``lag``).
 - Reproduction (``tests/reproduction/test_mssa_synthetic.py``), on the
   univariate synthetic datasets of the paper re-created from Appendix D.3
   (20 series each) with the defaults of Appendix D.1: mean F1 (margin 10)

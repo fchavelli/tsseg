@@ -40,8 +40,10 @@ cross-validation), unless given.
 
 ## Not included
 
-The grid search of the paper's "best" results and the lag factors 0.7 and
-0.3 of Appendix D.1 (pass `lag`).
+The heuristic of Section 3.3 that grows the base until the effective rank of
+the base matrix stops changing (`base_size` is fixed), the grid search of the
+paper's "best" results and the lag factors 0.7 and 0.3 of Appendix D.1 (pass
+`lag`).
 
 ## Citation
 

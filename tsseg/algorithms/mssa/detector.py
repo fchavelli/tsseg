@@ -335,11 +335,17 @@ class MSSADetector(BaseOnlineSegmenter):
     held-out position gives the distance of its ``N`` columns (the quantity
     of the detection score). Then ``c`` is the next float above
     ``N (L - k) sigma2 + a_max`` (the paper sets ``c`` "slightly larger"
-    without a margin) and ``h = threshold_factor * a_max``. The paper does
-    not state the folds, how ``sigma2`` is computed from the noise
-    component, nor whether the parameters are re-estimated after a restart;
-    these are this detector's choices (the parameters are those of the
-    pre-change function, which a restart replaces, Theorems 4.1 and 4.2).
+    without a margin) and ``h = threshold_factor * a_max``. Appendix D.1
+    describes a single split (fit on 90 % of the lagged vectors, score the
+    other 10 %); the 10 folds take the maximum over every position of the
+    base (on the paper's synthetic datasets, a single split of the last
+    10 % gave lower F1 scores). The paper does not state how ``sigma2`` is
+    computed from the noise component, nor whether the parameters are
+    re-estimated after a restart; these are this detector's choices (the
+    parameters are those of the pre-change function, which a restart
+    replaces, Theorems 4.1 and 4.2). The estimated order is capped at
+    ``lag - 1`` (rule (57) has no cap), so that the complement is not
+    empty.
     ``a_max`` has a floor of ``1e-12`` times the mean energy of a
     lagged matrix of the base, so that ``h > 0`` on a series the subspace
     fits exactly. The data-driven values need at least two column positions
@@ -351,8 +357,10 @@ class MSSADetector(BaseOnlineSegmenter):
     scales weigh more in the distance, and the data-driven ``c`` and ``h``
     follow the scale of the base matrix.
 
-    **Not implemented.** The grid search of the paper's "best" results, and
-    the ``kappa_L`` factors 0.7 and 0.3 of Appendix D.1 (pass ``lag``).
+    **Not implemented.** The heuristic of Section 3.3 that grows ``T0``
+    until the effective rank of the base matrix stops changing (``base_size``
+    is fixed), the grid search of the paper's "best" results, and the
+    ``kappa_L`` factors 0.7 and 0.3 of Appendix D.1 (pass ``lag``).
 
     **Cost.** Algorithm 1: one singular value decomposition of the
     ``L x (N T0 / L)`` base matrix per run, then ``O(L (L - k) N)`` per
