@@ -14,6 +14,26 @@ Unreleased
   before numerical kernels. Integer series previously caused overflowing
   covariance products in GGS or compilation errors in the distance kernels.
   Floating-point inputs and caller-owned arrays are unchanged.
+* Clarify IGTS parameter guidance: ``k_max`` is a fixed change-point budget,
+  ``step`` controls its candidate grid, and input augmentation is automatic
+  for both univariate and multivariate series. Detector behavior is unchanged.
+* New online detector ``NEWMADetector`` (NEWMA, Keriven, Garreau and Poli,
+  IEEE TSP 2020), reimplemented from the paper: two exponentially weighted
+  moving averages of random Fourier features of a Gaussian kernel, with a
+  fast and a slow forgetting factor, whose distance approximates the maximum
+  mean discrepancy between the last ``window_size`` points and older ones.
+  Forgetting factors and number of features from ``window_size`` by the
+  paper's heuristics, bandwidth by the median trick on the warm-up, adaptive
+  threshold of the paper (Section 5.3); an event at each crossing of the
+  threshold, at its detection time. Univariate and multivariate,
+  unsupervised, constant memory.
+* Correct iCID's window guidance: ``window_size`` sets the length and stride
+  of non-overlapping score blocks, including a shorter final block, rather
+  than sliding windows. Detector behavior is unchanged.
+* Correct GGS and FLUSS README guidance: their change-point budgets use
+  ``k_max`` and ``n_segments``, respectively. Add executable examples and
+  clarify FLUSS threshold mode (``n_segments=None``). Detector behavior is
+  unchanged.
 * Clarify stopping-criterion guidance for ``BinSegDetector`` and
   ``BottomUpDetector``: ``n_cps`` takes precedence with a warning per ignored
   ``penalty`` or ``epsilon``; those two are mutually exclusive only without
