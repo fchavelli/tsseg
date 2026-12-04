@@ -24,7 +24,9 @@ class ICIDDetector(BaseSegmenter):
         using random subsampling to create a distributional kernel.
     2.  **Dissimilarity Scoring**: Computes a point-wise dissimilarity score
         by calculating the cosine distance between the mean embeddings of
-        consecutive windows in the transformed space.
+        consecutive non-overlapping blocks in the transformed space. In this
+        implementation, each block's score is repeated over its samples,
+        with a raw score of zero for the first block, then min-max scaled.
     3.  **Automatic `psi` Selection**: The granularity parameter `psi` is
         automatically selected by finding the one that minimizes the
         approximate entropy of the resulting dissimilarity score series.
@@ -34,7 +36,9 @@ class ICIDDetector(BaseSegmenter):
     Parameters
     ----------
     window_size : int, default=50
-        The size of the window_size_size for computing the dissimilarity score.
+        Length and stride of the non-overlapping score blocks, starting at
+        zero. The final block may be shorter. Change points mark the starts
+        of above-threshold runs on this block grid.
     alpha : float, default=0.5
         The sensitivity factor for the detection threshold. A higher value
         makes the detection less sensitive.
