@@ -12,6 +12,14 @@ Unreleased
 * Fix pickling fitted ``ClaspDetector`` instances by excluding the temporary
   segmentation queue and its thread locks from the saved model state.
   Predictions and refitting behavior are preserved after loading.
+* ``Time2StateDetector`` and ``E2USDDetector`` now report missing or extra
+  channels in encoded predictions with ``ValueError``, including the received
+  and fitted channel counts, before calling the trained PyTorch encoder.
+* Fix integer inputs to ``GreedyGaussianDetector``, ``EAggloDetector``,
+  ``ClapDetector`` and ``ClaspDetector`` by converting their values to floats
+  before numerical kernels. Integer series previously caused overflowing
+  covariance products in GGS or compilation errors in the distance kernels.
+  Floating-point inputs and caller-owned arrays are unchanged.
 * New online detector ``MSSADetector`` (mSSA-CPD, Alanqary, Alomar and Shah,
   NeurIPS 2021), reimplemented from the paper: the subspace of the lagged
   vectors of a stacked Page matrix of past points (every channel), and a
