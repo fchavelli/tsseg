@@ -140,6 +140,9 @@ class E2USDDetector(BaseSegmenter):
     ``2 * window_size`` points; ``predict`` labels every point of such a
     series 0. ``y`` is ignored.
 
+    For a series that is encoded, ``predict`` requires the same number of
+    channels as the trained encoder and raises ``ValueError`` otherwise.
+
     The wrapped code is that of the reference implementation
     (https://github.com/AI4CTS/E2Usd), which publishes no licence. Its
     ``Dataset`` class comes from the code of Franceschi et al. (2019)
@@ -393,7 +396,7 @@ class E2USDDetector(BaseSegmenter):
 
         self._check_is_fitted()
         X = self._validate_data(X)
-        n_timepoints, _ = X.shape
+        n_timepoints, n_channels = X.shape
 
         # Handle short series case
         if (
@@ -401,6 +404,13 @@ class E2USDDetector(BaseSegmenter):
             or n_timepoints < self.window_size * 2
         ):
             return np.zeros(n_timepoints, dtype=int)
+
+        fitted_channels = self.encoder_.encoder.in_channels
+        if n_channels != fitted_channels:
+            raise ValueError(
+                f"X has {n_channels} channels, but E2USDDetector was fitted on "
+                f"{fitted_channels}"
+            )
 
         # Initialize the main model with fitted components
         e2usd_model = E2USD(

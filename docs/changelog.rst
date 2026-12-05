@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``Time2StateDetector`` and ``E2USDDetector`` now report missing or extra
+  channels in encoded predictions with ``ValueError``, including the received
+  and fitted channel counts, before calling the trained PyTorch encoder.
 * Clarify IGTS parameter guidance: ``k_max`` is a fixed change-point budget,
   ``step`` controls its candidate grid, and input augmentation is automatic
   for both univariate and multivariate series. Detector behavior is unchanged.
