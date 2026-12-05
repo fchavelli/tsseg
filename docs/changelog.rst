@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix pickling fitted ``ClaspDetector`` instances by excluding the temporary
+  segmentation queue and its thread locks from the saved model state.
+  Predictions and refitting behavior are preserved after loading.
 * ``Time2StateDetector`` and ``E2USDDetector`` now report missing or extra
   channels in encoded predictions with ``ValueError``, including the received
   and fitted channel counts, before calling the trained PyTorch encoder.
