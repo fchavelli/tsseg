@@ -62,6 +62,7 @@ Change point detection
    igts
    kcpd
    l1tf
+   mssa
    newma
    npfocus
    pelt
@@ -114,7 +115,7 @@ An online detector (tag ``capability:online``, base class
 ``tsseg.algorithms.base_online.BaseOnlineSegmenter``; for now
 :doc:`BOCD online <bocd_online>`, :doc:`ChangeFinder online <changefinder_online>`,
 :doc:`ClaSS <class>`, :doc:`FLOSS <floss>`, :doc:`FOCuS <focus>`,
-:doc:`gridcp <gridcp>`, :doc:`NEWMA <newma>` and
+:doc:`gridcp <gridcp>`, :doc:`mSSA-CPD <mssa>`, :doc:`NEWMA <newma>` and
 :doc:`NP-FOCuS <npfocus>`) also ingests a stream:
 
 * ``update(X)`` takes new points (a scalar, ``k`` univariate points, or a
