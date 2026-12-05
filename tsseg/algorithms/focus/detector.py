@@ -1,9 +1,11 @@
-"""FOCuS: online detection of a change in mean by functional pruning.
+"""FOCuS and MD-FOCuS: online detection of a change in mean by functional pruning.
 
-The candidate pruning and the Gaussian likelihood ratio follow the univariate
-Gaussian core of the authors' package focus-cpt 0.1.11 (``include/Info.h``,
-``OneSideUnivariateInfo`` and ``UnivariateInfo``; ``include/Costs.h``,
-``compute_costs_gaussian_helper``), https://github.com/gtromano/unified_focus
+The candidate pruning and the Gaussian likelihood ratio follow the Gaussian
+core of the authors' package focus-cpt 0.1.11 (``include/Info.h``,
+``OneSideUnivariateInfo`` and ``UnivariateInfo``; ``include/MultivariateInfo.h``,
+``MultivariateInfo`` and ``generate_circular_combinations``;
+``include/Costs.h``, ``compute_costs_gaussian_helper``),
+https://github.com/gtromano/unified_focus
 (commit ``f65f781``), Copyright (C) G. Romano, K. Ward, Y. Fan, G. Rigaill,
 V. Runge, P. Fearnhead and I. A. Eckley, distributed under the GNU General
 Public License, version 3 or (at your option) any later version. See the
@@ -13,8 +15,10 @@ Public License, version 3 or (at your option) any later version. See the
 from __future__ import annotations
 
 import math
+from functools import partial
 
 import numpy as np
+from scipy.spatial import ConvexHull, QhullError
 
 from ..base_online import BaseOnlineSegmenter, make_events
 from ..param_schema import Closed, Interval, ParamDef
@@ -34,8 +38,9 @@ class _FOCuSRun:
 
     __slots__ = ("n", "S", "r_tau", "r_s", "l_tau", "l_s", "origin")
 
-    def __init__(self) -> None:
-        self.origin = None  # first point of the run, subtracted from every point
+    def __init__(self, centred: bool = True) -> None:
+        # First point of the run, subtracted from every point (0 if not centred).
+        self.origin = None if centred else 0.0
         self.n = 0
         self.S = 0.0
         self.r_tau = [0]
@@ -58,7 +63,12 @@ class _FOCuSRun:
                 break
 
     def update(self, x: float) -> tuple[float, int]:
-        """Ingest one point; return the statistic and its change time.
+        """Ingest one point; return the statistic and its change time."""
+        self.push(x)
+        return self.statistic()
+
+    def push(self, x: float) -> None:
+        """Ingest one point and prune, without computing the statistic.
 
         The points are summed after subtracting the first point of the run:
         the statistic and the pruning do not change under a shift of the
@@ -75,7 +85,6 @@ class _FOCuSRun:
         self._prune(self.l_tau, self.l_s, right=False)
         self.l_tau.append(self.n)
         self.l_s.append(self.S)
-        return self.statistic()
 
     def statistic(self) -> tuple[float, int]:
         """Likelihood ratio of the best change, and that change's time.
@@ -106,14 +115,145 @@ class _FOCuSRun:
         return len(self.r_tau) + len(self.l_tau)
 
 
+def _hull_vertices(points: np.ndarray) -> np.ndarray:
+    """Indices of the vertices of the convex hull of ``points`` (rows).
+
+    The hull is computed with Qhull (QuickHull, as in the paper and the
+    package) in the affine span of the points: each column is scaled to unit
+    spread and the points are projected on their principal axes, so that
+    degenerate sets (a constant or duplicated channel) keep their exact
+    vertices instead of failing or being joggled. Vertices do not change under
+    these affine maps. If Qhull fails, every point is kept (no pruning, the
+    statistic stays exact).
+    """
+    n_points = points.shape[0]
+    every = np.arange(n_points)
+    centred = points - points.mean(axis=0)
+    spread = np.abs(centred).max(axis=0)
+    centred = centred[:, spread > 0] / spread[spread > 0]
+    if centred.shape[1] == 0:
+        return every
+    _, sing, vt = np.linalg.svd(centred, full_matrices=False)
+    rank = int(np.sum(sing > sing[0] * 1e-10))
+    coords = centred @ vt[:rank].T
+    if rank == 1:
+        return np.unique([np.argmin(coords[:, 0]), np.argmax(coords[:, 0])])
+    if n_points <= rank + 1:
+        return every
+    try:
+        return np.sort(ConvexHull(coords).vertices)
+    except (QhullError, ValueError):
+        return every
+
+
+def _circular_projections(n_channels: int, size: int) -> list[np.ndarray]:
+    """Channel subsets ``{d, d + 1, ..., d + size - 1}`` (mod ``n_channels``).
+
+    ``generate_circular_combinations`` of the package: one subset per
+    starting channel.
+    """
+    return [np.arange(start, start + size) % n_channels for start in range(n_channels)]
+
+
+class _MDFOCuSRun:
+    """MD-FOCuS for the points since the last restart (unknown pre-change mean).
+
+    Candidates are the change times ``tau`` with the cumulative sums ``S_tau``
+    (one per channel) of the centred points. Algorithm 1 of Pishchagina et
+    al. (2026): the candidate ``n - 1`` is added at step ``n``, the statistic
+    is maximised over the candidates, and when there are more than
+    ``max_size`` of them, only the vertices of the convex hull of the points
+    ``(tau, S_tau)`` are kept (Theorem 5) and ``max_size`` becomes
+    ``floor(alpha * kept + beta)``, with ``alpha = 2`` and ``beta = 1``
+    (Section 4.3). With ``projections``, the kept candidates are the union of
+    the hull vertices of the points ``(tau, S_tau[J])`` for each channel
+    subset ``J``, in one shared candidate list (the package's approximation;
+    Appendix H of the paper keeps one list per block of disjoint channels).
+    """
+
+    __slots__ = ("n", "S", "taus", "sums", "origin", "max_size", "projections")
+
+    _ALPHA = 2
+    _BETA = 1
+
+    def __init__(self, n_channels: int, projections: list | None) -> None:
+        self.origin = None
+        self.n = 0
+        self.S = np.zeros(n_channels)
+        self.taus = np.zeros(0, dtype=np.int64)
+        self.sums = np.zeros((0, n_channels))
+        self.projections = projections
+        hull_dim = n_channels if projections is None else len(projections[0])
+        self.max_size = hull_dim + 2  # Algorithm 1: maxSize > p + 1
+
+    def update(self, x: np.ndarray) -> tuple[float, int]:
+        """Ingest one point; return the statistic and its change time."""
+        if self.origin is None:
+            self.origin = x.copy()
+        self.taus = np.append(self.taus, self.n)
+        self.sums = np.vstack([self.sums, self.S])
+        self.n += 1
+        self.S = self.S + (x - self.origin)
+        result = self.statistic()
+        if self.taus.shape[0] > self.max_size:
+            self._prune()
+            self.max_size = int(self._ALPHA * self.taus.shape[0] + self._BETA)
+        return result
+
+    def statistic(self) -> tuple[float, int]:
+        """Likelihood ratio of the best change, and that change's time.
+
+        Sum over the channels of the univariate statistic, for a change at
+        the same time in every channel (``compute_costs_gaussian_helper``
+        without ``theta0``); zero for ``tau`` = 0. Ties go to the oldest
+        candidate.
+        """
+        n, S, taus, sums = self.n, self.S, self.taus, self.sums
+        right = n - taus
+        valid = (taus > 0) & (right > 0)
+        cost = np.zeros(taus.shape[0])
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = taus[valid]
+            s = sums[valid]
+            d = S - s
+            cost[valid] = (
+                np.einsum("ij,ij->i", s, s) / t
+                + np.einsum("ij,ij->i", d, d) / right[valid]
+                - float(S @ S) / n
+            )
+        cost[np.isnan(cost)] = 0.0
+        best = int(np.argmax(cost))
+        return float(cost[best]), int(taus[best])
+
+    def _prune(self) -> None:
+        points = np.column_stack([self.taus.astype(np.float64), self.sums])
+        if self.projections is None:
+            keep = _hull_vertices(points)
+        else:
+            keep = np.unique(
+                np.concatenate(
+                    [
+                        _hull_vertices(points[:, np.concatenate([[0], J + 1])])
+                        for J in self.projections
+                    ]
+                )
+            )
+        self.taus = self.taus[keep]
+        self.sums = self.sums[keep]
+
+    def n_candidates(self) -> int:
+        return int(self.taus.shape[0])
+
+
 class _FOCuSStream:
     """FOCuS restarted at each detected change, with the points since then."""
 
-    def __init__(self, threshold: float) -> None:
+    def __init__(self, threshold: float, new_run=_FOCuSRun) -> None:
         self.threshold = threshold
+        self.new_run = new_run
         self.offset = 0  # stream index of the first point of the current run
-        self.buffer: list[float] = []  # points of the current run
-        self.run = _FOCuSRun()
+        self.buffer: list = []  # points of the current run
+        self.run = new_run()
         self.statistic = 0.0
 
     def step(self, x: float) -> list[tuple[int, float]]:
@@ -131,17 +271,18 @@ class _FOCuSStream:
                 events.append((self.offset + tau, stat))
                 self.offset += tau
                 del self.buffer[:tau]
-                self.run = _FOCuSRun()
+                self.run = self.new_run()
                 i = 0
         return events
 
 
 class FOCuSDetector(BaseOnlineSegmenter):
-    """FOCuS online change point detector (Romano et al., 2023).
+    """FOCuS and MD-FOCuS online change point detector (Romano et al., 2023).
 
-    Functional Online CuSUM detects a change in the mean of a univariate
-    Gaussian stream with known variance and unknown pre- and post-change
-    means. At each point it computes, exactly, the likelihood ratio statistic
+    Functional Online CuSUM detects a change in the mean of a Gaussian stream
+    with known variance and unknown pre- and post-change means; on a
+    multivariate stream it is MD-FOCuS (Pishchagina et al., 2025), for a
+    change at the same time in the means of every channel. At each point it computes, exactly, the likelihood ratio statistic
     of a single change at any past time against no change (Section 3 of the
     paper, equation (11)), by keeping only the candidate change times that
     can still maximise it: the vertices of the convex hull of the cumulative
@@ -149,7 +290,12 @@ class FOCuSDetector(BaseOnlineSegmenter):
     change is detected when the statistic exceeds ``threshold``; its position
     is the candidate that maximises the statistic, and the detector restarts
     there, replaying the points since the change (Section 5), so that it
-    detects the next one.
+    detects the next one. On ``p`` channels the statistic is the sum of the
+    channel statistics for a common change time (twice the log likelihood
+    ratio of a change in the mean vector, equation (1) of the MD-FOCuS
+    paper), and the candidates kept are the vertices of the convex hull of
+    the points ``(tau, S_tau)`` in dimension ``p + 1`` (Theorem 5), about
+    ``(2 / p!) * log(n)**p`` of them on average (Corollary 1).
 
     Parameters
     ----------
@@ -165,13 +311,28 @@ class FOCuSDetector(BaseOnlineSegmenter):
         length of 10**6 (lambda about 14.5, ``threshold`` about 29); its
         application (Section 5, Appendix D) sets lambda to 1.5 times the
         largest statistic of a training period. Larger values give fewer
-        false alarms and longer delays.
+        false alarms and longer delays. On ``p`` channels the statistic has
+        about ``p`` degrees of freedom: raise the threshold with ``p``
+        (the package's multivariate example uses 30 for 3 channels; the
+        MD-FOCuS paper calibrates it by Monte Carlo, Section 4.7).
     sigma : float, default=1.0
-        Known standard deviation of the noise: the stream is divided by
-        ``sigma`` before detection. The model assumes it known (Section 3);
+        Known standard deviation of the noise, the same for every channel:
+        the stream is divided by ``sigma`` before detection (standardise the
+        channels beforehand if their scales differ). The model assumes it known (Section 3);
         the statistic of a stream on another scale is not comparable with
         ``threshold``. The stream need not be centred: the statistic does not
         depend on its level.
+    projection_dim : int or None, default=None
+        Multivariate streams only. ``None`` keeps the exact candidate set
+        (convex hull in dimension ``p + 1``), practical up to about five
+        channels (Section 4.5 of the MD-FOCuS paper). An integer ``k`` keeps
+        the union of the hull vertices of the projections on the ``p``
+        circular subsets of ``k`` consecutive channels, the approximation of
+        the authors' package (``generate_circular_combinations``): fewer
+        candidates, so the statistic is a lower bound of the exact one.
+        ``k >= p`` is exact. The paper's approximation (Section 4.5, Appendix
+        H, with ``k = 2`` for 50 and 100 channels) uses disjoint blocks of
+        ``k`` channels, each with its own candidate list.
     axis : int, default=0
         Time axis of the input.
 
@@ -180,8 +341,9 @@ class FOCuSDetector(BaseOnlineSegmenter):
     statistic_ : float
         Statistic at the last point ingested, since the last restart.
     n_candidates_ : int
-        Number of candidate change times kept (both sides, each with the
-        start of the run).
+        Number of candidate change times kept (univariate: both sides, each
+        with the start of the run; multivariate: the hull vertices and the
+        candidates added since the last pruning).
 
     Notes
     -----
@@ -193,13 +355,30 @@ class FOCuSDetector(BaseOnlineSegmenter):
     before and after the change estimated. Candidates are pruned as in the
     authors' package, which keeps, for increases and for decreases, the
     candidates whose post-change mean estimate grows (resp. shrinks) towards
-    the latest ones; the statistic is exact (tests compare it with the
+    the latest ones (on a univariate stream, the convex hull in dimension 2);
+    the statistic is exact (tests compare it with the
     maximum over every change time). Unlike the package, each run subtracts
     its first point before summing, which leaves the statistic unchanged but
     keeps it accurate on streams far from zero. A change is detected when the statistic
     is strictly greater than ``threshold``, as in the package (the paper's
     Algorithm 1 uses ``>=``). Ties between candidates go to the first in the
     package's order (increases, then decreases, oldest first).
+
+    **Multivariate streams (MD-FOCuS).** The statistic is the maximum over
+    ``tau`` of ``sum_d [S_tau,d**2 / tau + (S_n,d - S_tau,d)**2 / (n - tau)
+    - S_n,d**2 / n]``. Candidates are pruned as in Algorithm 1 of the paper:
+    the candidate set grows by one per point and, once it holds more than
+    ``max_size`` candidates, is reduced to the vertices of the convex hull
+    (QuickHull, via ``scipy.spatial.ConvexHull``), after which ``max_size``
+    becomes ``2 * kept + 1`` (``alpha = 2``, ``beta = 1``, starting from ``p + 2``: the paper's
+    values, Section 4.3 and Appendix F.2; the package counts steps instead).
+    A projection whose points are collinear keeps its two ends (the package
+    skips it). The schedule only changes the cost: the statistic
+    is exact (tests compare it with the maximum over every change time). The
+    hull is computed in the affine span of the points, so a constant or
+    duplicated channel keeps the pruning exact. Ties go to the oldest
+    candidate. A univariate stream uses the univariate pruning above, so its
+    outputs are those of FOCuS.
 
     **Several changes.** The paper and the package detect one change and
     stop. To detect several, the paper's application (Section 5) restarts
@@ -222,8 +401,10 @@ class FOCuSDetector(BaseOnlineSegmenter):
     Section 2.2.2); the robust
     biweight loss of R-FOCuS (Section 4.1), used by the paper on the AWS
     Cloudwatch data; the other models of the package (Poisson, Bernoulli,
-    Gamma, non-parametric, autoregressive) and its multivariate detector.
-    Multivariate series are rejected.
+    Gamma, autoregressive); the sparse and thresholded statistics of the
+    MD-FOCuS paper (Section 4.5, a change in only ``s`` channels) and its
+    known pre-change mean variant. The non-parametric detector of the
+    package is :class:`NPFOCuSDetector`.
 
     References
     ----------
@@ -231,7 +412,12 @@ class FOCuSDetector(BaseOnlineSegmenter):
        changepoint detection via functional pruning CUSUM statistics,"
        Journal of Machine Learning Research, vol. 24, no. 81, pp. 1-36,
        2023. https://jmlr.org/papers/v24/21-1230.html
-    .. [2] G. Romano, K. Ward, Y. Fan, G. Rigaill, V. Runge, I. A. Eckley and
+    .. [2] L. Pishchagina, G. Romano, P. Fearnhead, V. Runge and G. Rigaill,
+       "Online multivariate changepoint detection: leveraging links with
+       computational geometry," Journal of the Royal Statistical Society
+       Series B: Statistical Methodology, vol. 88, no. 1, pp. 171-194, 2026.
+       https://doi.org/10.1093/jrsssb/qkaf046 (arXiv:2311.01174)
+    .. [3] G. Romano, K. Ward, Y. Fan, G. Rigaill, V. Runge, I. A. Eckley and
        P. Fearnhead, "focus and focus-cpt: fast online changepoint detection
        in R and Python," arXiv:2607.19961, 2026.
 
@@ -249,7 +435,7 @@ class FOCuSDetector(BaseOnlineSegmenter):
 
     _tags = {
         "capability:univariate": True,
-        "capability:multivariate": False,
+        "capability:multivariate": True,
         "online:memory": "growing",
     }
 
@@ -262,6 +448,12 @@ class FOCuSDetector(BaseOnlineSegmenter):
             constraint=Interval(float, 0, None, Closed.NEITHER),
             description="Known standard deviation of the noise.",
         ),
+        "projection_dim": ParamDef(
+            constraint=Interval(int, 1, None, Closed.LEFT),
+            nullable=True,
+            description="Size of the channel subsets of the approximate "
+            "multivariate pruning (None: exact).",
+        ),
     }
 
     _stream_attributes = ("_stream",)
@@ -271,20 +463,30 @@ class FOCuSDetector(BaseOnlineSegmenter):
         *,
         threshold: float = 20.0,
         sigma: float = 1.0,
+        projection_dim: int | None = None,
         axis: int = 0,
     ) -> None:
         self.threshold = threshold
         self.sigma = sigma
+        self.projection_dim = projection_dim
         super().__init__(axis=axis)
 
     def _init_stream(self) -> None:
-        self._stream = _FOCuSStream(float(self.threshold))
+        p = self.n_channels_
+        if p == 1:
+            new_run = _FOCuSRun
+        else:
+            k = self.projection_dim
+            projections = None if k is None or k >= p else _circular_projections(p, k)
+            new_run = partial(_MDFOCuSRun, p, projections)
+        self._stream = _FOCuSStream(float(self.threshold), new_run)
 
     def _update(self, X: np.ndarray) -> np.ndarray:
-        values = np.asarray(X, dtype=np.float64)[:, 0] / float(self.sigma)
+        values = np.asarray(X, dtype=np.float64) / float(self.sigma)
+        values = values[:, 0].tolist() if values.shape[1] == 1 else list(values)
         stream = self._stream
         positions, times, scores = [], [], []
-        for i, value in enumerate(values.tolist()):
+        for i, value in enumerate(values):
             t = self.n_seen_ + i
             for position, stat in stream.step(value):
                 positions.append(position)
