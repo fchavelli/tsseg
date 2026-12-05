@@ -9,6 +9,12 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Offline ``BinSegDetector``, ``BottomUpDetector``, ``DynpDetector``,
+  ``PeltDetector`` and ``WindowDetector`` now detect in-place edits to a
+  previously fitted input buffer and rebuild cached costs/search results.
+  ``TSCP2Detector(refit_on_predict=True)`` also retrains on such edits.
+  Each actual fit/refit owns one additional signal copy (time points times
+  channels); equal-valued predictions continue to reuse the fitted model.
 * ``Time2StateDetector`` and ``E2USDDetector`` now report missing or extra
   channels in encoded predictions with ``ValueError``, including the received
   and fitted channel counts, before calling the trained PyTorch encoder.
