@@ -267,6 +267,8 @@ class ClapDetector(BaseSegmenter):
 
         # a copy: an array modified in place after fit is a new series
         self._X = X.copy()
+        if np.issubdtype(X.dtype, np.integer):
+            X = X.astype(float)
         self.ts_len_ = X.shape[0]
 
         self._clap = CLaP(
