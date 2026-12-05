@@ -1,0 +1,219 @@
+"""Tests of the NP-FOCuS online detector against brute force."""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pytest
+
+from tsseg.algorithms import NPFOCuSDetector
+from tsseg.algorithms.focus.detector import _FOCuSRun
+from tsseg.algorithms.focus.nonparametric import (
+    _bernoulli_statistic,
+    geometric_quantile_levels,
+)
+
+
+def _loglik(k, t):
+    if t <= 0 or k == 0 or k == t:
+        return 0.0
+    r = k / t
+    return k * math.log(r) + (t - k) * math.log(1 - r)
+
+
+def _bernoulli_lr(z):
+    """Equations (10)-(11) of the paper by brute force: (max, first maximiser).
+
+    Maximum over every change time ``k`` in ``0..n-1`` of the log likelihood
+    ratio of a change in rate after the ``k``-th indicator (0 for ``k = 0``).
+    """
+    n = len(z)
+    S = np.concatenate([[0.0], np.cumsum(z)])
+    whole = _loglik(S[-1], n)
+    values = np.array(
+        [_loglik(S[k], k) + _loglik(S[-1] - S[k], n - k) - whole for k in range(n)]
+    )
+    best = values.max()
+    # earliest change time among the (tied) maximisers
+    first = int(np.flatnonzero(values >= best - 1e-9 * max(1.0, abs(best)))[0])
+    return float(best), first
+
+
+def _maximisers(z, tol=1e-9):
+    """Statistic and every change time within ``tol`` of the maximum."""
+    n = len(z)
+    S = np.concatenate([[0.0], np.cumsum(z)])
+    whole = _loglik(S[-1], n)
+    values = np.array(
+        [_loglik(S[k], k) + _loglik(S[-1] - S[k], n - k) - whole for k in range(n)]
+    )
+    best = values.max()
+    return float(best), set(np.flatnonzero(values >= best - tol * max(1.0, abs(best))))
+
+
+def _check_stream(y, quantiles, xi_sum, xi_max, probation, events):
+    """Replay the restart rule with the statistics recomputed from scratch.
+
+    Quantiles fixed (``quantiles``) or estimated on the first ``probation``
+    points of each segment; no check before the end of the probation. The
+    detection times and scores must be those of brute force; indicators tie
+    often, so a position must be one of the maximisers of the quantile with
+    the largest statistic, and the replay then follows the detector's choice.
+    """
+    k = 0
+    start, end = 0, 0
+    for t in range(y.shape[0]):
+        while end <= t:
+            seg = y[start : end + 1]
+            if seg.shape[0] < probation:
+                end += 1
+                continue
+            if quantiles is None:
+                levels = geometric_quantile_levels(15, probation)
+                q = np.sort(np.quantile(seg[:probation], levels))
+            else:
+                q = quantiles
+            stats = [_maximisers((seg <= v).astype(float)) for v in q]
+            values = [v for v, _ in stats]
+            total, top = math.fsum(values), max(values)
+            if total > xi_sum or top > xi_max:
+                assert k < len(events), "missing event"
+                position, time, score = events[k]
+                assert time == t
+                assert score == pytest.approx(total, rel=1e-9)
+                tied = set()
+                for v, taus in stats:
+                    if v >= top - 1e-9 * max(1.0, top):
+                        tied |= taus
+                assert position - start in tied
+                k += 1
+                start = int(position)
+                end = start
+                continue
+            end += 1
+    assert k == len(events), "extra event"
+    return k
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_bernoulli_statistic_is_the_exact_likelihood_ratio(seed):
+    rng = np.random.default_rng(seed)
+    n = 300
+    rate = np.where(np.arange(n) < n // 2, 0.3, 0.3 + 0.3 * (seed % 2))
+    z = (rng.random(n) < rate).astype(float)
+    run = _FOCuSRun(centred=False)
+    for t in range(1, n + 1):
+        run.update(z[t - 1])
+        stat, tau = _bernoulli_statistic(run)
+        expected, expected_tau = _bernoulli_lr(z[:t])
+        assert stat == pytest.approx(expected, rel=1e-10, abs=1e-10)
+        if expected > 1e-9:
+            assert tau == expected_tau
+    assert run.n_candidates() <= 4 * (np.log(n) + 1)
+
+
+def test_geometric_quantile_levels_are_symmetric_and_in_the_tails():
+    levels = geometric_quantile_levels(15, 100)
+    assert levels.shape == (15,)
+    assert np.all(np.diff(levels) > 0)
+    np.testing.assert_allclose(levels + levels[::-1], 1.0, rtol=1e-12)
+    assert levels[7] == pytest.approx(0.5)
+    # Haynes et al. (2017): the first level is 1 / (1 + (2n - 1)**(1 - 1/M))
+    assert levels[0] == pytest.approx(1 / (1 + 199 ** (1 - 1 / 15)))
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_restart_and_replay_match_brute_force_with_probation(seed):
+    rng = np.random.default_rng(seed)
+    y = np.concatenate(
+        [
+            rng.normal(0, 1, 300),
+            rng.standard_t(1, 300) + 2.0,
+            rng.normal(-1, 0.3, 300),
+        ]
+    )
+    det = NPFOCuSDetector(threshold_sum=40.0, threshold_max=10.0, probation=60)
+    events = det.update(y)
+    assert _check_stream(y, None, 40.0, 10.0, 60, events.tolist()) >= 2
+
+
+def test_restart_and_replay_match_brute_force_with_known_quantiles():
+    rng = np.random.default_rng(4)
+    y = np.concatenate(
+        [rng.normal(0, 1, 250), rng.normal(0, 3, 250), rng.normal(1, 1, 250)]
+    )
+    q = np.array([-2.0, -1.0, 0.0, 1.0, 2.0])
+    det = NPFOCuSDetector(threshold_sum=30.0, threshold_max=12.0, quantiles=q[::-1])
+    events = det.update(y)
+    assert _check_stream(y, q, 30.0, 12.0, 1, events.tolist()) >= 2
+    np.testing.assert_array_equal(det.quantiles_, q)
+
+
+def test_no_detection_during_probation_and_quantile_attributes():
+    rng = np.random.default_rng(0)
+    y = np.concatenate([np.zeros(30), rng.normal(5, 1, 40)])
+    det = NPFOCuSDetector(threshold_sum=1.0, threshold_max=1.0, probation=80)
+    assert det.update(y).shape[0] == 0
+    with pytest.raises(AttributeError):
+        _ = det.quantiles_
+    # the first check, at the end of the probation, detects the change
+    events = det.update(rng.normal(5, 1, 10))
+    assert events["detection_time"].tolist()[:1] == [79]
+    quiet = NPFOCuSDetector(threshold_sum=np.inf, threshold_max=np.inf, probation=80)
+    quiet.update(np.concatenate([y, rng.normal(5, 1, 10)]))
+    np.testing.assert_allclose(
+        quiet.quantiles_,
+        np.quantile(quiet._stream.buffer[:80], geometric_quantile_levels(15, 80)),
+    )
+    assert quiet.n_candidates_ > 0
+
+
+def test_detects_a_change_in_scale_with_the_defaults():
+    rng = np.random.default_rng(1)
+    y = np.concatenate([rng.normal(0, 1, 1500), rng.normal(0, 3, 1500)])
+    events = NPFOCuSDetector().update(y)
+    assert events.shape[0] >= 1
+    assert abs(int(events["position"][0]) - 1500) < 100
+    assert events["detection_time"][0] - 1500 < 300
+
+
+def test_rank_invariance():
+    # Only the ranks of the points with respect to the quantiles matter:
+    # a strictly increasing transform of the stream gives the same events.
+    rng = np.random.default_rng(2)
+    y = np.concatenate([rng.normal(0, 1, 500), rng.normal(1, 1, 500)])
+    a = NPFOCuSDetector().update(y)
+    b = NPFOCuSDetector().update(np.exp(y))
+    np.testing.assert_array_equal(a["position"], b["position"])
+    np.testing.assert_array_equal(a["detection_time"], b["detection_time"])
+
+
+def test_thresholds_can_be_disabled():
+    rng = np.random.default_rng(3)
+    y = np.concatenate([rng.normal(0, 1, 500), rng.normal(2, 1, 500)])
+    assert (
+        NPFOCuSDetector(threshold_sum=np.inf, threshold_max=np.inf).update(y).size == 0
+    )
+    assert NPFOCuSDetector(threshold_max=np.inf).update(y).size >= 1
+
+
+def test_rejects_multivariate_streams():
+    with pytest.raises(ValueError):
+        NPFOCuSDetector().update(np.zeros((10, 2)))
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"threshold_sum": 0.0},
+        {"threshold_max": -1.0},
+        {"n_quantiles": 0},
+        {"probation": 1},
+        {"quantiles": []},
+        {"quantiles": [0.0, np.nan]},
+    ],
+)
+def test_invalid_parameters(params):
+    with pytest.raises(ValueError):
+        NPFOCuSDetector(**params).update(np.zeros(5))
