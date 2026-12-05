@@ -246,8 +246,12 @@ METHODS = [
        "online: alarm when the two-stage outlier score crosses a threshold",
        "Takeuchi & Yamanishi (2006), TKDE", "dn"),
     _m("FOCuS", "FOCuSDetector", "focus", "profile", "model",
-       "online: exact likelihood ratio of a change in mean, functional pruning",
+       "online: exact likelihood ratio of a change in mean, functional pruning "
+       "(multivariate: MD-FOCuS)",
        "Romano et al. (2023), JMLR", "n log n"),
+    _m("NP-FOCuS", "NPFOCuSDetector", "npfocus", "profile", "model",
+       "online: exact Bernoulli likelihood ratios at quantiles, functional pruning",
+       "Romano et al. (2024), IEEE TSP", "n log n"),
     _m("gridcp", "GridCPDetector", "gridcp", "profile", "model",
        "online: Gaussian likelihood ratio on a dynamic geometric grid of splits",
        "Moen et al. (2026), arXiv", "dn log n"),
