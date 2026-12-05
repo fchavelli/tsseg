@@ -1,5 +1,6 @@
 from .amoc.detector import AmocDetector
 from .autoplait.detector import AutoPlaitDetector
+from .bagel.detector import BagelDetector
 from .binseg.detector import BinSegDetector
 from .bocd.detector import BOCDDetector
 from .bocd.online import BOCDOnlineDetector
@@ -74,6 +75,7 @@ def __getattr__(name: str):
 __all__ = [
     "AmocDetector",
     "AutoPlaitDetector",
+    "BagelDetector",
     "BeastDetector",
     "BinSegDetector",
     "BOCDDetector",

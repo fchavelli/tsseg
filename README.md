@@ -217,11 +217,12 @@ them by how they search for a segmentation and by what makes a segment
 homogeneous, with filters and search.
 
 <details open>
-<summary><b>Change point detection (34)</b></summary>
+<summary><b>Change point detection (35)</b></summary>
 
 | Detector | Approach | Unsup. | Guided | Reference |
 | --- | --- | :---: | :---: | --- |
 | [AMOC](https://fchavelli.github.io/tsseg/detectors/amoc.html)<br>`AmocDetector` | single best split | ✓ | | Killick et al. (2012) |
+| [Bagel](https://fchavelli.github.io/tsseg/detectors/bagel.html)<br>`BagelDetector` | online Bayesian posterior of a change in mean or slope, merged change candidates (`update` API) | ✓ | | Yang et al. (2026), arXiv |
 | [BEAST](https://fchavelli.github.io/tsseg/detectors/beast.html) 📦<br>`BeastDetector` | Bayesian model averaging of trend and seasonality | ✓ | ✓ | Zhao et al. (2019), RSE |
 | [BinSeg](https://fchavelli.github.io/tsseg/detectors/binseg.html)<br>`BinSegDetector` | greedy top-down splitting | ✓ | ✓ | Bai (1997); Fryzlewicz (2014) |
 | [BOCD](https://fchavelli.github.io/tsseg/detectors/bocd.html)<br>`BOCDDetector` | Offline Gaussian MAP partition, full covariance | ✓ | ✓ | Fearnhead (2006); Fearnhead & Liu (2007) |
@@ -414,6 +415,7 @@ Several algorithms bundle adapted or vendored code under their own licenses.
 |---|---|---|
 | `aeon` (base, EAgglo, GGS, Hidalgo, HMM, IGTS) | BSD-3 | [aeon-toolkit/aeon](https://github.com/aeon-toolkit/aeon) |
 | `ruptures/` (vendored v1.1.8) | BSD-2 | [deepcharles/ruptures](https://github.com/deepcharles/ruptures) |
+| `bagel/` (NumPy port of the C++ core of bagel-changepoint 1.8.2) | GPL-2.0-or-later | [zoeyyang404/bagel-changepoint](https://github.com/zoeyyang404/bagel-changepoint) |
 | `bocd/` | MIT | [hildensia/bayesian_changepoint_detection](https://github.com/hildensia/bayesian_changepoint_detection) |
 | `beast/` (wraps Rbeast, not bundled) | GPL-2.0-or-later | [zhaokg/Rbeast](https://github.com/zhaokg/Rbeast) |
 | `clap/` (ClaSP / CLaP) | BSD-3 | [ermshaua/claspy](https://github.com/ermshaua/claspy) |
