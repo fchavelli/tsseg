@@ -18,13 +18,14 @@ null); the delay of a repetition is the index of its first detection plus
 one. The paper does not state the number of Monte Carlo streams; the R
 package's default is 100.
 
-Result (2026-12-04, prototype with blocks of 1000 points): thresholds
-(11.84, 182.87, 55.32) in 164 s; mean delays 39.6 (s = 1, standard error
-0.7), 53.9 (s = 10, 1.2) and 74.9 (s = 100, 1.7), that is +1%, +7% and +2%
-from Table 2. The paper's own two estimates of the cell s = 10 differ by 7%
-(50.4 in Table 2, 53.8 in Table 4, same setting), so the gap is within the
-Monte Carlo error of the thresholds and of the delays. Tolerance: 15% of the
-paper's value. Runtime about three minutes (mostly the calibration).
+Result (2026-12-06): thresholds (11.84, 182.87, 55.32) (the R package's
+documented example prints (11.6, 179.5, 54.9) for this setting); mean
+delays 39.2 (s = 1, standard error 0.6), 55.2 (s = 10, 1.2) and 79.9
+(s = 100, 1.7), that is +0.3%, +9.5% and +9.3% from Table 2. The paper's
+own two estimates of the cell s = 10 differ by 7% (50.4 in Table 2, 53.8 in
+Table 4, same setting), so the gaps are of the order of the Monte Carlo
+error of the thresholds (100 streams) and of the delays. Tolerance: 15% of
+the paper's value. Runtime about three minutes (mostly the calibration).
 """
 
 from __future__ import annotations

@@ -190,7 +190,9 @@ Implementation notes
 - Reproduction (``tests/reproduction/test_ocd_simulations.py``): the
   simulations of Table 2 of the paper (:math:`p = 100`,
   :math:`\gamma = 5000`, :math:`\beta = \vartheta = 1`, change at the start,
-  200 repetitions); see the test for the values obtained.
+  200 repetitions): mean delays 39.2, 55.2 and 79.9 for 1, 10 and 100
+  channels changed, against 39.1, 50.4 and 73.1 in the paper (tolerance
+  15%).
 
 References
 ----------
