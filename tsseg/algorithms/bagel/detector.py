@@ -4,9 +4,10 @@ The sequential analysis (``_core.py``) is a NumPy port of the C++ core of
 bagel-changepoint 1.8.2, https://github.com/zoeyyang404/bagel-changepoint,
 Copyright (C) D. Grose, Z. Yang and P. Fearnhead, distributed under the GNU
 General Public License, version 2 or (at your option) any later version. See
-the ``LICENSE`` file of this directory. The warm-up, the restart after a
-detection and the model presets of this module follow the paper's
-application (Section 4).
+the ``LICENSE`` file of this directory. The restart after a detection, the
+training of the prior on the warm-up and the model presets of this module
+follow the paper's application (Section 4); the standardisation of the stream
+by the warm-up is a tsseg addition.
 """
 
 from __future__ import annotations
@@ -101,7 +102,9 @@ class _BagelStream:
         self.points.append(z)
         log_w0 = self.engine.update(z)
         self.statistic = -log_w0
-        if not self.statistic > self.threshold:
+        # At the first point of an analysis there is no change candidate (the
+        # core returns log p0 there, unnormalised): no alarm is possible.
+        if not self.statistic > self.threshold or self.engine.taus.size == 0:
             return None
         # Section 4: the change is fixed at its MAP location, and the exact
         # posterior of the post-change parameters given it is the prior of
@@ -121,11 +124,12 @@ class _BagelStream:
 class BagelDetector(BaseOnlineSegmenter):
     """Bagel online change point detector (Yang, Fearnhead and Grose, 2026).
 
-    Bagel computes, after each point, the exact Bayesian posterior of whether
-    and when a single change occurred in a linear Gaussian model: a change in
+    Bagel computes, after each point, the Bayesian posterior of whether and
+    when a single change occurred in a linear Gaussian model: a change in
     mean (``model="mean"``) or in level and slope (``model="slope"``), with
     conjugate priors. Each candidate change time is a particle with its
-    posterior of the parameters; to keep a constant cost per point, Bagel
+    posterior of the parameters; the posterior is exact until the particles
+    exceed a budget, and to keep a constant cost per point Bagel then
     merges neighbouring candidates whose post-change parameters are close
     (the pair that minimises the weight times the total variation distance
     between their posteriors), and keeps the relative weights inside each
@@ -142,27 +146,36 @@ class BagelDetector(BaseOnlineSegmenter):
         ``"mean"``: piecewise constant mean (Example 1 of the paper).
         ``"slope"``: piecewise linear trend, with a change in level and in
         slope (Example 2, with the parametrisation of Section 4).
-    threshold : float, default=7.0
+    threshold : float, default=4.0
         Detection threshold on ``-log w0``, the statistic of the paper's
         Figure 5 (an alarm when the posterior probability of a change exceeds
-        ``1 - exp(-threshold)``, about 0.999 for 7). The paper calibrates it
+        ``1 - exp(-threshold)``, about 0.982 for 4). The paper calibrates it
         on change-free data (Sections 3.2 and 4). The default is calibrated
-        the same way for the other defaults with ``model="mean"``: on Gaussian
-        white noise, about 5 % of streams of 2,000 points after the warm-up
-        have a false alarm (Section 3.2 targets 5 % on 2,000 points).
+        the same way, for the other defaults with ``model="mean"``: on
+        Gaussian white noise, 1 % of streams of 2,000 points after the warm-up
+        have a false alarm (99th percentile of the largest statistic, 4.03
+        over 500 streams). Section 3.2 targets 5 % (here 1.78); a lower rate
+        is used because the restart after each detection, with a prior
+        learnt from few points, adds alarms (on 40 streams with three changes
+        of 1 to 3 standard deviations, 15 spurious detections at 1.8, 2 at
+        4). With ``model="slope"`` the percentiles are 1.79 and 3.28 (300
+        streams). The calibration holds for ``p0=0.9``: another ``p0``
+        shifts the statistic (Section 2.1.3), so recalibrate the threshold.
     change_scale : float, default=1.0
         Prior variance of each change parameter (change in level, and in
-        slope per ``time_scale`` points), in units of the noise variance. The
-        default is the paper's choice in Section 4 (prior variance of the
-        changes equal to the noise variance). Smaller values favour small
-        changes.
+        slope per ``time_scale`` points), in units of the noise variance.
+        The default is the paper's choice in Section 4 (prior variance of the
+        changes equal to the noise variance; for the slope, per day of 288
+        points there). Smaller values favour small changes.
     p0 : float, default=0.9
         Prior probability of no change, constant over time (Section 2.1.3);
-        the paper uses 0.9 throughout.
+        0.9 in the paper's simulations (Appendices D and E.1).
     max_particles : int, default=100
-        Particle budget of the merging step, the no-change particle included
-        (as in the authors' package, whose default it is; ``M = 100`` in
-        Section 4). The cost per point is proportional to it.
+        Particle budget of the merging step, the no-change particle included,
+        as in the authors' package, whose default it is (Algorithm 1 of the
+        paper counts the change candidates only, so ``max_particles=M`` keeps
+        ``M - 1`` of them; ``M = 100`` in Section 4). The cost per point is
+        proportional to it.
     variance : {"unknown", "known"}, default="unknown"
         ``"unknown"``: noise variance with a conjugate inverse-gamma prior,
         learnt from the stream. ``"known"``: noise standard deviation
@@ -172,7 +185,8 @@ class BagelDetector(BaseOnlineSegmenter):
         with ``variance="known"``, ignored otherwise.
     n_warmup : int, default=100
         Number of first points treated as change-free training data (Section
-        4): they set the centre and scale of the stream and, from the vague
+        4 trains on one day, 288 points): they set the centre and scale of
+        the stream and, from the vague
         prior ``N(0, 100 sigma**2 I)`` and ``sigma**2 ~ IG(2, 1)``, the prior
         of the base parameters. No change is detected among them. With 0,
         the stream is analysed unscaled from its first point with that vague
@@ -310,7 +324,7 @@ class BagelDetector(BaseOnlineSegmenter):
         self,
         *,
         model: str = "mean",
-        threshold: float = 7.0,
+        threshold: float = 4.0,
         change_scale: float = 1.0,
         p0: float = 0.9,
         max_particles: int = 100,
@@ -360,4 +374,4 @@ class BagelDetector(BaseOnlineSegmenter):
     @classmethod
     def _get_test_params(cls, parameter_set: str = "default"):
         """Parameters for the generic tests (the defaults)."""
-        return {"threshold": 7.0}
+        return {"threshold": 4.0}

@@ -303,3 +303,18 @@ def test_budget_bounds_particles_and_keeps_location_support():
     engine = det._stream.engine
     assert engine.taus.shape[0] == 9  # plus the no-change particle
     assert engine.location_weights().shape == (389,)
+
+
+@pytest.mark.parametrize(
+    "params", [{"p0": 0.01}, {"threshold": 0.1}, {"p0": 0.5, "threshold": 0.5}]
+)
+def test_no_alarm_without_change_candidate(params):
+    """At the first point of an analysis the statistic is -log p0 (core value).
+
+    A threshold below it must not raise an alarm without a candidate.
+    """
+    x = np.random.default_rng(0).standard_normal(300)
+    det = BagelDetector(**params)
+    det.update(x)
+    pos, times = det.events_["position"], det.events_["detection_time"]
+    assert np.all(pos >= 101) and np.all(pos <= times)
