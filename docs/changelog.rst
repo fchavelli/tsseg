@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix ``ClapDetector``, ``ClaspDetector`` and ``EAggloDetector`` failing on
+  non-native byte-order float64 arrays. Convert to native byte order before
+  the Numba backend without changing precision or caller data.
 * New online detector ``MSSADetector`` (mSSA-CPD, Alanqary, Alomar and Shah,
   NeurIPS 2021), reimplemented from the paper: the subspace of the lagged
   vectors of a stacked Page matrix of past points (every channel), and a
