@@ -341,7 +341,10 @@ class EAggloDetector(BaseSegmenter):
         if self.member is not None:
             X.set_index(self._member)
         boundaries = np.r_[0, np.cumsum(self.sizes[: self.n_cluster]).astype(int)]
-        _initialize_distances(X.to_numpy(), boundaries, self.alpha, self.distances)
+        data = X.to_numpy()
+        if np.issubdtype(data.dtype, np.integer):
+            data = data.astype(float)
+        _initialize_distances(data, boundaries, self.alpha, self.distances)
 
         np.fill_diagonal(self.distances, 0)
 

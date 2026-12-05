@@ -251,6 +251,9 @@ METHODS = [
     _m("gridcp", "GridCPDetector", "gridcp", "profile", "model",
        "online: Gaussian likelihood ratio on a dynamic geometric grid of splits",
        "Moen et al. (2026), arXiv", "dn log n"),
+    _m("mSSA-CPD", "MSSADetector", "mssa", "profile", "model",
+       "online: CUSUM of the distance to the subspace of a stacked Page matrix",
+       "Alanqary et al. (2021), NeurIPS", "dnwl"),
     _m("ocd", "OCDDetector", "ocd", "profile", "model",
        "online: multiscale likelihood ratio tests of a mean change, "
        "aggregated across coordinates",

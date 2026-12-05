@@ -209,6 +209,9 @@ class _GGS:
         index: change point index
         gll: gained log likelihood
         """
+        # Integer outer products overflow before the covariance is formed.
+        if np.issubdtype(data.dtype, np.integer):
+            data = data.astype(float)
         # Initialize parameters
         m, n = data.shape
         orig_mean = np.mean(data, axis=0)

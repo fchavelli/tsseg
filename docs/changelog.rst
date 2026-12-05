@@ -17,9 +17,27 @@ Unreleased
   (default 5000 points). Port of the authors' R package ocd 1.1 (GPL-3); the
   baseline mean and standard deviation are estimated on the first
   ``n_baseline`` points (by default 100 per channel, at least 200) and again
-  after each detection, and the event
-  position is the start of the tail that fired. Univariate and multivariate,
-  unsupervised, constant memory.
+  after each detection, and the event position is the start of the tail that
+  fired. Univariate and multivariate, unsupervised, constant memory.
+* ``Time2StateDetector`` and ``E2USDDetector`` now report missing or extra
+  channels in encoded predictions with ``ValueError``, including the received
+  and fitted channel counts, before calling the trained PyTorch encoder.
+* Fix integer inputs to ``GreedyGaussianDetector``, ``EAggloDetector``,
+  ``ClapDetector`` and ``ClaspDetector`` by converting their values to floats
+  before numerical kernels. Integer series previously caused overflowing
+  covariance products in GGS or compilation errors in the distance kernels.
+  Floating-point inputs and caller-owned arrays are unchanged.
+* New online detector ``MSSADetector`` (mSSA-CPD, Alanqary, Alomar and Shah,
+  NeurIPS 2021), reimplemented from the paper: the subspace of the lagged
+  vectors of a stacked Page matrix of past points (every channel), and a
+  CUSUM of the squared distance of the last lagged vectors to it, minus a
+  shift; a change is detected when the CUSUM reaches the threshold, and the
+  detector restarts with a new base matrix from the detection time. Both
+  variants of the paper: the subspace re-estimated at each point (mSSA-MW,
+  default) or kept for each run (``moving_window=False``). Order, shift and
+  threshold by the paper's data-driven procedure (energy rule, noise
+  variance, cross-validation) on each base matrix, unless given. Univariate
+  and multivariate, unsupervised, bounded memory.
 * Clarify IGTS parameter guidance: ``k_max`` is a fixed change-point budget,
   ``step`` controls its candidate grid, and input augmentation is automatic
   for both univariate and multivariate series. Detector behavior is unchanged.

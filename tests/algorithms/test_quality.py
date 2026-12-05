@@ -99,6 +99,13 @@ KNOWN_FAILURES: dict[str, str] = {
         "windows of white noise the mean shifts do not show, the corrected arc "
         "curve stays above 0.95 ([293, 692] guided with normalize=False)"
     ),
+    "MSSADetector": (
+        "[302] (online, no guided mode; defaults, both variants): a mean "
+        "shift keeps the constant subspace of the lagged vectors, so the "
+        "distance rises only while the lagged window straddles the change; "
+        "the shift at 700 (0.6, noise 0.1 to 0.25) does not reach the "
+        "data-driven threshold"
+    ),
     "ProphetDetector": (
         "[288, 308] guided; 14 change points unsupervised: the trend fits the "
         "shift at 300 as a ramp wider than tolerance (two change points), and "

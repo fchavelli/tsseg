@@ -130,6 +130,9 @@ class Time2StateDetector(BaseSegmenter):
     points is not encoded: if it is the one given to ``fit``, or the one
     given to ``predict``, ``predict`` labels every point 0.
 
+    For a series that is encoded, ``predict`` requires the same number of
+    channels as the trained encoder and raises ``ValueError`` otherwise.
+
     The wrapped code is that of the reference implementation
     (https://github.com/Lab-ANT/Time2State, MIT licence), whose causal CNN
     encoder comes from the code of Franceschi et al. (2019) (Apache License
@@ -400,6 +403,13 @@ class Time2StateDetector(BaseSegmenter):
                 return np.array([], dtype=int)  # No change points for short series
             else:
                 return np.zeros(n_timepoints, dtype=int)  # All points in segment 0
+
+        fitted_channels = self.encoder_.encoder.in_channels
+        if n_channels != fitted_channels:
+            raise ValueError(
+                f"X has {n_channels} channels, but Time2StateDetector was fitted on "
+                f"{fitted_channels}"
+            )
 
         # Initialize the main model with fitted components
         t2s_model = Time2State(
