@@ -270,6 +270,8 @@ class ClapDetector(BaseSegmenter):
         # ClaSP's compiled FFT path uses float64 intermediates.
         if X.dtype == np.float32:
             X = X.astype(np.float64)
+        if np.issubdtype(X.dtype, np.integer):
+            X = X.astype(float)
         self.ts_len_ = X.shape[0]
 
         self._clap = CLaP(
