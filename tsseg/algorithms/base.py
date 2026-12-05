@@ -420,6 +420,8 @@ class BaseSeriesEstimator(BaseAeonEstimator):
         if axis not in (0, 1):
             raise ValueError(f"Input axis should be 0 or 1, saw {axis}")
 
+        # Adding a channel dimension must not turn a vector into axis-1 input.
+        transpose = axis == 1 and getattr(X, "ndim", None) == 2
         inner_type_name = self.get_tag("X_inner_type")
         if isinstance(inner_type_name, list):
             inner_type_name = inner_type_name[0]
@@ -444,10 +446,10 @@ class BaseSeriesEstimator(BaseAeonEstimator):
         if isinstance(X, np.ndarray):
             if X.ndim == 1:
                 X = X[:, np.newaxis]
-            elif X.ndim == 2 and axis == 1:
+            elif transpose:
                 X = X.T
         elif isinstance(X, pd.DataFrame):
-            if axis == 1:
+            if transpose:
                 X = X.transpose()
 
         return X
