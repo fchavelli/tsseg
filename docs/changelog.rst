@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``ClaspDetector`` and ``ClapDetector`` now accept ``float32`` inputs in
+  guided and learned segmentation. Their ClaSP stage previously failed Numba
+  compilation when mixing float32 input with float64 FFT intermediates.
+  Computation promotes float32 values to float64 without modifying the input.
 * ``FOCuSDetector`` accepts multivariate streams: MD-FOCuS (Pishchagina et
   al., JRSS-B 2026) detects a change in the mean of every channel at the
   same time, with the exact likelihood ratio (sum of the channel statistics)
