@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix pickling fitted ``ClaspDetector`` instances by excluding the temporary
+  segmentation queue and its thread locks from the saved model state.
+  Predictions and refitting behavior are preserved after loading.
 * New online detector ``MSSADetector`` (mSSA-CPD, Alanqary, Alomar and Shah,
   NeurIPS 2021), reimplemented from the paper: the subspace of the lagged
   vectors of a stacked Page matrix of past points (every channel), and a
