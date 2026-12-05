@@ -12,6 +12,17 @@ Unreleased
 * ``Time2StateDetector`` and ``E2USDDetector`` now report missing or extra
   channels in encoded predictions with ``ValueError``, including the received
   and fitted channel counts, before calling the trained PyTorch encoder.
+* New online detector ``MSSADetector`` (mSSA-CPD, Alanqary, Alomar and Shah,
+  NeurIPS 2021), reimplemented from the paper: the subspace of the lagged
+  vectors of a stacked Page matrix of past points (every channel), and a
+  CUSUM of the squared distance of the last lagged vectors to it, minus a
+  shift; a change is detected when the CUSUM reaches the threshold, and the
+  detector restarts with a new base matrix from the detection time. Both
+  variants of the paper: the subspace re-estimated at each point (mSSA-MW,
+  default) or kept for each run (``moving_window=False``). Order, shift and
+  threshold by the paper's data-driven procedure (energy rule, noise
+  variance, cross-validation) on each base matrix, unless given. Univariate
+  and multivariate, unsupervised, bounded memory.
 * Clarify IGTS parameter guidance: ``k_max`` is a fixed change-point budget,
   ``step`` controls its candidate grid, and input augmentation is automatic
   for both univariate and multivariate series. Detector behavior is unchanged.
