@@ -345,6 +345,8 @@ class EAggloDetector(BaseSegmenter):
         # Numba accepts only native byte order; preserve dtype and precision.
         if not data.dtype.isnative:
             data = data.astype(data.dtype.newbyteorder("="))
+        if np.issubdtype(data.dtype, np.integer):
+            data = data.astype(float)
         _initialize_distances(data, boundaries, self.alpha, self.distances)
 
         np.fill_diagonal(self.distances, 0)

@@ -237,6 +237,8 @@ class ClaspDetector(BaseSegmenter):
         # Numba accepts only native byte order; retain the raw snapshot above.
         if not X.dtype.isnative:
             X = X.astype(X.dtype.newbyteorder("="))
+        if np.issubdtype(X.dtype, np.integer):
+            X = X.astype(float)
         effective_n_segments = self.n_segments
         if self.n_change_points is not None:
             effective_n_segments = int(self.n_change_points) + 1

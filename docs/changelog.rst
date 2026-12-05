@@ -12,6 +12,11 @@ Unreleased
 * Fix ``ClapDetector``, ``ClaspDetector`` and ``EAggloDetector`` failing on
   non-native byte-order float64 arrays. Convert to native byte order before
   the Numba backend without changing precision or caller data.
+* Fix integer inputs to ``GreedyGaussianDetector``, ``EAggloDetector``,
+  ``ClapDetector`` and ``ClaspDetector`` by converting their values to floats
+  before numerical kernels. Integer series previously caused overflowing
+  covariance products in GGS or compilation errors in the distance kernels.
+  Floating-point inputs and caller-owned arrays are unchanged.
 * New online detector ``MSSADetector`` (mSSA-CPD, Alanqary, Alomar and Shah,
   NeurIPS 2021), reimplemented from the paper: the subspace of the lagged
   vectors of a stacked Page matrix of past points (every channel), and a

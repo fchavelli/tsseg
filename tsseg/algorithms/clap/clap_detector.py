@@ -270,6 +270,8 @@ class ClapDetector(BaseSegmenter):
         # Numba accepts only native byte order; retain the raw snapshot above.
         if not X.dtype.isnative:
             X = X.astype(X.dtype.newbyteorder("="))
+        if np.issubdtype(X.dtype, np.integer):
+            X = X.astype(float)
         self.ts_len_ = X.shape[0]
 
         self._clap = CLaP(
