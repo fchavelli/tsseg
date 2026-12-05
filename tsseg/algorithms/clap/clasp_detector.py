@@ -234,6 +234,8 @@ class ClaspDetector(BaseSegmenter):
 
         # a copy: an array modified in place after fit is a new series
         self._X = X.copy()
+        if np.issubdtype(X.dtype, np.integer):
+            X = X.astype(float)
         effective_n_segments = self.n_segments
         if self.n_change_points is not None:
             effective_n_segments = int(self.n_change_points) + 1
