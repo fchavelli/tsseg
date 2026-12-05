@@ -342,6 +342,9 @@ class EAggloDetector(BaseSegmenter):
             X.set_index(self._member)
         boundaries = np.r_[0, np.cumsum(self.sizes[: self.n_cluster]).astype(int)]
         data = X.to_numpy()
+        # Numba cannot lower half-precision arrays in the distance kernels.
+        if data.dtype.type is np.float16:
+            data = data.astype(float)
         if np.issubdtype(data.dtype, np.integer):
             data = data.astype(float)
         _initialize_distances(data, boundaries, self.alpha, self.distances)

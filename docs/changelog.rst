@@ -9,6 +9,11 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix half-precision inputs to ``ClapDetector``, ``ClaspDetector``,
+  ``EAggloDetector`` and ``GreedyGaussianDetector`` by promoting working values
+  before numerical kernels. These inputs previously caused compilation errors
+  or loss of covariance definiteness. Caller arrays and raw fitted snapshots
+  retain their original values and precision.
 * ``Time2StateDetector`` and ``E2USDDetector`` now report missing or extra
   channels in encoded predictions with ``ValueError``, including the received
   and fitted channel counts, before calling the trained PyTorch encoder.
