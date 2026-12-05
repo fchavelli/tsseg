@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix ``ClapDetector``, ``ClaspDetector`` and ``EAggloDetector`` failing on
+  non-native byte-order float64 arrays. Convert to native byte order before
+  the Numba backend without changing precision or caller data.
 * ``Time2StateDetector`` and ``E2USDDetector`` now report missing or extra
   channels in encoded predictions with ``ValueError``, including the received
   and fitted channel counts, before calling the trained PyTorch encoder.
