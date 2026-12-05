@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix ``EAggloDetector`` with one-dimensional NumPy arrays or pandas Series
+  and ``axis=1``. Input conversion now retains the full univariate time axis
+  instead of treating the data as one observation with many channels, which
+  returned no change points or rejected valid initial blocks.
 * ``Time2StateDetector`` and ``E2USDDetector`` now report missing or extra
   channels in encoded predictions with ``ValueError``, including the received
   and fitted channel counts, before calling the trained PyTorch encoder.

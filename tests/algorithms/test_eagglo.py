@@ -57,6 +57,31 @@ def test_initial_blocks():
     assert list(EAggloDetector(member=member).fit_predict(x)) == [100, 200]
 
 
+@pytest.mark.parametrize("as_series", [False, True], ids=["ndarray", "series"])
+@pytest.mark.parametrize("axis", [0, 1])
+@pytest.mark.parametrize("axis_override", [False, True])
+@pytest.mark.parametrize("initial_blocks", [False, True])
+def test_one_dimensional_inputs_keep_time_along_rows(
+    as_series, axis, axis_override, initial_blocks
+):
+    x = np.repeat([0.0, 4.0, -1.0], 20)
+    x += np.random.default_rng(25).normal(0, 0.1, len(x))
+    member = np.repeat(np.arange(6), 10) if initial_blocks else None
+    reference = EAggloDetector(member=member).fit(x)
+    expected = reference.predict(x)
+    np.testing.assert_array_equal(expected, [20, 40])
+    X = pd.Series(x, index=np.arange(len(x))[::-1], name="signal") if as_series else x
+    detector = EAggloDetector(member=member, axis=0 if axis_override else axis)
+    kwargs = {"axis": axis} if axis_override else {}
+
+    np.testing.assert_array_equal(detector.fit_predict(X, **kwargs), expected)
+    np.testing.assert_array_equal(detector.predict(X, **kwargs), expected)
+    assert detector._X.shape == (len(x), 1)
+    np.testing.assert_array_equal(detector._X.to_numpy()[:, 0], x)
+    for name in ["merged_", "gof_", "cluster_"]:
+        np.testing.assert_array_equal(getattr(detector, name), getattr(reference, name))
+
+
 @pytest.mark.parametrize("labels", [[-1, 0, 1], [0, 0.5, 1]])
 def test_sorted_initial_cluster_labels_do_not_change_partition(labels):
     """Relabelling the same initial blocks must preserve the segmentation."""
