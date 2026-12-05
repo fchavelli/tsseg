@@ -21,6 +21,16 @@ Unreleased
   ``n_warmup`` points train the prior. NumPy port of the C++ core of the
   authors' package ``bagel-changepoint`` 1.8.2 (GPL-2.0-or-later).
   Univariate, unsupervised.
+* New online detector ``OCDDetector`` (ocd, Chen, Wang and Samworth, JRSS-B
+  2022): online detection of a change in the mean of a high-dimensional
+  Gaussian stream. Per-coordinate CUSUMs against alternatives of a signed
+  dyadic grid of scales feed a diagonal statistic and dense and sparse
+  off-diagonal statistics, with Monte Carlo thresholds for a target patience
+  (default 5000 points). Port of the authors' R package ocd 1.1 (GPL-3); the
+  baseline mean and standard deviation are estimated on the first
+  ``n_baseline`` points (by default 100 per channel, at least 200) and again
+  after each detection, and the event position is the start of the tail that
+  fired. Univariate and multivariate, unsupervised, constant memory.
 * ``FOCuSDetector`` accepts multivariate streams: MD-FOCuS (Pishchagina et
   al., JRSS-B 2026) detects a change in the mean of every channel at the
   same time, with the exact likelihood ratio (sum of the channel statistics)

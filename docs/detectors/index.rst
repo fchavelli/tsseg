@@ -66,6 +66,7 @@ Change point detection
    mssa
    newma
    npfocus
+   ocd
    pelt
    prophet
    rulsif
@@ -117,8 +118,8 @@ An online detector (tag ``capability:online``, base class
 :doc:`Bagel <bagel>`, :doc:`BOCD online <bocd_online>`,
 :doc:`ChangeFinder online <changefinder_online>`,
 :doc:`ClaSS <class>`, :doc:`FLOSS <floss>`, :doc:`FOCuS <focus>`,
-:doc:`gridcp <gridcp>`, :doc:`mSSA-CPD <mssa>`, :doc:`NEWMA <newma>` and
-:doc:`NP-FOCuS <npfocus>`) also ingests a stream:
+:doc:`gridcp <gridcp>`, :doc:`mSSA-CPD <mssa>`, :doc:`NEWMA <newma>`,
+:doc:`NP-FOCuS <npfocus>` and :doc:`ocd <ocd>`) also ingests a stream:
 
 * ``update(X)`` takes new points (a scalar, ``k`` univariate points, or a
   ``(k, n_channels)`` block) and returns the change points detected meanwhile

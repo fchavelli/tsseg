@@ -258,6 +258,10 @@ METHODS = [
     _m("mSSA-CPD", "MSSADetector", "mssa", "profile", "model",
        "online: CUSUM of the distance to the subspace of a stacked Page matrix",
        "Alanqary et al. (2021), NeurIPS", "dnwl"),
+    _m("ocd", "OCDDetector", "ocd", "profile", "model",
+       "online: multiscale likelihood ratio tests of a mean change, "
+       "aggregated across coordinates",
+       "Chen et al. (2022), JRSS-B", "d^2 n log d"),
     _m("SST", "SSTDetector", "sst", "profile", "model",
        "subspaces of past and future Hankel matrices",
        "Idé & Tsuda (2007), SDM; Weber & Lenz (2025), IEEE Access", "nl log l"),
