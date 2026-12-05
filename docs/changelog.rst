@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``Time2StateDetector`` and ``E2USDDetector`` now report missing or extra
+  channels in encoded predictions with ``ValueError``, including the received
+  and fitted channel counts, before calling the trained PyTorch encoder.
 * Fix integer inputs to ``GreedyGaussianDetector``, ``EAggloDetector``,
   ``ClapDetector`` and ``ClaspDetector`` by converting their values to floats
   before numerical kernels. Integer series previously caused overflowing
