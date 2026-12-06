@@ -2,7 +2,7 @@ Bagel
 =====
 
 Bagel – Bayesian online change point detection for linear models, at a
-constant cost per point by merging change candidates.
+bounded posterior-particle count by merging change candidates.
 
 Description
 -----------
@@ -27,8 +27,7 @@ no change is ``p0``, and the change location is uniform given a change.
 
 Each candidate change time is a particle: its weight and the posterior of the
 parameters given a change there, updated by a predictive density and a
-Kalman-type step at each point (Theorems 2.1 to 2.4 of the paper). To keep a
-constant cost, when the particles exceed ``max_particles`` Bagel merges the
+Kalman-type step at each point (Theorems 2.1 to 2.4 of the paper). To bound the posterior-particle count, when the particles exceed ``max_particles`` Bagel merges the
 neighbouring pair that minimises the weight of the older candidate times the
 total variation distance between their posteriors of the post-change
 parameters; the relative weights inside each merged group are kept, so the
@@ -46,10 +45,11 @@ See :ref:`online-detectors` for the ``update`` API and the events it returns.
 | **Supervision:** unsupervised
 | **Scope:** univariate (change in mean, or in level and slope; Gaussian
   noise of unknown or known variance)
-| **Complexity:** :math:`O(M)` time per point with :math:`M` =
-  ``max_particles``, plus the recomputation of the posterior over the
-  current segment at each detection; memory :math:`O(n)` (the points of the
-  current segment and the relative weights of the merged candidates)
+| **Complexity:** posterior updates :math:`O(M)` for fixed model dimension,
+  with :math:`M` = ``max_particles``; historical-weight copying can add
+  :math:`O(n)` per merge and quadratic cumulative work over a segment.
+  Restart-prior recomputation scans the segment at a detection. Memory
+  :math:`O(M+n)`, excluding the base event log, where *n* is segment length.
 
 Parameters
 ----------
@@ -141,7 +141,8 @@ warm-up centres and scales it. The paper calibrates the threshold on
 change-free data, for a 5 % false alarm rate on 2,000 points (Section 3.2).
 On Gaussian white noise, with the other defaults, the largest statistic over
 2,000 points after the warm-up has a 95th percentile of 1.78 and a 99th
-percentile of 4.03 (500 streams). The default threshold, 4.0, targets 1 %:
+percentile of 4.03 (500 streams). The default threshold, 4.0, targets 1 % in this finite Gaussian calibration
+(not universal false-alarm control):
 each detection restarts the analysis with a prior learnt from the few points
 since the change, which adds alarms (on 40 streams with three changes in mean
 of 1 to 3 standard deviations, 15 spurious detections at 1.8 and 2 at 4.0,
@@ -198,3 +199,15 @@ References
 Yang, Z., Fearnhead, P. and Grose, D. (2026). Bagel: A fast Bayesian online
 changepoint detection algorithm for linear models via posterior merging.
 arXiv:2611.03230. https://arxiv.org/abs/2611.03230
+
+Integration decisions
+---------------------
+
+The retained adapter uses upstream candidate-relative slope coordinates for
+merge distances (Q1), an independent prior with restart conditioning (Q2),
+and a budget counting the no-change particle (Q3). A budget of M thus allows
+M-1 change representatives. Common-origin distances and dependent-prior paper
+simulations need separate validation. Defaults (Q4) apply only within the
+documented simulation scope: p0, model, horizon, warm-up and restart policy
+qualify calibration. Historical-weight storage remains growing; its lazy
+replacement is a deferred optimization requiring posterior/reference parity.

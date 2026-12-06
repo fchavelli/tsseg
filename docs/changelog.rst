@@ -43,13 +43,17 @@ Unreleased
   single change occurred in a linear Gaussian model, a change in mean
   (default) or in level and slope (``model="slope"``), with an unknown
   (default) or known noise variance. Neighbouring change candidates are
-  merged by weighted total variation, for a constant cost per point. A
+  merged by weighted total variation to bound the posterior-particle count;
+  historical-weight storage grows with segment length. A
   change is detected when ``-log`` of the posterior probability of no change
   exceeds the threshold, at the posterior mode of its location; the analysis
   then restarts with the post-change posterior as prior. The first
   ``n_warmup`` points train the prior. NumPy port of the C++ core of the
   authors' package ``bagel-changepoint`` 1.8.2 (GPL-2.0-or-later).
-  Univariate, unsupervised.
+  Univariate, unsupervised. The adapter documents its slope-coordinate,
+  prior and particle-budget choices, finite calibration scope, and potentially
+  quadratic historical-weight bookkeeping; bounded particles do not imply
+  constant update cost.
 * ``GridCPDetector.update`` no longer keeps a view of the caller's array.
   With the shift-invariant scores (``cusum``, ``gaussian_mean``, the
   default, and ``gaussian_mean_or_variance``), the first point of each run

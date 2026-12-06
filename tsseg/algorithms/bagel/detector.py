@@ -129,7 +129,7 @@ class BagelDetector(BaseOnlineSegmenter):
     mean (``model="mean"``) or in level and slope (``model="slope"``), with
     conjugate priors. Each candidate change time is a particle with its
     posterior of the parameters; the posterior is exact until the particles
-    exceed a budget, and to keep a constant cost per point Bagel then
+    exceed a budget, and to bound posterior updates Bagel then
     merges neighbouring candidates whose post-change parameters are close
     (the pair that minimises the weight times the total variation distance
     between their posteriors), and keeps the relative weights inside each
@@ -246,7 +246,10 @@ class BagelDetector(BaseOnlineSegmenter):
     **Memory.** The points of the current analysis are kept, to recompute
     the posterior at a detection, as well as the relative weights of the
     merged candidates: memory grows with the length of the current segment.
-    The cost per point is proportional to ``max_particles``.
+    Posterior updates cost O(max_particles) for fixed model dimension, but
+    merging historical location weights can copy O(n) entries per point.
+    Cumulative bookkeeping can be quadratic in segment length n; the total
+    update cost is not constant, even with a fixed particle budget.
 
     **Not implemented.** The pruning strategies the paper compares Bagel
     with (LP-P, LP-M), a geometric prior on the change location (``p < 1``),
