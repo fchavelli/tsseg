@@ -198,7 +198,9 @@ class _GridCPStream:
         run = self.run
         if self.score in _SHIFT_INVARIANT:
             if run.origin is None:
-                run.origin = x
+                # A copy: ``x`` is a view of the caller's array, which may be
+                # refilled after ``update`` returns.
+                run.origin = np.array(x, dtype=np.float64)
             x = x - run.origin
         run.update(x)
         if run.n < 2:
