@@ -276,6 +276,13 @@ class TiccDetector(BaseSegmenter):
         -------
         self
         """
+        if self.threshold != 2e-5:
+            warnings.warn(
+                "TiccDetector.threshold is inactive and will be removed in a "
+                "future breaking release; ADMM tolerances are fixed at 1e-6.",
+                FutureWarning,
+                stacklevel=3,
+            )
         # a copy: an array modified in place after fit is a new series
         self._X = X.copy()
         n_timepoints, n_channels = X.shape
