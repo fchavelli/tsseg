@@ -139,6 +139,25 @@ class SDAR:
     # Score helpers
     # ------------------------------------------------------------------
 
+    def score_observation(
+        self, x_new: float, *, score: str, score_model: str = "predictive"
+    ) -> tuple[float, float]:
+        """Score under the preceding model, then retain the updated state.
+
+        ``legacy`` preserves the historical updated-variance logarithmic loss.
+        Both modes learn identical model parameters; quadratic loss is unchanged.
+        """
+        if score_model not in {"predictive", "legacy"}:
+            raise ValueError("score_model must be 'predictive' or 'legacy'")
+        if score not in {"logarithmic", "quadratic"}:
+            raise ValueError("score must be 'logarithmic' or 'quadratic'")
+        previous_sigma = self._sigma
+        prediction, updated_sigma = self.update(x_new)
+        if score == "quadratic":
+            return self.quadratic_loss(x_new, prediction), prediction
+        sigma = previous_sigma if score_model == "predictive" else updated_sigma
+        return self.log_loss(x_new, prediction, sigma), prediction
+
     def log_loss(self, x_new: float, x_hat: float, sigma: float) -> float:
         """Logarithmic loss (negative log-likelihood under Gaussian)."""
         return 0.5 * np.log(2 * np.pi * sigma) + 0.5 * (x_new - x_hat) ** 2 / sigma

@@ -27,9 +27,18 @@ class _ScoreStream:
     for stage 2 to start (``2 * n_init + T`` points).
     """
 
-    def __init__(self, order: int, discount: float, T: int, score: str) -> None:
+    def __init__(
+        self,
+        order: int,
+        discount: float,
+        T: int,
+        score: str,
+        score_model: str = "predictive",
+    ) -> None:
         self.T = T
         self.use_log = score == "logarithmic"
+        self.score = score
+        self.score_model = score_model
         self.n_init = max(2 * order, 30)
         self.warmup = self.n_init + T  # first index of y fed to stage 2
         self.start2 = self.warmup + self.n_init  # first stage-2 score
@@ -43,10 +52,9 @@ class _ScoreStream:
         self.t = 0  # index of the next point
 
     def _loss(self, model: SDAR, value: float) -> tuple[float, float]:
-        pred, sigma = model.update(value)
-        if self.use_log:
-            return model.log_loss(value, pred, sigma), pred
-        return model.quadratic_loss(value, pred), pred
+        return model.score_observation(
+            value, score=self.score, score_model=self.score_model
+        )
 
     def _average(self, ring: np.ndarray) -> float:
         # Same convolution as ChangeFinderDetector._moving_average, so that
@@ -101,6 +109,7 @@ class _AlarmStream:
             detector.discount,
             detector.smooth_window,
             detector.score,
+            detector.score_model,
         )
         T = detector.smooth_window
         #: first index whose change score averages T stage-2 scores
@@ -191,6 +200,11 @@ class ChangeFinderOnlineDetector(BaseOnlineSegmenter):
     score : {"logarithmic", "quadratic"}, default="logarithmic"
         Loss of both stages: Gaussian negative log-likelihood or squared
         prediction error.
+    score_model : {"predictive", "legacy"}, default="predictive"
+        Use the previous model's variance for predictive logarithmic loss.
+        ``"legacy"`` reproduces historical updated-variance scores. Recalibrate
+        fixed thresholds and recompute results when changing modes; quadratic
+        loss is unchanged.
     threshold : float or None, default=None
         Alarm threshold on the change point score. ``None`` uses, at each
         point, ``mean + threshold_factor * std`` of the positive scores seen
@@ -213,10 +227,10 @@ class ChangeFinderOnlineDetector(BaseOnlineSegmenter):
     :class:`ChangeFinderDetector` with the same ``order``, ``discount``,
     ``smooth_window`` and ``score``: both use the same SDAR code, and every
     value depends on past points only. As in the batch class, the
-    logarithmic loss of a point uses the residual variance already updated
-    with that point, where the paper's score is the loss under the model
-    learned up to the previous point (equation (1), Fig. 1); the predicted
-    mean is the previous model's. The first ``max(2 * order, 30)`` points
+    default logarithmic loss uses the mean and residual variance learned up
+    to the previous point (equation (1), Fig. 1). ``score_model="legacy"``
+    instead uses variance already updated with that point, preserving old
+    results. The first ``max(2 * order, 30)`` points
     initialise the first model (Yule-Walker estimates) and the second model
     is initialised on as many averaged scores, where the paper learns online
     from the start (Section 3.1) with dummy scores for the first averages
@@ -298,6 +312,10 @@ class ChangeFinderOnlineDetector(BaseOnlineSegmenter):
             constraint=StrOptions({"logarithmic", "quadratic"}),
             description="Loss of both stages.",
         ),
+        "score_model": ParamDef(
+            constraint=StrOptions({"predictive", "legacy"}),
+            description="Previous-model predictive loss or legacy updated variance.",
+        ),
         "threshold": ParamDef(
             constraint=Interval(float, None, None, Closed.NEITHER),
             nullable=True,
@@ -325,12 +343,14 @@ class ChangeFinderOnlineDetector(BaseOnlineSegmenter):
         threshold: float | None = None,
         threshold_factor: float = 2.0,
         min_distance: int = 20,
+        score_model: str = "predictive",
         axis: int = 0,
     ) -> None:
         self.order = order
         self.discount = discount
         self.smooth_window = smooth_window
         self.score = score
+        self.score_model = score_model
         self.threshold = threshold
         self.threshold_factor = threshold_factor
         self.min_distance = min_distance

@@ -31,7 +31,9 @@ def _ar2_jumps(seed=0, n=4000, every=1000, delta=5.0):
 
 def _online_scores(x, **params):
     det = ChangeFinderOnlineDetector(**params)
-    stream = _ScoreStream(det.order, det.discount, det.smooth_window, det.score)
+    stream = _ScoreStream(
+        det.order, det.discount, det.smooth_window, det.score, det.score_model
+    )
     return np.array([stream.step(v)[1] for v in x])
 
 
@@ -43,8 +45,9 @@ def _online_scores(x, **params):
         {"score": "quadratic"},
         {"smooth_window": 1},
         {"order": 20},
+        {"score_model": "legacy"},
     ],
-    ids=["default", "test-params", "quadratic", "no-smoothing", "order-20"],
+    ids=["default", "test-params", "quadratic", "no-smoothing", "order-20", "legacy"],
 )
 def test_scores_equal_the_batch_scores(params):
     x = _shifts()

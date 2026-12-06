@@ -33,6 +33,18 @@ making ChangeFinder efficient for long time series.
 | **Complexity:** :math:`O(d\,n + n\,k^{3})` where *k* is the AR order
   (``"l2"`` strategy; ``"ensembling"``: :math:`O(d\,n\,k^{3})`)
 
+Scoring compatibility
+---------------------
+
+The default ``score_model="predictive"`` uses the preceding model's mean
+and residual variance in the logarithmic loss at both stages. Historical
+TSSEG results used variance updated with the point being scored. Set
+``score_model="legacy"`` to reproduce that behavior. Quadratic loss and
+model updates are unchanged. Batch and online classes use the same scoring
+mode; fixed thresholds need recalibration and affected benchmark scores
+need recomputation when changing modes. No universal recalibrated threshold
+is implied by this correction.
+
 Parameters
 ----------
 
@@ -61,6 +73,10 @@ Parameters
      - ``"logarithmic"``
      - Scoring function: ``"logarithmic"`` (neg. log-likelihood) or
        ``"quadratic"`` (squared prediction error).
+   * - ``score_model``
+     - str
+     - ``"predictive"``
+     - Previous-model loss; ``"legacy"`` retains updated-variance scores.
    * - ``n_cps``
      - int / None
      - ``None``

@@ -60,6 +60,11 @@ class ChangeFinderDetector(BaseSegmenter):
     score : str, default="logarithmic"
         Scoring function: ``"logarithmic"`` (negative log-likelihood) or
         ``"quadratic"`` (squared prediction error).
+    score_model : {"predictive", "legacy"}, default="predictive"
+        Predictive logarithmic loss uses the model learned before the point,
+        including its residual variance. ``"legacy"`` reproduces historical
+        updated-variance scoring. Quadratic loss is unchanged. Fixed thresholds
+        and saved benchmark scores must be recalibrated when switching modes.
     n_cps : int or None, default=None
         Number of change points to return: the ``n_cps`` highest local maxima
         of the score curve that lie at least ``min_distance`` apart, whether
@@ -128,6 +133,10 @@ class ChangeFinderDetector(BaseSegmenter):
         "score": ParamDef(
             constraint=StrOptions({"logarithmic", "quadratic"}),
             description="Scoring function for outlier scores.",
+        ),
+        "score_model": ParamDef(
+            constraint=StrOptions({"predictive", "legacy"}),
+            description="Previous-model predictive loss or legacy updated variance.",
         ),
         "n_cps": ParamDef(
             constraint=Interval(int, 0, None, Closed.LEFT),
@@ -205,12 +214,14 @@ class ChangeFinderDetector(BaseSegmenter):
         threshold_factor: float = 2.0,
         min_distance_fraction: float = 0.0,
         consensus: float = 0.0,
+        score_model: str = "predictive",
         axis: int = 0,
     ) -> None:
         self.order = order
         self.discount = discount
         self.smooth_window = smooth_window
         self.score = score
+        self.score_model = score_model
         self.n_cps = n_cps
         self.threshold = threshold
         self.min_distance = min_distance
@@ -233,7 +244,6 @@ class ChangeFinderDetector(BaseSegmenter):
         n = len(signal)
         k = self.order
         T = self.smooth_window
-        use_log = self.score == "logarithmic"
 
         # ---- Stage 1: SDAR on raw signal ----
         sdar1 = SDAR(order=k, discount=self.discount)
@@ -242,11 +252,9 @@ class ChangeFinderDetector(BaseSegmenter):
 
         scores1 = np.zeros(n)
         for t in range(init_len, n):
-            x_hat, sigma = sdar1.update(signal[t])
-            if use_log:
-                scores1[t] = sdar1.log_loss(signal[t], x_hat, sigma)
-            else:
-                scores1[t] = sdar1.quadratic_loss(signal[t], x_hat)
+            scores1[t], _ = sdar1.score_observation(
+                signal[t], score=self.score, score_model=self.score_model
+            )
 
         # Back-fill the init region with the median score so that stage 2
         # does not see an artificial jump from 0 to real scores.
@@ -272,11 +280,9 @@ class ChangeFinderDetector(BaseSegmenter):
 
         scores2 = np.zeros(n)
         for t in range(start2, n):
-            y_hat, sigma2 = sdar2.update(y[t])
-            if use_log:
-                scores2[t] = sdar2.log_loss(y[t], y_hat, sigma2)
-            else:
-                scores2[t] = sdar2.quadratic_loss(y[t], y_hat)
+            scores2[t], _ = sdar2.score_observation(
+                y[t], score=self.score, score_model=self.score_model
+            )
 
         # ---- Moving average (stage 2 → final CP scores) ----
         cp_scores = self._moving_average(scores2, T)

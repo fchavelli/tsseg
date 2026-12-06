@@ -30,7 +30,7 @@ express (one order and one loss for both stages, as ``ChangeFinderDetector``).
 Reference (read off Fig. 8, CF curve): averaged benefit about 0.75 at a false
 alarm rate of 0 and up to about 0.87 at 0.1.
 
-Result (2026-11-30): averaged benefit 0.783 at a false alarm rate of 0
+Historical legacy-mode result (2026-11-30; predictive mode needs a new run): averaged benefit 0.783 at a false alarm rate of 0
 (threshold at the 0.99 quantile) and 0.901 at 0.077 (0.98 quantile), 3
 points above the paper at both. Departures: second-stage order and loss, an alarm per
 upward crossing of the threshold (the paper alarms at every point above it
@@ -58,7 +58,13 @@ pytestmark = pytest.mark.reproduction
 N_POINTS = 10_000
 CHANGE_POINTS = np.arange(1000, N_POINTS, 1000)
 SEEDS = range(10)
-PARAMS = {"order": 2, "discount": 0.02, "smooth_window": 5, "min_distance": 20}
+PARAMS = {
+    "order": 2,
+    "discount": 0.02,
+    "smooth_window": 5,
+    "min_distance": 20,
+    "score_model": "legacy",
+}
 QUANTILES = (0.95, 0.97, 0.98, 0.985, 0.99, 0.995)
 
 #: Fig. 8, CF curve: (false alarm rate, averaged benefit), read off the plot.
@@ -98,7 +104,9 @@ def test_changefinder_online_benefit_curve():
     scores = []
     for x in series:
         det = ChangeFinderOnlineDetector(**PARAMS)
-        stream = _ScoreStream(det.order, det.discount, det.smooth_window, det.score)
+        stream = _ScoreStream(
+            det.order, det.discount, det.smooth_window, det.score, det.score_model
+        )
         s = np.array([stream.step(v)[1] for v in x])
         scores.append(s[s > 0])
     pooled = np.concatenate(scores)
