@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix pickling fitted ``ClaspDetector`` instances by excluding the temporary
+  segmentation queue and its thread locks from the saved model state.
+  Predictions and refitting behavior are preserved after loading.
 * ``ClaspDetector`` and ``ClapDetector`` now accept ``float32`` inputs in
   guided and learned segmentation. Their ClaSP stage previously failed Numba
   compilation when mixing float32 input with float64 FFT intermediates.
