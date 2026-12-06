@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix ``EAggloDetector`` with one-dimensional NumPy arrays or pandas Series
+  and ``axis=1``. Input conversion now retains the full univariate time axis
+  instead of treating the data as one observation with many channels, which
+  returned no change points or rejected valid initial blocks.
 * Fix half-precision inputs to ``ClapDetector``, ``ClaspDetector``,
   ``EAggloDetector`` and ``GreedyGaussianDetector`` by promoting working values
   before numerical kernels. These inputs previously caused compilation errors

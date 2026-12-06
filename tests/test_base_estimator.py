@@ -548,11 +548,21 @@ def test_two_dimensional_inputs_reach_fit_as_an_array(X, make_X):
 
 @pytest.mark.parametrize("make_x", [np.asarray, pd.Series], ids=["ndarray", "series"])
 @pytest.mark.parametrize("axis", [0, 1])
-def test_univariate_inputs_get_a_channel_dimension(make_x, axis):
+@pytest.mark.parametrize(
+    "cls", [_Segmenter, _DataFrameSegmenter, _ListInnerTypeSegmenter]
+)
+@pytest.mark.parametrize("axis_override", [False, True])
+def test_univariate_inputs_get_a_channel_dimension(make_x, axis, cls, axis_override):
     x = np.arange(N_TIMEPOINTS, dtype=float)
-    est = _Segmenter(axis=axis).fit(make_x(x))
+    est = cls(axis=0 if axis_override else axis)
+    kwargs = {"axis": axis} if axis_override else {}
+    est.fit(make_x(x), **kwargs)
     assert est.X_fit_.shape == (N_TIMEPOINTS, 1)
-    np.testing.assert_array_equal(est.X_fit_.ravel(), x)
+    np.testing.assert_array_equal(np.asarray(est.X_fit_)[:, 0], x)
+    assert est._data_context == {"n_samples": N_TIMEPOINTS, "n_channels": 1}
+    np.testing.assert_array_equal(est.predict(make_x(x), **kwargs), [N_TIMEPOINTS // 2])
+    assert est.X_predict_.shape == (N_TIMEPOINTS, 1)
+    np.testing.assert_array_equal(np.asarray(est.X_predict_)[:, 0], x)
 
 
 @pytest.mark.parametrize(
