@@ -17,6 +17,21 @@ Unreleased
   from a reused buffer emitted no alarm. A single call on a whole series and
   ``predict`` were not affected. A generic test now streams every online
   detector from a reused buffer.
+* Fix ``EAggloDetector`` with one-dimensional NumPy arrays or pandas Series
+  and ``axis=1``. Input conversion now retains the full univariate time axis
+  instead of treating the data as one observation with many channels, which
+  returned no change points or rejected valid initial blocks.
+* Fix half-precision inputs to ``ClapDetector``, ``ClaspDetector``,
+  ``EAggloDetector`` and ``GreedyGaussianDetector`` by promoting working values
+  before numerical kernels. These inputs previously caused compilation errors
+  or loss of covariance definiteness. Caller arrays and raw fitted snapshots
+  retain their original values and precision.
+* Fix ``ClapDetector``, ``ClaspDetector`` and ``EAggloDetector`` failing on
+  non-native byte-order float64 arrays. Convert to native byte order before
+  the Numba backend without changing precision or caller data.
+* Fix pickling fitted ``ClaspDetector`` instances by excluding the temporary
+  segmentation queue and its thread locks from the saved model state.
+  Predictions and refitting behavior are preserved after loading.
 * ``ClaspDetector`` and ``ClapDetector`` now accept ``float32`` inputs in
   guided and learned segmentation. Their ClaSP stage previously failed Numba
   compilation when mixing float32 input with float64 FFT intermediates.

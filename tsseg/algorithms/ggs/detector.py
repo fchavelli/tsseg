@@ -209,6 +209,9 @@ class _GGS:
         index: change point index
         gll: gained log likelihood
         """
+        # Accumulating half-precision products can make covariance indefinite.
+        if data.dtype.type is np.float16:
+            data = data.astype(float)
         # Integer outer products overflow before the covariance is formed.
         if np.issubdtype(data.dtype, np.integer):
             data = data.astype(float)
