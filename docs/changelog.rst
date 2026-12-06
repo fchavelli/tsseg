@@ -12,6 +12,9 @@ Unreleased
 * Fix ``ClapDetector``, ``ClaspDetector`` and ``EAggloDetector`` failing on
   non-native byte-order float64 arrays. Convert to native byte order before
   the Numba backend without changing precision or caller data.
+* Fix pickling fitted ``ClaspDetector`` instances by excluding the temporary
+  segmentation queue and its thread locks from the saved model state.
+  Predictions and refitting behavior are preserved after loading.
 * ``ClaspDetector`` and ``ClapDetector`` now accept ``float32`` inputs in
   guided and learned segmentation. Their ClaSP stage previously failed Numba
   compilation when mixing float32 input with float64 FFT intermediates.
