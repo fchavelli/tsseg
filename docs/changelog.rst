@@ -9,6 +9,11 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix half-precision inputs to ``ClapDetector``, ``ClaspDetector``,
+  ``EAggloDetector`` and ``GreedyGaussianDetector`` by promoting working values
+  before numerical kernels. These inputs previously caused compilation errors
+  or loss of covariance definiteness. Caller arrays and raw fitted snapshots
+  retain their original values and precision.
 * Fix ``ClapDetector``, ``ClaspDetector`` and ``EAggloDetector`` failing on
   non-native byte-order float64 arrays. Convert to native byte order before
   the Numba backend without changing precision or caller data.
