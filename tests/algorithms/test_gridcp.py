@@ -387,6 +387,27 @@ def test_shift_invariant_scores_keep_precision_far_from_zero(score):
     np.testing.assert_allclose(shifted["score"], reference["score"], rtol=1e-6)
 
 
+@pytest.mark.parametrize(
+    "score", ["cusum", "gaussian_mean", "gaussian_mean_or_variance"]
+)
+def test_run_origin_is_not_a_view_of_the_caller_buffer(score):
+    # The origin of a shift-invariant run used to be a view of the first
+    # point: refilling the buffer moved it, and no alarm was ever raised.
+    x = _reference_stream()
+    reference = GridCPDetector(score=score).update(x)
+    det = GridCPDetector(score=score)
+    buffer = np.empty((1, x.shape[1]))
+    events = []
+    for row in x:
+        buffer[0] = row
+        events.append(det.update(buffer))
+    events = np.concatenate(events)
+    assert reference.shape[0] > 0
+    assert events["position"].tolist() == reference["position"].tolist()
+    assert events["detection_time"].tolist() == reference["detection_time"].tolist()
+    np.testing.assert_array_equal(events["score"], reference["score"])
+
+
 def test_gaussian_mean_is_scale_free():
     rng = np.random.default_rng(2)
     x = np.concatenate([rng.normal(0, 1, 300), rng.normal(1.0, 1, 300)])
