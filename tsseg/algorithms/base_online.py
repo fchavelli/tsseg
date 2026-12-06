@@ -84,6 +84,8 @@ class BaseOnlineSegmenter(BaseSegmenter):
     ``False``. The tag ``online:memory`` declares how the stream state grows
     with the number of points ingested: ``"constant"``, ``"window"`` (bounded
     by a sliding window) or ``"growing"``.
+    This tag excludes the append-only ``events_`` log, which uses O(number
+    of events) memory; it does not promise bounded total process memory.
 
     Attributes
     ----------
@@ -148,7 +150,7 @@ class BaseOnlineSegmenter(BaseSegmenter):
         if np.ndim(X) == 0:
             X = np.asarray(X).reshape(1)
             axis = 0
-        self._check_X(X, axis)
+        self._check_X(X, axis, allow_empty=True)
         X_inner = np.asarray(self._convert_X(X, axis))
 
         if not self._stream_started:
