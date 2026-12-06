@@ -12,6 +12,7 @@ from .espresso.detector import EspressoDetector
 from .fluss.detector import FLUSSDetector
 from .fluss.online import FLOSSDetector
 from .focus.detector import FOCuSDetector
+from .focus.nonparametric import NPFOCuSDetector
 from .gaussian_hmm.detector import GaussianHMMDetector
 from .ggs.detector import GreedyGaussianDetector
 from .gridcp.detector import GridCPDetector
@@ -25,6 +26,7 @@ from .l1tf.detector import TrendFilteringDetector
 from .laplacian.detector import LaplacianDetector
 from .mssa.detector import MSSADetector
 from .newma.detector import NEWMADetector
+from .ocd.detector import OCDDetector
 from .patss.detector import PatssDetector
 from .pelt.detector import PeltDetector
 from .random.detector import RandomDetector
@@ -105,6 +107,8 @@ __all__ = [
     "LaplacianDetector",
     "MSSADetector",
     "NEWMADetector",
+    "NPFOCuSDetector",
+    "OCDDetector",
     "PatssDetector",
     "PeltDetector",
     "ProphetDetector",

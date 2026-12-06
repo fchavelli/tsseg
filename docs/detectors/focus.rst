@@ -31,12 +31,35 @@ is the change time that maximises the statistic. The detector then restarts
 there and replays the points after it, the procedure of the paper's
 application to several changes, so that it detects the next one.
 
+On a multivariate stream of :math:`p` channels the detector is MD-FOCuS
+(Pishchagina et al., 2026): the statistic is the sum over the channels of
+the statistic above, for a change at the same time in every channel (twice
+the log likelihood ratio of a change in the mean vector), and the candidates
+kept are the vertices of the convex hull of the points
+:math:`(t, S_{t,1}, \dots, S_{t,p})`, about :math:`(2/p!) (\log n)^p` of them
+on average. The
+hull is computed with QuickHull (``scipy.spatial.ConvexHull``) only when the
+candidate set has doubled since the last pruning (Algorithm 1 of the paper,
+:math:`\alpha = 2`, :math:`\beta = 1`; the package counts steps instead), and the statistic stays exact.
+Above about five channels the exact hull is slow: ``projection_dim=k`` keeps
+instead the union of the hull vertices of the projections on the :math:`p`
+circular subsets of :math:`k` consecutive channels (the approximation of the
+authors' package; the paper's, with :math:`k = 2` for 50 and 100 channels,
+uses disjoint blocks of channels, each with its own candidate list), a lower
+bound of the exact statistic.
+
+For a non-parametric version (change in distribution, univariate), see
+:doc:`NP-FOCuS <npfocus>`.
+
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
 | **Supervision:** unsupervised
-| **Scope:** univariate (change in mean, Gaussian noise of known scale)
-| **Complexity:** about :math:`O(\log n)` time per point, where *n* is the
+| **Scope:** univariate and multivariate (change in mean, Gaussian noise of
+  known scale, independent channels)
+| **Complexity:** about :math:`O(\log n)` time per point (univariate) and
+  :math:`O(p (\log n)^p)` plus the amortised hull computations (:math:`p`
+  channels), where *n* is the
   number of points since the last restart, plus the replay of the points
   after each detected change; memory :math:`O(n)` (the points since the last
   restart, kept for the replay)
@@ -59,11 +82,20 @@ Parameters
        :math:`\mathrm{LR}_n` of the stream divided by ``sigma``, the scale
        of the authors' package: twice the paper's :math:`\lambda`, which
        thresholds half of it (Algorithm 1). The value of the first example
-       of the package.
+       of the package. On :math:`p` channels the statistic has about
+       :math:`p` degrees of freedom: raise it (the package's three-channel
+       example uses 30).
    * - ``sigma``
      - float
      - ``1.0``
-     - Known standard deviation of the noise; the stream is divided by it.
+     - Known standard deviation of the noise, the same for every channel;
+       the stream is divided by it.
+   * - ``projection_dim``
+     - int or None
+     - ``None``
+     - Multivariate streams: ``None`` keeps the exact candidate set; ``k``
+       prunes on the circular projections on ``k`` consecutive channels
+       (approximation; ``k >= p`` is exact).
    * - ``axis``
      - int
      - ``0``
@@ -91,6 +123,10 @@ Usage
 
    FOCuSDetector().fit_predict(X)  # batch use: replay of the stream
 
+   # MD-FOCuS: a change in the mean of three channels
+   Y = np.vstack([rng.normal(0, 1, (1000, 3)), rng.normal(1.2, 1, (500, 3))])
+   FOCuSDetector(threshold=30.0).fit_predict(Y)
+
 The statistic assumes unit variance after division by ``sigma``: on a stream
 of another scale, set ``sigma`` (for example, the standard deviation of a
 change-free stretch), or the threshold loses its meaning. The level of the
@@ -109,8 +145,11 @@ Implementation notes
 
 - The candidate pruning and the statistic follow the univariate Gaussian
   core of the authors' package ``focus-cpt`` 0.1.11 (GPL-3.0-or-later; see
-  the ``LICENSE`` file of ``tsseg/algorithms/focus/``). Tests compare the
-  statistic with the maximum over every change time, at every point.
+  the ``LICENSE`` file of ``tsseg/algorithms/focus/``), and its multivariate
+  core (``MultivariateInfo``) for MD-FOCuS. Tests compare the statistic with
+  the maximum over every change time, at every point, for one to four
+  channels, including a constant and a duplicated channel. A univariate
+  stream keeps the univariate pruning, so its outputs are unchanged.
 - A change is detected when the statistic is strictly greater than the
   threshold, as in the package (the paper's Algorithm 1 uses
   :math:`\ge`). The event score is the statistic at detection.
@@ -121,11 +160,22 @@ Implementation notes
   factor :math:`\log \tau_s / \log(\tau_s - \tau_{s-1})`, of the estimated
   changes in Section 5 and of the stopping times in Appendix D; this
   detector keeps the threshold fixed.
+- MD-FOCuS prunes on the hull of the candidates only (the point of the
+  current time is added at the next step, Algorithm 1). The hull is
+  computed in the affine span of the points, so a constant or duplicated
+  channel neither breaks Qhull nor joggles the points; if Qhull fails, no
+  candidate is pruned.
 - Not implemented: FOCuS0 (known pre-change mean) and its bounded-cost
   variant on a grid of means (end of Section 2.2.2), the robust biweight
-  loss of R-FOCuS (used by the paper on its real data), and the package's
-  other models (Poisson, Bernoulli, Gamma, non-parametric, autoregressive,
-  multivariate).
+  loss of R-FOCuS (used by the paper on its real data), the sparse and
+  thresholded statistics and the known pre-change mean variant of MD-FOCuS,
+  and the package's other models (Poisson, Bernoulli, Gamma,
+  autoregressive). The non-parametric model is :doc:`NP-FOCuS <npfocus>`.
+- MD-FOCuS reproduction (``tests/reproduction/test_focus_multivariate.py``):
+  the multivariate example of the package (three channels, a change of 1.2
+  in every mean after 1,000 points, ``threshold=30``) gives the package's
+  output, a detection at the 1,013th point with the change after the
+  1,001st.
 - Reproduction (``tests/reproduction/test_focus_nab.py``), on the ten AWS
   Cloudwatch CPU series of the Numenta Anomaly Benchmark used by the paper
   (Section 5), each divided by the standard deviation of its first 15%: the
@@ -145,6 +195,12 @@ Romano, G., Eckley, I. A., Fearnhead, P. and Rigaill, G. (2023). Fast online
 changepoint detection via functional pruning CUSUM statistics. *Journal of
 Machine Learning Research*, 24(81), 1–36.
 https://jmlr.org/papers/v24/21-1230.html
+
+Pishchagina, L., Romano, G., Fearnhead, P., Runge, V. and Rigaill, G.
+(2026). Online multivariate changepoint detection: leveraging links with
+computational geometry. *Journal of the Royal Statistical Society Series B:
+Statistical Methodology*, 88(1), 171–194.
+https://doi.org/10.1093/jrsssb/qkaf046
 
 Romano, G., Ward, K., Fan, Y., Rigaill, G., Runge, V., Eckley, I. A. and
 Fearnhead, P. (2026). focus and focus-cpt: fast online changepoint detection
