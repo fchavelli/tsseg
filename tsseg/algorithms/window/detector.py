@@ -224,7 +224,8 @@ class WindowDetector(BaseSegmenter):
         return array
 
     def _fit(self, X, y=None):
-        signal = self._ensure_2d(X)
+        # Share one owned signal between the estimator and its reuse check.
+        signal = self._ensure_2d(X).copy()
         estimator = Window(
             width=self.width,
             model=self.model,
@@ -251,6 +252,7 @@ class WindowDetector(BaseSegmenter):
             raise RuntimeError("WindowDetector must be fitted before predict")
         signal = self._ensure_2d(X)
         if self._train_signal is None or not np.array_equal(signal, self._train_signal):
+            signal = signal.copy()
             self._estimator.fit(signal)
             self._train_signal = signal
         bkps = self._estimator.predict(
