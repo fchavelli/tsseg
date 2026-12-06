@@ -9,6 +9,37 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Add an integration acceptance policy and decision register: separate software
+  defects, model limits, adapter choices and reproduction evidence; record
+  contract, calibration, resource and migration requirements.
+* Compose the GridCP reused-buffer, rank-one axis, ClaSP fitted serialization,
+  non-native byte order and float16 fixes. Preserve existing float32 handling
+  and caller-owned arrays. Empty offline arrays now raise an intentional
+  ``ValueError``; empty online updates remain valid no-ops.
+* ChangeFinder batch and online logarithmic scores now use the preceding
+  model's residual variance (``score_model="predictive"``). Select
+  ``score_model="legacy"`` for historical updated-variance results. Quadratic
+  loss is unchanged. Recalibrate fixed thresholds and recompute affected
+  benchmark scores; historical reproduction checks explicitly retain legacy mode.
+* BEAST seasonal inference runs in a fresh child process by default, with
+  explicit worker-crash/timeout failures and an optional ``native_timeout``.
+  ``isolate_seasonal=False`` retains direct unsafe calls. Failed posterior
+  estimates after the SSE retry raise ``RuntimeError`` rather than appearing
+  as successful no-change output; missing count caps with finite candidates
+  still warn and retain those candidates.
+* SNLDS and TS-CP2 serialize trained weights and reconstruct their models on
+  loading, preserving predictions and normalization/learned thresholds. This
+  supports estimator persistence, not continuation of an optimizer's training.
+* TIRE reapplies its seed for each prediction while preserving the caller's
+  torch random stream. Earlier predictions could vary with unrelated RNG use;
+  affected results need recomputation.
+* TICC warns about nondefault inactive ``threshold`` values. Offline BOCD MAP
+  warns about nondefault marginal-only parameters. SeededBinSeg randomness
+  metadata refreshes immediately after ``set_params``. Online memory tags now
+  explicitly exclude the retained event log.
+* Shared persistence checks no longer skip unexpected serialization failures
+  and compare deterministic predictions after loading.
+
 * ``ClaspDetector`` and ``ClapDetector`` now accept ``float32`` inputs in
   guided and learned segmentation. Their ClaSP stage previously failed Numba
   compilation when mixing float32 input with float64 FFT intermediates.
