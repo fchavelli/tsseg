@@ -21,6 +21,12 @@ Unreleased
   ``n_warmup`` points train the prior. NumPy port of the C++ core of the
   authors' package ``bagel-changepoint`` 1.8.2 (GPL-2.0-or-later).
   Univariate, unsupervised.
+* Offline ``BinSegDetector``, ``BottomUpDetector``, ``DynpDetector``,
+  ``PeltDetector`` and ``WindowDetector`` now detect in-place edits to a
+  previously fitted input buffer and rebuild cached costs/search results.
+  ``TSCP2Detector(refit_on_predict=True)`` also retrains on such edits.
+  Each actual fit/refit owns one additional signal copy (time points times
+  channels); equal-valued predictions continue to reuse the fitted model.
 * New online detector ``OCDDetector`` (ocd, Chen, Wang and Samworth, JRSS-B
   2022): online detection of a change in the mean of a high-dimensional
   Gaussian stream. Per-coordinate CUSUMs against alternatives of a signed
