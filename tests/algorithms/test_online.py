@@ -2,9 +2,9 @@
 
 Parametrised over the online detectors of ``tsseg.algorithms.__all__`` and a
 toy CUSUM defined here only, which exercises the base class without adding a
-public detector. Checks: causality, invariance to the block split, replay by
-``predict``, pickling mid-stream, ``reset_stream``/``reset``/``clone`` and
-the event contract.
+public detector. Checks: causality, invariance to the block split, no
+reference kept to the caller's array, replay by ``predict``, pickling
+mid-stream, ``reset_stream``/``reset``/``clone`` and the event contract.
 """
 
 from __future__ import annotations
@@ -183,6 +183,26 @@ def test_block_split_invariance(online):
     for blocks in ([0, *cuts.tolist(), n], list(range(0, n, 1)) + [n]):
         events = _stream(_make(cls), X, blocks)
         assert_events_equal(events, reference)
+
+
+@pytest.mark.parametrize("block", [1, 7])
+def test_reused_input_buffer(online, block):
+    """The stream keeps no reference to the caller's array after ``update``.
+
+    Streaming code often refills one preallocated buffer at each step: the
+    events must equal those of a single call on the whole series.
+    """
+    cls, X = online
+    n = X.shape[0]
+    reference = _make(cls).update(X)
+    det = _make(cls)
+    buffer = np.empty((block, *X.shape[1:]))
+    events = []
+    for start in range(0, n, block):
+        k = min(block, n - start)
+        buffer[:k] = X[start : start + k]
+        events.append(det.update(buffer[:k]))
+    assert_events_equal(np.concatenate(events), reference)
 
 
 def test_causality(online):
