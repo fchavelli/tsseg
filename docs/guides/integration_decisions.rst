@@ -9,11 +9,11 @@ verify, not claims of completed paper reproduction or independent approval.
 Correctness and compatibility
 -----------------------------
 
-* **GridCP / E-Agglo / ClaSP / numeric inputs:** compose existing fixes from PRs
-  210, 208, 203, 204 and 205 against current main. Preserve caller arrays/raw
-  snapshots and float32 support; require combined regressions. Recompute any
-  results affected by incorrect axis handling. These fixes remain unmerged
-  until the normal review/merge process is complete.
+* **GridCP / E-Agglo / ClaSP / numeric inputs:** fixes from PRs 210, 208,
+  203, 204 and 205 are merged in main through ``84ab008``. They preserve caller
+  arrays/raw snapshots and float32 support. The audit follow-up retains those
+  implementations unchanged; combined input regressions verify compatibility.
+  Recompute results affected by historical incorrect axis handling.
 * **ChangeFinder:** use previous-model variance for predictive loss in both
   stages, with explicitly named legacy scoring for old results. Fixed thresholds
   require recalibration when switching. Per-stage models/losses and baseline
