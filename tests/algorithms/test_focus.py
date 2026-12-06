@@ -6,7 +6,12 @@ import numpy as np
 import pytest
 
 from tsseg.algorithms import FOCuSDetector
-from tsseg.algorithms.focus.detector import _FOCuSRun
+from tsseg.algorithms.focus.detector import (
+    _circular_projections,
+    _FOCuSRun,
+    _hull_vertices,
+    _MDFOCuSRun,
+)
 
 
 def _likelihood_ratio(x):
@@ -147,12 +152,141 @@ def test_statistic_and_candidates_attributes():
     assert det.n_candidates_ == run.n_candidates() >= 2
 
 
-def test_rejects_multivariate_streams():
-    with pytest.raises(ValueError):
-        FOCuSDetector().update(np.zeros((10, 2)))
+def _md_likelihood_ratio(x):
+    """Equation (1) of MD-FOCuS (unknown pre-change mean) by brute force.
+
+    Maximum over every change time ``k`` in ``1..n-1`` of the sum over the
+    channels of the univariate likelihood ratio (unit variance), and 0 when
+    no change time is positive; ties go to the first maximiser.
+    """
+    n = x.shape[0]
+    if n < 2:
+        return 0.0, 0
+    S = np.cumsum(x, axis=0)
+    k = np.arange(1, n)[:, None]
+    Sk = S[:-1]
+    values = (Sk**2 / k + (S[-1] - Sk) ** 2 / (n - k) - S[-1] ** 2 / n).sum(axis=1)
+    best = int(np.argmax(values))
+    if values[best] <= 0:
+        return 0.0, 0
+    return float(values[best]), best + 1
 
 
-@pytest.mark.parametrize("params", [{"threshold": 0.0}, {"sigma": -1.0}])
+@pytest.mark.parametrize(("seed", "p"), [(0, 2), (1, 2), (2, 3), (3, 3), (4, 4)])
+def test_multivariate_statistic_is_the_exact_likelihood_ratio(seed, p):
+    rng = np.random.default_rng(seed)
+    n = 300
+    x = rng.normal(0, 1, (n, p)) + 5.0
+    if seed % 2:
+        x[n // 3 :] += rng.normal(0, 1.0, p)
+    run = _MDFOCuSRun(p, None)
+    sizes = []
+    for t in range(1, n + 1):
+        stat, tau = run.update(x[t - 1])
+        expected, expected_tau = _md_likelihood_ratio(x[:t])
+        assert stat == pytest.approx(expected, rel=1e-9, abs=1e-9)
+        if expected > 1e-6:
+            assert tau == expected_tau
+        sizes.append(run.n_candidates())
+    # the hull pruning ran and dropped candidates (about log(n)**p remain)
+    assert any(b < a for a, b in zip(sizes, sizes[1:], strict=False))
+    assert sizes[-1] < n
+
+
+def test_hull_pruning_is_exact_on_degenerate_channels():
+    # A constant channel and a duplicated channel make the points (tau,
+    # S_tau) flat in R^4: the hull is taken in their affine span.
+    rng = np.random.default_rng(7)
+    a = np.concatenate([rng.normal(0, 1, 150), rng.normal(1.5, 1, 150)])
+    x = np.column_stack([a, a, np.full(300, 3.0)])
+    run = _MDFOCuSRun(3, None)
+    for t in range(1, 301):
+        stat, _ = run.update(x[t - 1])
+        assert stat == pytest.approx(_md_likelihood_ratio(x[:t])[0], rel=1e-9, abs=1e-9)
+    assert run.n_candidates() < 60
+
+
+def test_hull_vertices_of_a_square_and_a_segment():
+    square = np.array([[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]], dtype=float)
+    assert _hull_vertices(square).tolist() == [0, 1, 2, 3]
+    segment = np.array([[0, 0], [1, 1], [2, 2], [3, 3]], dtype=float)
+    assert _hull_vertices(segment).tolist() == [0, 3]
+
+
+def test_circular_projections():
+    subsets = _circular_projections(4, 2)
+    assert [J.tolist() for J in subsets] == [[0, 1], [1, 2], [2, 3], [3, 0]]
+
+
+@pytest.mark.parametrize("k", [1, 2])
+def test_projection_statistic_is_a_lower_bound(k):
+    rng = np.random.default_rng(11)
+    p, n = 5, 400
+    x = np.concatenate([rng.normal(0, 1, (200, p)), rng.normal(0.4, 1, (200, p))])
+    exact = _MDFOCuSRun(p, None)
+    approx = _MDFOCuSRun(p, _circular_projections(p, k))
+    for t in range(n):
+        s_exact, _ = exact.update(x[t])
+        s_approx, _ = approx.update(x[t])
+        assert s_approx <= s_exact + 1e-9
+    assert approx.n_candidates() < exact.n_candidates()
+    # at the end, the change is still found (the paper's approximation keeps
+    # the candidates that matter for dense changes)
+    assert s_approx == pytest.approx(s_exact, rel=0.05)
+
+
+def test_projection_dim_at_least_the_dimension_is_exact():
+    rng = np.random.default_rng(3)
+    x = np.concatenate([rng.normal(0, 1, (300, 3)), rng.normal(1, 1, (300, 3))])
+    exact = FOCuSDetector(threshold=30.0).update(x)
+    same = FOCuSDetector(threshold=30.0, projection_dim=3).update(x)
+    np.testing.assert_array_equal(exact, same)
+
+
+def _md_brute_force_stream(x, threshold):
+    events = []
+    start, end = 0, 0
+    for t in range(x.shape[0]):
+        while end <= t:
+            stat, tau = _md_likelihood_ratio(x[start : end + 1])
+            if stat > threshold:
+                events.append((start + tau, t, stat))
+                start += tau
+                end = start
+                continue
+            end += 1
+    return events
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_multivariate_restart_and_replay_match_brute_force(seed):
+    rng = np.random.default_rng(seed)
+    means = rng.normal(0, 1.5, (5, 2))
+    x = np.concatenate([rng.normal(m, 1, (100, 2)) for m in means])
+    expected = _md_brute_force_stream(x, 30.0)
+    events = FOCuSDetector(threshold=30.0).update(x)
+    assert len(expected) >= 2
+    np.testing.assert_array_equal(events["position"], [e[0] for e in expected])
+    np.testing.assert_array_equal(events["detection_time"], [e[1] for e in expected])
+    np.testing.assert_allclose(events["score"], [e[2] for e in expected], rtol=1e-9)
+
+
+def test_univariate_outputs_do_not_depend_on_the_channel_path():
+    # A univariate stream keeps the univariate pruning (outputs of FOCuS);
+    # the multivariate path on one channel would give the same statistic.
+    rng = np.random.default_rng(5)
+    x = np.concatenate([rng.normal(0, 1, 300), rng.normal(1.2, 1, 300)])
+    run = _MDFOCuSRun(1, None)
+    uni = _FOCuSRun()
+    for v in x:
+        s_md, _ = run.update(np.array([v]))
+        s_uni, _ = uni.update(float(v))
+        assert s_md == pytest.approx(s_uni, rel=1e-9, abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    "params", [{"threshold": 0.0}, {"sigma": -1.0}, {"projection_dim": 0}]
+)
 def test_invalid_parameters(params):
     with pytest.raises(ValueError):
         FOCuSDetector(**params).update(np.zeros(5))
