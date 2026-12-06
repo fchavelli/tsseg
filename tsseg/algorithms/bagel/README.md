@@ -2,8 +2,8 @@
 
 Bayesian online change point detection for linear Gaussian models: after each
 point, the posterior probability that a change occurred, and of where, for a
-change in mean or in level and slope, at a constant cost per point by merging
-neighbouring change candidates.
+change in mean or in level and slope, with a bounded number of posterior
+particles obtained by merging neighbouring change candidates.
 
 ## Key properties
 
@@ -67,3 +67,24 @@ features and priors, and multivariate series.
   url           = {https://arxiv.org/abs/2611.03230}
 }
 ```
+
+## Integration decisions and resource scope
+
+The adapter retains the upstream candidate-relative slope coordinates for merge
+distances (Q1), the independent change prior used by the restart wrapper (Q2),
+and a particle budget that includes the no-change particle (Q3). A budget M
+therefore retains at most M-1 change representatives. Common-origin merge
+distances and dependent-prior paper simulations are separate variants.
+
+Defaults (Q4) retain the documented Gaussian simulation calibration; threshold
+4 is not universal 1% false-alarm control. Calibration depends on p0, model,
+horizon, warm-up and restart policy. Other inputs require their own assessment.
+
+For fixed model dimension, posterior updates cost O(M) per point. Retained
+location-weight arrays can require O(n) copying on a merge, where n is the
+current segment length, so the whole update is O(M+n) in the worst case and
+cumulative bookkeeping can be quadratic over a long change-free segment.
+Memory is O(M+n), excluding the base event log. Recomputing the restart prior
+also scans the retained segment at a detection. Bounded particles alone do not
+promise constant time or bounded total memory. Lazy historical-weight storage
+is a deferred optimization requiring posterior/reference parity tests.

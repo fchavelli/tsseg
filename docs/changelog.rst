@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Correct Bagel resource claims: bounded posterior particles do not bound
+  historical-weight copying. Document worst-case update/segment costs and
+  the slope-coordinate, prior, particle-budget and calibration choices.
+
 * New online detector ``BagelDetector`` (Bagel, Yang, Fearnhead and Grose,
   arXiv 2026): after each point, the Bayesian posterior of whether and when a
   single change occurred in a linear Gaussian model, a change in mean
