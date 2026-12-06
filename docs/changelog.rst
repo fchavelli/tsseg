@@ -12,6 +12,31 @@ Unreleased
 * Fix ``ClapDetector``, ``ClaspDetector`` and ``EAggloDetector`` failing on
   non-native byte-order float64 arrays. Convert to native byte order before
   the Numba backend without changing precision or caller data.
+* New online detector ``OCDDetector`` (ocd, Chen, Wang and Samworth, JRSS-B
+  2022): online detection of a change in the mean of a high-dimensional
+  Gaussian stream. Per-coordinate CUSUMs against alternatives of a signed
+  dyadic grid of scales feed a diagonal statistic and dense and sparse
+  off-diagonal statistics, with Monte Carlo thresholds for a target patience
+  (default 5000 points). Port of the authors' R package ocd 1.1 (GPL-3); the
+  baseline mean and standard deviation are estimated on the first
+  ``n_baseline`` points (by default 100 per channel, at least 200) and again
+  after each detection, and the event position is the start of the tail that
+  fired. Univariate and multivariate, unsupervised, constant memory.
+* ``FOCuSDetector`` accepts multivariate streams: MD-FOCuS (Pishchagina et
+  al., JRSS-B 2026) detects a change in the mean of every channel at the
+  same time, with the exact likelihood ratio (sum of the channel statistics)
+  and candidates pruned on the convex hull of the cumulative sums (QuickHull,
+  via SciPy), following the multivariate core of focus-cpt 0.1.11. New
+  parameter ``projection_dim`` for the paper's approximate pruning on
+  projections (above about five channels). Univariate outputs are unchanged.
+* New online detector ``NPFOCuSDetector`` (NP-FOCuS, Romano et al., IEEE TSP
+  2024): non-parametric detection of a change in distribution of a
+  univariate stream, by exact Bernoulli FOCuS statistics at quantiles
+  estimated on a probation period, aggregated by their sum and maximum,
+  following focus-cpt 0.1.11 (GPL-3.0-or-later). Default thresholds
+  calibrated with the paper's Monte Carlo procedure (average run length
+  10,000). It restarts at the estimated change and estimates the quantiles
+  again.
 * ``Time2StateDetector`` and ``E2USDDetector`` now report missing or extra
   channels in encoded predictions with ``ValueError``, including the received
   and fitted channel counts, before calling the trained PyTorch encoder.
