@@ -12,6 +12,16 @@ Unreleased
 * Fix ``ClapDetector``, ``ClaspDetector`` and ``EAggloDetector`` failing on
   non-native byte-order float64 arrays. Convert to native byte order before
   the Numba backend without changing precision or caller data.
+* ``ClaspDetector`` and ``ClapDetector`` now accept ``float32`` inputs in
+  guided and learned segmentation. Their ClaSP stage previously failed Numba
+  compilation when mixing float32 input with float64 FFT intermediates.
+  Computation promotes float32 values to float64 without modifying the input.
+* Offline ``BinSegDetector``, ``BottomUpDetector``, ``DynpDetector``,
+  ``PeltDetector`` and ``WindowDetector`` now detect in-place edits to a
+  previously fitted input buffer and rebuild cached costs/search results.
+  ``TSCP2Detector(refit_on_predict=True)`` also retrains on such edits.
+  Each actual fit/refit owns one additional signal copy (time points times
+  channels); equal-valued predictions continue to reuse the fitted model.
 * New online detector ``OCDDetector`` (ocd, Chen, Wang and Samworth, JRSS-B
   2022): online detection of a change in the mean of a high-dimensional
   Gaussian stream. Per-coordinate CUSUMs against alternatives of a signed

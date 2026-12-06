@@ -237,6 +237,9 @@ class ClaspDetector(BaseSegmenter):
         # Numba accepts only native byte order; retain the raw snapshot above.
         if not X.dtype.isnative:
             X = X.astype(X.dtype.newbyteorder("="))
+        # ClaSP's compiled FFT path uses float64 intermediates.
+        if X.dtype == np.float32:
+            X = X.astype(np.float64)
         if np.issubdtype(X.dtype, np.integer):
             X = X.astype(float)
         effective_n_segments = self.n_segments
