@@ -244,6 +244,29 @@ class SNLDSDetector(BaseSegmenter):
     # Internal helpers
     # ------------------------------------------------------------------
 
+    def __getstate__(self):
+        """Store trained weights without Keras subclass-config serialization."""
+        state = self.__dict__.copy()
+        model = state.pop("_model", None)
+        if model is not None:
+            state["_serialized_model_weights"] = model.get_weights()
+        return state
+
+    def __setstate__(self, state):
+        weights = state.pop("_serialized_model_weights", None)
+        self.__dict__.update(state)
+        if weights is not None:
+            import tensorflow as tf
+
+            builder = type(self)(**self._model_parameters)
+            self._model = builder._build_model(self._obs_dim, self._model_window)
+            self._model(
+                tf.zeros((1, self._model_window, self._obs_dim)),
+                temperature=1.0,
+                num_samples=1,
+            )
+            self._model.set_weights(weights)
+
     def _build_model(self, obs_dim: int, num_steps: int):
         """Construct the SNLDS model, with initial weights set by ``random_state``.
 
@@ -413,6 +436,8 @@ class SNLDSDetector(BaseSegmenter):
             return tf.constant(np.stack([X_norm[i : i + window] for i in starts]))
 
         # Build model
+        self._model_parameters = self.get_params(deep=False).copy()
+        self._model_window = window
         self._model = self._build_model(obs_dim, window)
         optimizer = tf.keras.optimizers.Adam()
 

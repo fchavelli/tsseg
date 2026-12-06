@@ -36,6 +36,18 @@ See :ref:`online-detectors` for the ``update`` API and the events it returns.
 | **Complexity:** :math:`O(d + k^{3})` time per point, where *k* is the AR
   order; memory :math:`O(k^{2} + T)`
 
+Scoring compatibility
+---------------------
+
+The default ``score_model="predictive"`` uses the preceding model's mean
+and residual variance in the logarithmic loss at both stages. Historical
+TSSEG results used variance updated with the point being scored. Set
+``score_model="legacy"`` to reproduce that behavior. Quadratic loss and
+model updates are unchanged. Batch and online classes use the same scoring
+mode; fixed thresholds need recalibration and affected benchmark scores
+need recomputation when changing modes. No universal recalibrated threshold
+is implied by this correction.
+
 Parameters
 ----------
 
@@ -65,6 +77,10 @@ Parameters
      - ``"logarithmic"``
      - Loss of both stages: ``"logarithmic"`` (Gaussian negative
        log-likelihood) or ``"quadratic"`` (squared prediction error).
+   * - ``score_model``
+     - str
+     - ``"predictive"``
+     - Previous-model loss; ``"legacy"`` retains updated-variance scores.
    * - ``threshold``
      - float / None
      - ``None``
@@ -118,13 +134,16 @@ change point.
 Implementation notes
 --------------------
 
+Historical numerical calibration/reproduction results below were measured
+with ``score_model="legacy"``. They do not validate predictive-mode thresholds.
+
+
 - The score is computed by the SDAR code of ``ChangeFinderDetector``; tests
   check that both give the same value at every point (bit for bit) on any
   series long enough for the second stage to start.
-- Departures of that shared score from the paper: the logarithmic loss of a
-  point uses the residual variance already updated with that point, where
-  the paper scores it under the model learned up to the previous point
-  (equation (1)); the models are initialised by Yule-Walker estimates on
+- Legacy scoring uses variance already updated with the point; predictive
+  scoring corrects this to the preceding model (equation (1)). Remaining
+  initialization departures: both models use Yule-Walker estimates on
   ``max(2 * order, 30)`` points, where the paper learns online from the
   start with dummy scores for the first averages (Section 3.1, equation
   (3)).

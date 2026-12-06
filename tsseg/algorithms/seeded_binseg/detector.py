@@ -356,6 +356,14 @@ class SeededBinSegDetector(BaseSegmenter):
         if intervals == "wild" and random_state is None:
             self.set_tags(non_deterministic=True)
 
+    def set_params(self, **params):
+        """Keep discoverable randomness metadata consistent before fitting."""
+        super().set_params(**params)
+        self.set_tags(
+            non_deterministic=self.intervals == "wild" and self.random_state is None
+        )
+        return self
+
     def _fit(self, X, y=None):
         return self
 

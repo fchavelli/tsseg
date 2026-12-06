@@ -1,0 +1,111 @@
+Integration decision register
+=============================
+
+Follow-ups to the 6 December 2026 audit, under :doc:`integration_policy`.
+The responsible role for open entries is the detector maintainer; no individual
+owner has been assigned. Entries are implementation dispositions and work to
+verify, not claims of completed paper reproduction or independent approval.
+
+Correctness and compatibility
+-----------------------------
+
+* **GridCP / E-Agglo / ClaSP / numeric inputs:** fixes from PRs 210, 208,
+  203, 204 and 205 are merged in main through ``84ab008``. They preserve caller
+  arrays/raw snapshots and float32 support. The audit follow-up retains those
+  implementations unchanged; combined input regressions verify compatibility.
+  Recompute results affected by historical incorrect axis handling.
+* **ChangeFinder:** use previous-model variance for predictive loss in both
+  stages, with explicitly named legacy scoring for old results. Fixed thresholds
+  require recalibration when switching. Per-stage models/losses and baseline
+  calibration are separate extensions. Retain L2 projection, upward crossings
+  and look-back localization as named adapter choices, not paper boundaries.
+* **BEAST:** retain per-channel calls and support/median-count pooling. Pooling
+  can miss asynchronous changes; union is a different mode. Seasonal calls now
+  use process isolation by default, and failed posterior estimates raise explicit
+  errors. Upstream native defects remain; isolation protects the caller without
+  repairing the dependency. Do not run unsafe native probes in the parent process.
+* **TICC / offline BOCD:** retain window-start/beta convention and conditional
+  grid-constrained MAP respectively. Warn for explicitly changed inactive
+  settings and plan removal in a breaking release; record affected old scores.
+* **SeededBinSeg:** PR 73 resolves scaling/augmentation/randomness questions.
+  Retain raw-unit absolute penalties, cap and greedy defaults. Randomness tags
+  now refresh after ``set_params`` before fitting. Cap/colored-noise scope
+  remains relevant; do not reopen the fixed scaling blocker.
+* **ClaSS / FLOSS:** PRs 167/184 resolve edge/split and profile-access concerns.
+  Retain explicit score support/direction and distinguish short replay
+  finalization from streaming readiness.
+* **TIRE / ESPRESSO / TSCP2:** numerical/time-unit/profile/threshold and learned-
+  parameter fixes shipped in later PRs. Recompute affected benchmark cells;
+  retain physical-unit and changed-data tests, without universal quality claims.
+
+Accepted scope and evidence follow-ups
+--------------------------------------
+
+* **GaussianHMM:** plain diagonal-emission HMM without durations. Flicker and
+  cap saturation are suitability limits; sticky/duration models are extensions.
+* **RuLSIF:** retain the upstream-equivalent estimator; freeze protocol,
+  alignment, alpha and calibration before investigating the paper AUC gap.
+* **ChangeForest:** guided best-first raw-gain selection is an adapter with
+  best-effort counts. Dependence-aware significance/ranking is a new variant.
+* **SST:** guidance is required. Document minimum length and blind score edges;
+  an unsupervised selector is a separate decision, not an assumed fix.
+* **Laplacian:** retain the named cosine/spectral-feature recipe and TSSEG count
+  selector. Amplitude blindness is kernel-specific. Paper Euclidean/selector
+  modes are extensions; dense resource preflight remains open without silent
+  input coarsening.
+* **TrendFiltering:** independent-channel slope-kink union is the supported
+  target. A shared/group kink penalty is another model.
+* **Cachalot:** candidate-conditional DP and independent-channel union are named
+  choices. Preserve the precision reproduction gap and freeze its protocol.
+* **SNLDS:** keep experimental scope pending representative seeds/data and
+  TensorFlow numerical coverage. PR 134 closed unmerged; do not attribute its
+  exploratory remedies to main. Track objective/default/RNG fixes separately.
+* **Time2State / E2USD:** retain scale/mixed-window and global-RNG limitations;
+  window resolution alone does not explain the learned-quality gap. Tail/channel
+  fixes shipped. Compare the window-label oracle before relaxing quality tests.
+* **Hidalgo:** intrinsic dimension need not separate equal-dimension mean/variance
+  regimes. Preserve confidence-based ``-1`` labels and convergence diagnostics.
+
+Online semantics and calibration
+--------------------------------
+
+* **BOCDOnline:** separated MAP-run-start acceptance and accepted-run posterior
+  mass are the adapter, not constant-hazard reset mass. State Gaussian/channel
+  assumptions, raw-unit priors and pruning limits; distinguish offline MAP.
+* **FOCuS / MD-FOCuS:** known-noise Gaussian mean-shift target; distinguish exact
+  and projected lower-bound hull modes. Projected pruning is not paper disjoint
+  blocks. Dimension-aware thresholds and retained-history costs remain open.
+* **NP-FOCuS:** relearned quantiles after restarts are an adapter. Record sum/max
+  triggers, emitted sum score and strongest-quantile localization separately;
+  fixed quantiles are another variant, not a universal calibration correction.
+* **GridCP:** retain grid localization and defined zero-variance behavior after
+  the ownership fix. Calibration is score/penalty/workload-specific; variance
+  floors and shifted timestamps need a separate evaluated decision.
+* **NEWMA:** retain formula-derived forgetting rates and excursion-start alarm
+  positions. Resolve event-rate versus flagged-point calibration and scope
+  random-feature/bandwidth/warm-up choices.
+* **mSSA-CPD:** keep experimental/unverified-reproduction scope; freeze noise/CV/
+  rank/base/restart interpretations and investigate several datasets/seeds.
+  Alarm times are not retrospective boundaries; do not relax tolerances.
+* **OCD:** Gaussian mean/diagonal assumptions remain. Document estimated-baseline
+  and multi-change restart adaptations; measure run length/localization
+  separately. Baseline modes and calibration persistence remain open.
+* **Bagel (PR 209):** retain upstream slope-coordinate merging (Q1), independent
+  restart prior (Q2), and budget including the no-change particle (Q3) as named
+  choices. Scope defaults to their calibration simulation (Q4), not universal
+  1% control. Correct historical-weight copying costs before merge; optimize
+  only with posterior/reference parity. Keep changes on its feature branch.
+
+Shared follow-ups
+-----------------
+
+Shared tests now fail on supported serialization failures and require an
+intentional error for empty offline input. SNLDS/TS-CP2 fitted weights are
+serialized explicitly, and TIRE reapplies its seed for deterministic replay.
+Extend existing rank/dtype/ownership/causality/resume coverage. Keep
+no-change, not-ready and failed inference distinct; evaluate ``position`` and
+``detection_time`` separately. Resource metadata must identify excluded event
+logs and histories. Discoverable contract metadata, dependency-specific numerical
+CI, measured calibration and reproduction investigations remain open: this
+register does not certify them complete. Each needs an assigned owner, fixed
+protocol, evidence and resolving revision.

@@ -12,11 +12,13 @@ from tsseg.algorithms._constructor import _deprecate_positional_args
 from ..base import BaseSegmenter
 from ..param_schema import (
     Closed,
+    HasType,
     Interval,
     ParamDef,
     StrOptions,
 )
 from ..utils import _fuse_channel_change_points, multivariate_l2_norm
+from ._isolation import _run_in_subprocess
 
 __all__ = ["BeastDetector"]
 
@@ -26,6 +28,10 @@ _MIN_RBEAST = (0, 1, 25)
 # should be numeric and must be long enough") and then returns a result with
 # an exception set, which Python raises as ``SystemError``.
 _MIN_RBEAST_VALUES = 3
+
+
+def _isolated_predict(parameters, data):
+    return BeastDetector(**parameters).fit_predict(data)
 
 
 def _median_ncp(ncp_median, index: int, where: str) -> int | None:
@@ -87,6 +93,22 @@ def _warn_sse_rerun() -> None:
     )
 
 
+def _failed_output(o) -> bool:
+    """Reject absent posterior estimates, not merely an unknown count cap."""
+    if not _all_nan_output(o):
+        return False
+    for name in ("trend", "season"):
+        component = getattr(o, name, None)
+        for field in ("cp", "cpPr"):
+            values = getattr(component, field, None)
+            if (
+                values is not None
+                and np.isfinite(np.asarray(values, dtype=float)).any()
+            ):
+                return False
+    return True
+
+
 def _import_rbeast():
     """Import Rbeast (``pip install tsseg[beast]``), version 0.1.25 or later.
 
@@ -137,10 +159,17 @@ class BeastDetector(BaseSegmenter):
         and the values: for instance ``"dummy"`` with ``period=2`` on 3 to 5
         points, or with ``period=12`` on 200 points of white noise. A direct
         call to Rbeast crashes the same way. The crash can also come after the
-        call has returned. No crash was seen with ``"none"``. To keep the caller alive, run each
-        call in a new child process, for instance with
-        ``concurrent.futures.ProcessPoolExecutor``, which raises
-        ``BrokenProcessPool`` when the child dies.
+        call has returned. No crash was seen with ``"none"``. Seasonal calls run in a fresh
+        child process by default (``isolate_seasonal=True``); a worker crash
+        raises ``RuntimeError`` in the caller.
+    isolate_seasonal : bool, default=True
+        Isolate seasonal native inference in a spawned child process. Disabling
+        it restores direct calls, including upstream process-crash hazards.
+        Scripts using isolation need the standard multiprocessing main guard.
+    native_timeout : float or None, default=None
+        Maximum seconds for isolated seasonal inference, including worker startup.
+        ``None`` leaves runtime unbounded. A timeout terminates the worker and
+        raises ``RuntimeError``. Trend-only direct calls are unaffected.
     tcp_minmax : tuple of int, default=(0, 10)
         Minimum and maximum number of trend change points. Rbeast returns at
         most the maximum per channel; a larger ``max_cps`` raises it (see
@@ -282,6 +311,15 @@ class BeastDetector(BaseSegmenter):
     }
 
     _parameter_schema = {
+        "isolate_seasonal": ParamDef(
+            constraint=HasType((bool,)),
+            description="Run seasonal native inference in a fresh child process.",
+        ),
+        "native_timeout": ParamDef(
+            constraint=Interval(float, 0, None, Closed.NEITHER),
+            nullable=True,
+            description="Timeout in seconds for isolated seasonal inference.",
+        ),
         "season": ParamDef(
             constraint=StrOptions({"none", "harmonic", "dummy", "svd"}),
             description="Seasonal model type.",
@@ -399,6 +437,8 @@ class BeastDetector(BaseSegmenter):
         component: str = "trend",
         multivariate_strategy: str = "native",
         tolerance: int | float = 0,
+        isolate_seasonal: bool = True,
+        native_timeout: float | None = None,
         axis: int = 0,
     ) -> None:
         self.season = season
@@ -420,6 +460,8 @@ class BeastDetector(BaseSegmenter):
         self.component = component
         self.multivariate_strategy = multivariate_strategy
         self.tolerance = tolerance
+        self.isolate_seasonal = isolate_seasonal
+        self.native_timeout = native_timeout
         super().__init__(axis=axis)
 
     # ------------------------------------------------------------------
@@ -438,6 +480,13 @@ class BeastDetector(BaseSegmenter):
 
         if n_samples < 2:
             return np.empty(0, dtype=np.int64)
+
+        if self.season != "none" and self.isolate_seasonal:
+            parameters = self.get_params(deep=False)
+            parameters.update(isolate_seasonal=False, axis=0)
+            return _run_in_subprocess(
+                _isolated_predict, parameters, data, timeout=self.native_timeout
+            )
 
         if n_channels == 1:
             return self._run_beast_univariate(data.ravel())
@@ -511,6 +560,8 @@ class BeastDetector(BaseSegmenter):
         if _all_nan_output(o):
             _warn_sse_rerun()
             o = rb.beast(signal, **kwargs, cputype="sse")
+        if _failed_output(o):
+            raise RuntimeError("BEAST inference failed after the SSE retry (all NaN)")
 
         return self._postprocess(o, len(signal))
 
@@ -572,6 +623,8 @@ class BeastDetector(BaseSegmenter):
             _warn_sse_rerun()
             extra.cputype = "sse"
             outputs = run_each_channel()
+        if any(_failed_output(o) for o in outputs):
+            raise RuntimeError("BEAST inference failed for a channel (all NaN)")
 
         # Candidates of each channel (and component), with their cpPr.
         per_channel = [

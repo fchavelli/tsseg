@@ -609,6 +609,15 @@ class TireDetector(BaseSegmenter):
         return np.where(varies, scaled, 0.0)
 
     def _predict(self, X):
+        import torch
+
+        # Prediction retrains the autoencoders. Reapply the declared seed so
+        # replay and restored estimators do not depend on unrelated RNG use.
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(self.random_state or 0)
+            return self._predict_seeded(X)
+
+    def _predict_seeded(self, X):
         X = np.asarray(X, dtype=float)
         if X.ndim == 1:
             X = X[:, np.newaxis]

@@ -29,20 +29,17 @@ class TestInputValidation:
         with pytest.raises((ValueError, TypeError)):
             instance.fit_predict(X)
 
-    def test_empty_input_raises(self, algorithm):
-        """Empty arrays should raise or return empty — not crash silently."""
+    def test_empty_input_has_defined_behavior(self, algorithm):
+        """Offline emptiness raises; online replay emits no events."""
         _name, _cls, _ovr, instance = algorithm
         X = np.empty((0, 1))
-        try:
+        if instance.get_tag("capability:online", False, False):
             result = instance.fit_predict(X)
-            # If it doesn't raise, the result must be empty too
-            assert np.asarray(result).size == 0
-        except (ValueError, IndexError, OverflowError, RuntimeError, Exception) as exc:
-            # Accept any reasonable exception when given empty input,
-            # including domain-specific ones (e.g. BadSegmentationParameters).
-            if type(exc) is Exception:
-                raise  # Don't swallow bare Exception
-            pass  # Acceptable: raising on empty input
+            assert result.shape == (0,)
+            assert np.issubdtype(result.dtype, np.integer)
+            return
+        with pytest.raises(ValueError, match="at least one time point"):
+            instance.fit_predict(X)
 
     def test_multivariate_rejected_when_unsupported(self, algorithm):
         """Multivariate input must raise when ``capability:multivariate``

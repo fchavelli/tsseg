@@ -354,7 +354,9 @@ class BaseSeriesEstimator(BaseAeonEstimator):
             ctx["n_samples"] = len(X)
         return ctx
 
-    def _check_X(self, X: Any, axis: int) -> dict[str, Any]:
+    def _check_X(
+        self, X: Any, axis: int, *, allow_empty: bool = False
+    ) -> dict[str, Any]:
         if axis not in (0, 1):
             raise ValueError(f"Input axis should be 0 or 1, saw {axis}")
 
@@ -379,6 +381,13 @@ class BaseSeriesEstimator(BaseAeonEstimator):
 
         if getattr(X, "ndim", 1) > 2:
             raise ValueError("X must have at most 2 dimensions for multivariate data")
+
+        if X.ndim == 0:
+            raise ValueError("X must be a one- or two-dimensional time series")
+        if any(size == 0 for size in X.shape) and (
+            not allow_empty or (X.ndim == 2 and X.shape[1 - axis] == 0)
+        ):
+            raise ValueError("X must contain at least one time point and one channel")
 
         if getattr(X, "ndim", 1) == 1:
             metadata["multivariate"] = False

@@ -169,7 +169,8 @@ Xeon CPUs. When the median number of change points (``ncp_median``) is NaN in
 every component and every channel, the detector raises a ``RuntimeWarning``
 and reruns Rbeast once with its SSE routines (``cputype="sse"``, which took
 1.5 to 2 times as long on an AVX2 CPU); if the rerun returns NaN too, the
-detector returns no change point. Other runs are unchanged. In the
+detector raises ``RuntimeError`` when posterior estimates remain missing.
+A missing median count with finite candidates still warns and retains them. In the
 continuous integration of tsseg, the first run returned NaN on that series in
 10 of 177 test jobs (27 October to 6 November 2026), all on CPUs with
 AVX-512, and the rerun found the change point every time.
@@ -219,28 +220,38 @@ calls are safe. On univariate series:
 - A few calls returned a result, and the process died later.
 - ``season="none"`` (the default) never crashed.
 
-To keep the caller alive, run each call in a new child process. A crash then
-only kills the child, and ``concurrent.futures`` raises ``BrokenProcessPool``
-in the caller:
+Seasonal calls now run in a fresh child process by default. A worker crash
+raises ``RuntimeError`` in the caller; an optional timeout bounds the call:
 
 .. code-block:: python
 
-   from concurrent.futures import ProcessPoolExecutor
-   from concurrent.futures.process import BrokenProcessPool
-
    from tsseg.algorithms import BeastDetector
 
-
-   def detect(X):
-       return BeastDetector(season="dummy", period=12).fit_predict(X)
-
-
    if __name__ == "__main__":
-       with ProcessPoolExecutor(max_workers=1) as pool:  # one pool per call
-           try:
-               change_points = pool.submit(detect, X).result()
-           except BrokenProcessPool:
-               change_points = None  # Rbeast killed the child process
+       change_points = BeastDetector(
+           season="harmonic", period=12, native_timeout=60
+       ).fit_predict(X)
+
+Do not interpret an inference exception as a successful empty detection.
 
 **Reference:** Zhao et al. (2019), *Detecting change-point, trend, and
 seasonality in satellite time series data*, Remote Sensing of Environment.
+
+Failure and process contract
+----------------------------
+
+Seasonal calls now use ``isolate_seasonal=True`` by default: native inference
+runs in a fresh spawned process. A worker crash or failed inference raises
+``RuntimeError``; ``native_timeout`` sets an optional runtime limit in seconds
+(including startup), after which the worker is terminated. ``None`` leaves
+runtime unbounded. Trend-only calls retain their direct path. Disabling
+isolation restores the upstream process hazards described above. Scripts
+need the standard ``if __name__ == "__main__":`` multiprocessing guard.
+
+After the existing SSE retry, missing posterior estimates (all-NaN counts
+and no finite change posterior) raise ``RuntimeError``. A missing median
+count with finite candidates still warns and retains probability-based
+selection. A failed channel in native multivariate inference is an error,
+not a successful empty result or silently discarded channel. Native pooling
+remains a support/median-count shared-change heuristic, not an independent
+union guaranteed to retain asynchronous changes.

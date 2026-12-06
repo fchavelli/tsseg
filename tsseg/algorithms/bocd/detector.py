@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 from scipy.signal import find_peaks
 from scipy.special import gammaln
@@ -218,6 +220,19 @@ class BOCDDetector(BaseSegmenter):
         return self
 
     def _predict(self, X):
+        if self.decoding == "map":
+            inactive = []
+            if self.truncate is not None:
+                inactive.append("truncate")
+            if self.cp_prob_threshold != 0.5:
+                inactive.append("cp_prob_threshold")
+            if inactive:
+                warnings.warn(
+                    f"{', '.join(inactive)} ignored with decoding='map'; "
+                    "these parameters apply only to decoding='marginal'.",
+                    FutureWarning,
+                    stacklevel=3,
+                )
         # After BaseSeriesEstimator._preprocess_series, X is always a
         # np.ndarray with time on axis 0 (shape: (n_samples,) or
         # (n_samples, n_channels)).

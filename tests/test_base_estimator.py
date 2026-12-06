@@ -478,6 +478,21 @@ def test_fit_rejects_unsupported_inputs(bad_X, message):
         _Segmenter().fit(bad_X)
 
 
+@pytest.mark.parametrize("axis", [0, 1])
+@pytest.mark.parametrize(
+    "empty",
+    [np.empty(0), np.empty((0, 2)), np.empty((2, 0)), pd.Series([], dtype=float)],
+)
+def test_empty_inputs_raise_a_domain_error(empty, axis):
+    with pytest.raises(ValueError, match="at least one time point"):
+        _Segmenter(axis=axis).fit(empty)
+
+
+def test_scalar_input_raises_a_domain_error():
+    with pytest.raises(ValueError, match="one- or two-dimensional"):
+        _Segmenter().fit(np.array(1.0))
+
+
 @pytest.mark.parametrize(
     "with_nan",
     [

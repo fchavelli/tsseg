@@ -9,6 +9,35 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Add an integration acceptance policy and decision register: separate software
+  defects, model limits, adapter choices and reproduction evidence; record
+  contract, calibration, resource and migration requirements.
+* Empty offline arrays now raise an intentional ``ValueError``; empty
+  online updates and replay retain their defined empty-result behavior.
+* ChangeFinder batch and online logarithmic scores now use the preceding
+  model's residual variance (``score_model="predictive"``). Select
+  ``score_model="legacy"`` for historical updated-variance results. Quadratic
+  loss is unchanged. Recalibrate fixed thresholds and recompute affected
+  benchmark scores; historical reproduction checks explicitly retain legacy mode.
+* BEAST seasonal inference runs in a fresh child process by default, with
+  explicit worker-crash/timeout failures and an optional ``native_timeout``.
+  ``isolate_seasonal=False`` retains direct unsafe calls. Failed posterior
+  estimates after the SSE retry raise ``RuntimeError`` rather than appearing
+  as successful no-change output; missing count caps with finite candidates
+  still warn and retain those candidates.
+* SNLDS and TS-CP2 serialize trained weights and reconstruct their models on
+  loading, preserving predictions and normalization/learned thresholds. This
+  supports estimator persistence, not continuation of an optimizer's training.
+* TIRE reapplies its seed for each prediction while preserving the caller's
+  torch random stream. Earlier predictions could vary with unrelated RNG use;
+  affected results need recomputation.
+* TICC warns about nondefault inactive ``threshold`` values. Offline BOCD MAP
+  warns about nondefault marginal-only parameters. SeededBinSeg randomness
+  metadata refreshes immediately after ``set_params``. Online memory tags now
+  explicitly exclude the retained event log.
+* Shared persistence checks no longer skip unexpected serialization failures
+  and compare deterministic predictions after loading.
+
 * New online detector ``BagelDetector`` (Bagel, Yang, Fearnhead and Grose,
   arXiv 2026): after each point, the Bayesian posterior of whether and when a
   single change occurred in a linear Gaussian model, a change in mean

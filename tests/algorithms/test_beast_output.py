@@ -46,6 +46,12 @@ def _use_fake_rbeast(monkeypatch, output, sse_output=None, received=None):
 
     fake = SimpleNamespace(beast=beast, beast123=beast123, args=SimpleNamespace)
     monkeypatch.setattr(beast_module, "_import_rbeast", lambda: fake)
+    # Mocked native calls are safe in this process; exercise routing separately.
+    monkeypatch.setattr(
+        beast_module,
+        "_run_in_subprocess",
+        lambda function, *args, timeout: function(*args),
+    )
     # Skip the dependency check at construction, which looks Rbeast up.
     monkeypatch.setattr(
         BeastDetector, "_tags", {**BeastDetector._tags, "python_dependencies": None}
@@ -143,17 +149,21 @@ def test_all_nan_output_is_rerun_with_sse_multivariate(monkeypatch):
     assert calls == [None, None, "sse", "sse"]  # one run per channel
 
 
-def test_all_nan_output_gives_no_change_point(monkeypatch):
-    """NaN everywhere, also in the SSE rerun: no CP, and both warnings."""
+def test_all_nan_output_is_an_inference_failure(monkeypatch):
+    """Failed inference must not masquerade as successful no-change."""
     calls = _use_fake_rbeast(monkeypatch, _all_nan_output())
-    with pytest.warns(RuntimeWarning) as record:
-        cps = BeastDetector().fit_predict(np.zeros(1000))
-    assert cps.size == 0
-    assert cps.dtype == np.int64
+    with pytest.warns(RuntimeWarning, match="cputype='sse'"):
+        with pytest.raises(RuntimeError, match="failed after the SSE retry"):
+            BeastDetector().fit_predict(np.zeros(1000))
     assert calls == [None, "sse"]  # a single rerun
-    messages = [str(w.message) for w in record]
-    assert any("cputype='sse'" in m for m in messages), messages
-    assert any("ncp_median" in m for m in messages), messages
+
+
+def test_native_failed_channel_is_not_silently_dropped(monkeypatch):
+    output = SimpleNamespace(trend=_trend([[NAN, 300]], [[NAN, 0.9]], [NAN, 1.0]))
+    calls = _use_fake_rbeast(monkeypatch, output)
+    with pytest.raises(RuntimeError, match="failed for a channel"):
+        BeastDetector().fit_predict(np.zeros((1000, 2)))
+    assert calls == [None, None]
 
 
 _PRIOR_PARAMS = dict(
