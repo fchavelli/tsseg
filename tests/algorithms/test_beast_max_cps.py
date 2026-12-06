@@ -62,7 +62,11 @@ def _output():
 
 def _predict(monkeypatch, output, **params):
     _use_fake_rbeast(monkeypatch, output)
-    detector = BeastDetector(season="harmonic", period=24, **params)
+    # The stand-in lives in this process; spawned workers cannot inherit it.
+    # Process routing and failures are covered by test_beast_isolation.py.
+    detector = BeastDetector(
+        season="harmonic", period=24, isolate_seasonal=False, **params
+    )
     return detector.fit_predict(np.zeros(N)).tolist()
 
 

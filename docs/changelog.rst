@@ -38,6 +38,18 @@ Unreleased
 * Shared persistence checks no longer skip unexpected serialization failures
   and compare deterministic predictions after loading.
 
+* New online detector ``BagelDetector`` (Bagel, Yang, Fearnhead and Grose,
+  arXiv 2026): after each point, the Bayesian posterior of whether and when a
+  single change occurred in a linear Gaussian model, a change in mean
+  (default) or in level and slope (``model="slope"``), with an unknown
+  (default) or known noise variance. Neighbouring change candidates are
+  merged by weighted total variation, for a constant cost per point. A
+  change is detected when ``-log`` of the posterior probability of no change
+  exceeds the threshold, at the posterior mode of its location; the analysis
+  then restarts with the post-change posterior as prior. The first
+  ``n_warmup`` points train the prior. NumPy port of the C++ core of the
+  authors' package ``bagel-changepoint`` 1.8.2 (GPL-2.0-or-later).
+  Univariate, unsupervised.
 * ``GridCPDetector.update`` no longer keeps a view of the caller's array.
   With the shift-invariant scores (``cusum``, ``gaussian_mean``, the
   default, and ``gaussian_mean_or_variance``), the first point of each run

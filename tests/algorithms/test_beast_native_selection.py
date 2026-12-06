@@ -67,7 +67,9 @@ def _component(per_channel):
 
 def _predict(monkeypatch, output, n_channels=2, n=1000, **params):
     _use_fake_beast123(monkeypatch, output)
-    return BeastDetector(**params).fit_predict(np.zeros((n, n_channels))).tolist()
+    # Keep the in-process stand-in: spawn intentionally discards parent mocks.
+    detector = BeastDetector(isolate_seasonal=False, **params)
+    return detector.fit_predict(np.zeros((n, n_channels))).tolist()
 
 
 def test_max_cps_keeps_the_most_probable_change_points(monkeypatch):
