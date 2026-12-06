@@ -45,7 +45,7 @@ Development Setup
     .. code-block:: bash
 
         pip install torch --index-url https://download.pytorch.org/whl/cpu
-        pip install -e ".[dev,aeon,prophet,tglad,beast,changeforest,fluss]"
+        pip install -e ".[dev,aeon,prophet,tglad,beast,changeforest,fluss,l1tf]"
 
 Code Style
 ----------
@@ -91,7 +91,7 @@ in ``PYTEST_ARGS``:
     make test PYTEST_ARGS="tests/algorithms -k PeltDetector"
 
 Tests whose optional dependency is not installed are skipped. The CI installs
-``pip install -e .[dev,aeon,prophet,tglad,beast,changeforest,fluss]``, so it
+``pip install -e .[dev,aeon,prophet,tglad,beast,changeforest,fluss,l1tf]``, so it
 skips the TensorFlow-based detectors among others.
 
 The CI skips the test job when only documentation changed: files under
@@ -106,6 +106,16 @@ If adding a new algorithm, ensure it passes the common estimator checks (see :do
 
 Algorithm test suite
 ^^^^^^^^^^^^^^^^^^^^
+
+New and changed integrations follow :doc:`integration_policy`. Record accepted
+variants and remaining work in :doc:`integration_decisions` before describing an
+integration as stable or paper-equivalent.
+
+.. toctree::
+   :hidden:
+
+   integration_policy
+   integration_decisions
 
 The ``tests/algorithms/`` directory contains a scikit-learn-style test suite
 that **automatically discovers** every algorithm listed in
