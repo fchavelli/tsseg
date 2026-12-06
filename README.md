@@ -217,7 +217,7 @@ them by how they search for a segmentation and by what makes a segment
 homogeneous, with filters and search.
 
 <details open>
-<summary><b>Change point detection (35)</b></summary>
+<summary><b>Change point detection (36)</b></summary>
 
 | Detector | Approach | Unsup. | Guided | Reference |
 | --- | --- | :---: | :---: | --- |
@@ -247,6 +247,7 @@ homogeneous, with filters and search.
 | [mSSA-CPD](https://fchavelli.github.io/tsseg/detectors/mssa.html)<br>`MSSADetector` | online CUSUM of the distance to the subspace of a stacked Page matrix (`update` API) | ✓ | | Alanqary et al. (2021), NeurIPS |
 | [NEWMA](https://fchavelli.github.io/tsseg/detectors/newma.html)<br>`NEWMADetector` | online comparison of two EWMAs of random Fourier features, adaptive threshold (`update` API) | ✓ | | Keriven et al. (2020), IEEE TSP |
 | [NP-FOCuS](https://fchavelli.github.io/tsseg/detectors/npfocus.html)<br>`NPFOCuSDetector` | online non-parametric change in distribution, Bernoulli FOCuS at quantiles (`update` API) | ✓ | | Romano et al. (2024), IEEE TSP |
+| [ocd](https://fchavelli.github.io/tsseg/detectors/ocd.html)<br>`OCDDetector` | online multiscale likelihood ratio tests of a mean change, aggregated across coordinates, Monte Carlo thresholds (`update` API) | ✓ | | Chen et al. (2022), JRSS-B |
 | [PELT](https://fchavelli.github.io/tsseg/detectors/pelt.html)<br>`PeltDetector` | exact penalised search with pruning | ✓ | | Killick et al. (2012), JASA |
 | [Prophet](https://fchavelli.github.io/tsseg/detectors/prophet.html) 📦<br>`ProphetDetector` | trend change points of Prophet | ✓ | ✓ | Taylor & Letham (2018) |
 | [RuLSIF](https://fchavelli.github.io/tsseg/detectors/rulsif.html)<br>`RuLSIFDetector` | relative density-ratio estimation | ✓ | ✓ | Liu et al. (2013), Neural Netw. |
@@ -424,6 +425,7 @@ Several algorithms bundle adapted or vendored code under their own licenses.
 | `gridcp/` (grid, alarm rule and per-channel Gaussian scores of gridcp 0.1.0) | MIT | [peraugustmoen/gridcp](https://github.com/peraugustmoen/gridcp) |
 | `icid/` | GPLv3 | [IsolationKernel/iCID](https://github.com/IsolationKernel/iCID) |
 | `laplacian/` (recurrence and diagonal median filter from librosa; Louvain from NetworkX) | ISC; BSD-3 | [librosa/librosa](https://github.com/librosa/librosa); [networkx/networkx](https://github.com/networkx/networkx) |
+| `ocd/` (online statistics, declaration rule and Monte Carlo thresholds of the R package ocd 1.1) | GPL-3 | [CRAN: ocd](https://CRAN.R-project.org/package=ocd) |
 | `patss/` | MIT | [KU Leuven DTAI](https://gitlab.kuleuven.be/u0143709/patss) |
 | `rulsif/` (port of the authors' MATLAB code) | MIT | [anewgithubname/change_detection](https://github.com/anewgithubname/change_detection) |
 | `snlds/vendor/` | Apache-2.0 | [google-research/snlds](https://github.com/google-research/google-research/tree/master/snlds) |
