@@ -150,7 +150,8 @@ class DynpDetector(BaseSegmenter):
         return X
 
     def _fit(self, X, y):
-        signal = self._ensure_2d(X)
+        # Share one owned signal between the estimator and its reuse check.
+        signal = self._ensure_2d(X).copy()
         estimator = Dynp(
             model=self.model,
             min_size=self.min_size,
@@ -172,6 +173,7 @@ class DynpDetector(BaseSegmenter):
         if signal.shape[0] < self.min_size * (self.n_cps + 1):
             return np.array([], dtype=int)
         if self._train_signal is None or not np.array_equal(signal, self._train_signal):
+            signal = signal.copy()
             self._estimator.fit(signal)
             self._train_signal = signal
         bkps = np.asarray(self._estimator.predict(n_bkps=self.n_cps), dtype=int)
