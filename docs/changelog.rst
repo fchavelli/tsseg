@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``ClaspDetector`` and ``ClapDetector`` now accept ``float32`` inputs in
+  guided and learned segmentation. Their ClaSP stage previously failed Numba
+  compilation when mixing float32 input with float64 FFT intermediates.
+  Computation promotes float32 values to float64 without modifying the input.
 * Offline ``BinSegDetector``, ``BottomUpDetector``, ``DynpDetector``,
   ``PeltDetector`` and ``WindowDetector`` now detect in-place edits to a
   previously fitted input buffer and rebuild cached costs/search results.
