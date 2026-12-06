@@ -502,7 +502,8 @@ class TSCP2Detector(BaseSegmenter):
         return params
 
     def _fit(self, X, y=None):  # noqa: D401 - docstring inherited
-        signal = self._ensure_2d(X)
+        # An in-place edit of the caller's buffer is a new prediction series.
+        signal = self._ensure_2d(X).copy()
         window = self._fit_window_size(signal.shape[0])
         history, future, _ = self._build_pairs(signal, window)
         if history.shape[0] < 2:
