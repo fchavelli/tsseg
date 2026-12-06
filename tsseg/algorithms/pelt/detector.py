@@ -171,7 +171,8 @@ class PeltDetector(BaseSegmenter):
         return X
 
     def _fit(self, X, y=None):
-        signal = self._ensure_2d(X)
+        # Share one owned signal between the estimator and its reuse check.
+        signal = self._ensure_2d(X).copy()
         estimator = Pelt(
             model=self.model,
             min_size=self.min_size,
@@ -197,6 +198,7 @@ class PeltDetector(BaseSegmenter):
             raise RuntimeError("PeltDetector must be fitted before predict")
         signal = self._ensure_2d(X)
         if self._train_signal is None or not np.array_equal(signal, self._train_signal):
+            signal = signal.copy()
             self._estimator.fit(signal)
             self._train_signal = signal
         bkps = np.asarray(self._estimator.predict(self._resolved_penalty()), dtype=int)

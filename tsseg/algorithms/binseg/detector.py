@@ -245,6 +245,8 @@ class BinSegDetector(BaseSegmenter):
         super().__init__(axis=axis)
 
     def _make_estimator(self, signal: np.ndarray) -> Binseg:
+        # Keep the fit buffer independent of subsequent caller edits.
+        signal = signal.copy()
         estimator = Binseg(
             model=self.model,
             custom_cost=self.custom_cost,
