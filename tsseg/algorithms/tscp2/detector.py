@@ -501,6 +501,37 @@ class TSCP2Detector(BaseSegmenter):
             params["beta"] = self.beta
         return params
 
+    def _new_encoder(self, n_features, window):
+        return TemporalEncoder(
+            input_features=n_features,
+            window_size=window,
+            code_size=self.code_size,
+            nb_filters=self.nb_filters,
+            kernel_size=self.kernel_size,
+            dilations=self.dilations,
+            nb_stacks=self.nb_stacks,
+            dropout_rate=self.dropout_rate,
+            dense_units=self.dense_units,
+        )
+
+    def __getstate__(self):
+        """Keep trained weights and threshold without serializing a Keras model."""
+        state = self.__dict__.copy()
+        encoder = state.pop("_encoder", None)
+        if encoder is not None:
+            state["_serialized_encoder_weights"] = encoder.get_weights()
+        return state
+
+    def __setstate__(self, state):
+        weights = state.pop("_serialized_encoder_weights", None)
+        self.__dict__.update(state)
+        if weights is not None:
+            builder = type(self)(**self._encoder_parameters)
+            self._encoder = builder._new_encoder(
+                self._train_signal.shape[1], self._window_size
+            )
+            self._encoder.set_weights(weights)
+
     def _fit(self, X, y=None):  # noqa: D401 - docstring inherited
         # An in-place edit of the caller's buffer is a new prediction series.
         signal = self._ensure_2d(X).copy()
@@ -513,17 +544,8 @@ class TSCP2Detector(BaseSegmenter):
             # Keras 3 initialisers draw their seeds from Python's ``random``:
             # ``tf.random.set_seed`` alone leaves the weights unseeded.
             tf.keras.utils.set_random_seed(self.random_state)
-        encoder = TemporalEncoder(
-            input_features=n_features,
-            window_size=window,
-            code_size=self.code_size,
-            nb_filters=self.nb_filters,
-            kernel_size=self.kernel_size,
-            dilations=self.dilations,
-            nb_stacks=self.nb_stacks,
-            dropout_rate=self.dropout_rate,
-            dense_units=self.dense_units,
-        )
+        self._encoder_parameters = self.get_params(deep=False).copy()
+        encoder = self._new_encoder(n_features, window)
         optimiser = tf.keras.optimizers.Adam(self.learning_rate)
         dataset = self._make_dataset(history, future)
         loss_kwargs = self._loss_kwargs()
