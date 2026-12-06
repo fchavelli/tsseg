@@ -234,6 +234,15 @@ class ClaspDetector(BaseSegmenter):
 
         # a copy: an array modified in place after fit is a new series
         self._X = X.copy()
+        # Numba cannot lower half-precision arrays in the ClaSP kernels.
+        if X.dtype.type is np.float16:
+            X = X.astype(float)
+        # Numba accepts only native byte order; retain the raw snapshot above.
+        if not X.dtype.isnative:
+            X = X.astype(X.dtype.newbyteorder("="))
+        # ClaSP's compiled FFT path uses float64 intermediates.
+        if X.dtype == np.float32:
+            X = X.astype(np.float64)
         if np.issubdtype(X.dtype, np.integer):
             X = X.astype(float)
         effective_n_segments = self.n_segments

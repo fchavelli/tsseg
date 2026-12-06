@@ -111,6 +111,12 @@ class BinaryClaSPSegmentation:
 
         check_excl_radius(k_neighbours, excl_radius)
 
+    def __getstate__(self):
+        """Omit the fit-only priority queue, whose locks cannot be pickled."""
+        state = self.__dict__.copy()
+        state.pop("queue", None)
+        return state
+
     def _cp_is_valid(self, candidate, change_points):
         """
         Determine whether a candidate change point is valid given a list of existing change points.
