@@ -9,10 +9,6 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
-* Correct Bagel resource claims: bounded posterior particles do not bound
-  historical-weight copying. Document worst-case update/segment costs and
-  the slope-coordinate, prior, particle-budget and calibration choices.
-
 * New online detector ``BagelDetector`` (Bagel, Yang, Fearnhead and Grose,
   arXiv 2026): after each point, the Bayesian posterior of whether and when a
   single change occurred in a linear Gaussian model, a change in mean
@@ -25,7 +21,10 @@ Unreleased
   then restarts with the post-change posterior as prior. The first
   ``n_warmup`` points train the prior. NumPy port of the C++ core of the
   authors' package ``bagel-changepoint`` 1.8.2 (GPL-2.0-or-later).
-  Univariate, unsupervised.
+  Univariate, unsupervised. The adapter documents its slope-coordinate,
+  prior and particle-budget choices, finite calibration scope, and potentially
+  quadratic historical-weight bookkeeping; bounded particles do not imply
+  constant update cost.
 * ``GridCPDetector.update`` no longer keeps a view of the caller's array.
   With the shift-invariant scores (``cusum``, ``gaussian_mean``, the
   default, and ``gaussian_mean_or_variance``), the first point of each run
