@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix ``ClapDetector``, ``ClaspDetector`` and ``EAggloDetector`` failing on
+  non-native byte-order float64 arrays. Convert to native byte order before
+  the Numba backend without changing precision or caller data.
 * Fix pickling fitted ``ClaspDetector`` instances by excluding the temporary
   segmentation queue and its thread locks from the saved model state.
   Predictions and refitting behavior are preserved after loading.
