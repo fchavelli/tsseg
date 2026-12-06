@@ -225,7 +225,7 @@ class TestBaseSegmenterContract:
             assert not instance.is_fitted
 
     def test_pickle_roundtrip(self, algorithm, synthetic_data):
-        """Pickle → unpickle must produce an estimator with identical params.
+        """Pickle must preserve parameters and deterministic predictions.
 
         Skipped for algorithms that declare ``cant_pickle=True``.
         """
@@ -234,12 +234,17 @@ class TestBaseSegmenterContract:
         if instance.get_tag("cant_pickle", raise_error=False, tag_value_default=False):
             pytest.skip("Algorithm declares cant_pickle=True")
         _fit_instance(instance, ovr, synthetic_data)
-
-        try:
-            data = pickle.dumps(instance)
-            loaded = pickle.loads(data)
-        except (pickle.PicklingError, TypeError, AttributeError, RuntimeError) as exc:
-            pytest.skip(f"Cannot pickle: {exc}")
+        expected = None
+        if not instance.get_tag("non_deterministic", False, False):
+            key = (
+                "univariate"
+                if instance.get_tag("capability:univariate")
+                else "multivariate"
+            )
+            X = synthetic_data[key]["X"]
+            expected = instance.predict(X)
+        data = pickle.dumps(instance)
+        loaded = pickle.loads(data)
         assert type(loaded) is type(instance)
         # Compare params element-wise (handles numpy arrays and callables).
         loaded_params = loaded.get_params(deep=False)
@@ -260,3 +265,5 @@ class TestBaseSegmenterContract:
             else:
                 assert a == b, f"Param {key!r} differs: {a!r} != {b!r}"
         assert loaded.is_fitted
+        if expected is not None:
+            np.testing.assert_array_equal(loaded.predict(X), expected)
