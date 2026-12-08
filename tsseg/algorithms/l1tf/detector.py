@@ -294,7 +294,7 @@ class TrendFilteringDetector(BaseSegmenter):
             description="OSQP iteration limit.",
         ),
         "polish": ParamDef(
-            constraint=HasType(bool),
+            constraint=HasType((bool,)),
             description="Whether OSQP polishes the solution.",
         ),
         "_cross_constraints": [

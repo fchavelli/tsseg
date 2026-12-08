@@ -9,6 +9,9 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``GridCPDetector``, ``MSSADetector`` and ``TrendFilteringDetector`` declare
+  their boolean parameters with ``HasType((bool,))``: ``get_ui_hints`` raised
+  ``TypeError`` on these detectors. Validation and outputs are unchanged.
 * Add an integration acceptance policy and decision register: separate software
   defects, model limits, adapter choices and reproduction evidence; record
   contract, calibration, resource and migration requirements.
