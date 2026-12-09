@@ -8,7 +8,7 @@ from sklearn.exceptions import NotFittedError
 
 from .clasp_knn import ClaSPEnsemble
 from .utils import check_excl_radius, check_input_time_series, resolve_n_jobs
-from .window_size import map_window_size_methods
+from .window_size import informative_channels, map_window_size_methods
 
 
 class BinaryClaSPSegmentation:
@@ -230,7 +230,7 @@ class BinaryClaSPSegmentation:
         if isinstance(self.window_size, str):
             window_sizes = []
 
-            for dim in range(time_series.shape[1]):
+            for dim in informative_channels(time_series):
                 window_sizes.append(
                     max(
                         3,

@@ -188,6 +188,13 @@ def _knn(
     for dim in range(time_series.shape[1]):
         preprocessings.append(distance_preprocessing(time_series[:, dim], window_size))
 
+    # A constant channel is at the same distance from every subsequence: it
+    # carries no information, and standardising its distance profile below
+    # would divide zero (or rounding noise) by zero (or rounding noise).
+    constant = np.zeros(time_series.shape[1], dtype=np.bool_)
+    for dim in range(time_series.shape[1]):
+        constant[dim] = np.all(time_series[:, dim] == time_series[0, dim])
+
     for order in range(start, end):
         cdists = np.zeros(shape=(time_series.shape[1], l), dtype=np.float64)
 
@@ -217,7 +224,12 @@ def _knn(
 
         # normalize dists
         for dim in range(cdists.shape[0]):
-            cdists[dim] = (cdists[dim] - cdists[dim].mean()) / cdists[dim].std()
+            spread = cdists[dim].std()
+            if constant[dim] or not spread > 0:
+                # no contribution to the sum, instead of a NaN profile
+                cdists[dim] = 0.0
+            else:
+                cdists[dim] = (cdists[dim] - cdists[dim].mean()) / spread
 
         dist = cdists.sum(axis=0) / time_series.shape[1]
 

@@ -37,6 +37,13 @@ Unreleased
   explicitly exclude the retained event log.
 * Shared persistence checks no longer skip unexpected serialization failures
   and compare deterministic predictions after loading.
+* Fix ``ClaspDetector`` and ``ClapDetector`` on multivariate series with a
+  constant channel. Standardising that channel's distance profile divided zero
+  by zero, so every nearest neighbour was invalid and the change points ignored
+  the other channels; the constant channel's window size fallback also set the
+  window of the whole series. Constant channels now contribute nothing to the
+  neighbour search and to the window size. Outputs change only for series with
+  a constant channel (or constant univariate series); rerun such results.
 
 * New online detector ``BagelDetector`` (Bagel, Yang, Fearnhead and Grose,
   arXiv 2026): after each point, the Bayesian posterior of whether and when a
