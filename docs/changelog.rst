@@ -18,19 +18,56 @@ the 0.5.0 scores) and for ``SNLDSDetector`` (reproducible at a fixed
 ``random_state``, with other noise draws); earlier scores of these detectors
 need to be recomputed. Outputs may change for ``TireDetector``, which applies
 its seed again at each prediction. Outputs change for ``ClaspDetector`` and
-``ClapDetector`` on series with a constant channel, and for ``EAggloDetector``
+``ClapDetector`` on series with a constant channel, for ``EAggloDetector``
 where the maximum of its statistic is tied (a constant series) or reached by
-the last merge; ``HidalgoDetector`` no longer runs indefinitely on series with
-repeated rows. ``BeastDetector`` runs its seasonal inference in a child
-process and raises where a failed posterior estimate returned no change, and
-``HdpHsmmDetector.predict`` fits a series other than
-the fitted one instead of returning the fitted labels. Empty offline inputs
-raise ``ValueError``; integer, half-precision, ``float32`` and non-native
-byte-order inputs that failed in some detectors now work. The other detectors
-keep their outputs with their defaults. New: online detection
-(``BaseOnlineSegmenter``, tag ``capability:online``) with eleven online
-detectors, and the ``OnlineF1Score`` metric.
+the last merge, and for ``HidalgoDetector`` with priors given as lists or
+with a subunit shape ``a`` that leaves a manifold empty; ``HidalgoDetector``
+no longer runs indefinitely on series with repeated rows. ``BeastDetector``
+runs its seasonal inference in a child process and raises where a failed
+posterior estimate returned no change, and ``HdpHsmmDetector.predict`` fits a
+series other than the fitted one instead of returning the fitted labels.
+Empty offline inputs raise ``ValueError``; integer, half-precision,
+``float32`` and non-native byte-order inputs that failed in some detectors
+now work. The other detectors keep their outputs with their defaults. New:
+online detection (``BaseOnlineSegmenter``, tag ``capability:online``) with
+twelve online detectors, the ``OnlineF1Score`` metric, a guided prior and a
+relative prior mean duration for ``HdpHsmmDetector`` (``n_change_points``,
+``dur_mean``), and ClaSP's validation choice in ``ClapDetector``
+(``validation``, ``threshold``).
 
+* ``ClapDetector`` gains ``validation`` and ``threshold``, forwarded to ClaSP
+  when it learns the number of change points, as ``ClaspDetector`` already
+  allows: ``"score_threshold"`` keeps change points with a minimum score,
+  instead of the significance test that refuses most candidates on long
+  series. Defaults and outputs are unchanged.
+* ``HdpHsmmDetector`` gains ``n_change_points`` and ``dur_mean``, which set the
+  prior mean segment duration, its most influential setting: ``T / 3`` by
+  default, which merges the segments of series with many short ones.
+  ``n_change_points`` (guided mode) sets it to ``T / (n_change_points + 1)``;
+  ``dur_mean`` sets it as a fraction of the series length, for both duration
+  families, unlike the absolute Poisson ``dur_beta``. Defaults and outputs are
+  unchanged.
+* Fix ``HidalgoDetector`` sampling an exponential instead of a Gamma
+  conditional when a manifold is empty and its dimension prior has shape
+  below one. Such draws now use the inverse CDF of the Gamma distribution
+  truncated to the existing dimension support ``(0, 200)``. Rerun fits with
+  subunit ``a`` priors that can leave manifolds empty. The default shape-one
+  prior and its random draws are unchanged.
+  Prior lists are also converted to numeric vectors: previously, adding counts
+  concatenated Python lists instead of updating posterior parameters. Rerun
+  fits that passed ``a``, ``b`` or ``c`` as lists. Prior vectors now reject
+  wrong shapes, non-finite values and non-positive entries explicitly.
+* New online detector ``BOCPDMSDetector`` (BOCPDMS, Knoblauch and Damoulas,
+  ICML 2018): after each point, the joint posterior of the run length and of
+  the model of the current segment over a universe of Bayesian
+  autoregressions (``models="ar"``, default) or vector autoregressions
+  (``"var"``, ``"ar+var"``) of lags ``min_lag`` to ``max_lag``, with
+  Normal-inverse-Gamma priors, pruning to the most probable run lengths of
+  each model and the MAP segmentation of Fearnhead and Liu; an event is
+  emitted when the last MAP segment starts at least ``min_distance`` points
+  after the previous change point. NumPy port of the official code (MIT);
+  fixed prior hyperparameters (the online hyperparameter optimisation and the
+  robust variant RBOCPDMS are not implemented).
 * Fix ``EAggloDetector`` returning a change point at every time point of a
   constant series. All steps of the merging sequence then have the same
   statistic, and the first one, every point a cluster, was kept as in ``ecp``;

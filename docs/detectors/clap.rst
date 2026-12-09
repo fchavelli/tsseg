@@ -83,6 +83,17 @@ Parameters
        ``"euclidean_distance"`` or ``"cinvariant_euclidean_distance"``. The
        z-normalised default misses a change of level alone (a mean shift in
        noise).
+   * - ``validation``
+     - str
+     - ``"significance_test"``
+     - How ClaSP accepts a change point when it learns their number:
+       ``"significance_test"`` or ``"score_threshold"``. Not used with a count
+       or known change points.
+   * - ``threshold``
+     - str / float
+     - ``"default"``
+     - p-value of the test (``1e-15`` univariate, ``1e-30`` multivariate) or
+       minimum score (``0.75``).
    * - ``random_state``
      - int
      - ``42``
