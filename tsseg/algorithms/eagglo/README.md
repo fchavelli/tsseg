@@ -42,6 +42,11 @@ package.
 - Licence: BSD 3-Clause (aeon toolkit)
 - Licence file: `LICENSE` in this directory
 
+Differences from `ecp`: among equal statistics, the later step of the merging
+sequence (fewer change points) is kept, where `ecp` keeps the first (one
+cluster per time point on a constant series); a single remaining cluster that
+wraps around the end of the series gives no change point.
+
 ## Citation
 
 ```bibtex

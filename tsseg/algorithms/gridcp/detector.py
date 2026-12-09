@@ -382,7 +382,7 @@ class GridCPDetector(BaseOnlineSegmenter):
             description="Combination of the per-channel statistics.",
         ),
         "enable_penalty": ParamDef(
-            constraint=HasType(bool),
+            constraint=HasType((bool,)),
             description="Divide the score by the chi-squared penalty.",
         ),
     }

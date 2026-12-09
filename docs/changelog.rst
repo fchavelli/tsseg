@@ -20,6 +20,31 @@ Unreleased
   after the previous change point. NumPy port of the official code (MIT);
   fixed prior hyperparameters (the online hyperparameter optimisation and the
   robust variant RBOCPDMS are not implemented).
+* Fix ``EAggloDetector`` returning a change point at every time point of a
+  constant series. All steps of the merging sequence then have the same
+  statistic, and the first one, every point a cluster, was kept as in ``ecp``;
+  ties now go to the later step, with fewer change points. A single remaining
+  cluster that wraps around the end of the series no longer reports the point
+  where it closed as a change point. Outputs change only when the maximum of
+  the statistic is tied or reached by the last merge (for instance with a
+  penalty); rerun such results.
+* Fix ``ClaspDetector`` and ``ClapDetector`` on multivariate series with a
+  constant channel. Standardising that channel's distance profile divided zero
+  by zero, so every nearest neighbour was invalid and the change points ignored
+  the other channels; the constant channel's window size fallback also set the
+  window of the whole series. Constant channels now contribute nothing to the
+  neighbour search and to the window size. Outputs change only for series with
+  a constant channel (or constant univariate series); rerun such results.
+* Fix ``HidalgoDetector`` running indefinitely on series with repeated rows
+  (constant series, or values quantised coarsely enough to repeat). The
+  rejection sampler of a manifold's dimension compared its proposals on
+  ``[0, 200)`` with the density at the posterior mode, which such rows push
+  beyond 200; it now uses the largest density on that interval. The sampled
+  distribution is unchanged; random draws differ only where the mode exceeds
+  200, a case that previously stalled.
+* ``GridCPDetector``, ``MSSADetector`` and ``TrendFilteringDetector`` declare
+  their boolean parameters with ``HasType((bool,))``: ``get_ui_hints`` raised
+  ``TypeError`` on these detectors. Validation and outputs are unchanged.
 
 0.5.1 (2026-12-07)
 ------------------

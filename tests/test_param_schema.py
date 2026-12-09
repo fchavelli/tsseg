@@ -59,6 +59,18 @@ def _load_detector(subpkg: str, filename: str, classname: str):
     return getattr(module, classname)
 
 
+def _exported_detector_names() -> list[str]:
+    """Names of the detector classes of ``tsseg.algorithms.__all__``."""
+    import tsseg.algorithms as algorithms
+
+    names = []
+    for name in algorithms.__all__:
+        obj = getattr(algorithms, name)
+        if isinstance(obj, type) and issubclass(obj, BaseSegmenter):
+            names.append(name)
+    return names
+
+
 # Eagerly load the three core detectors that have no heavy deps.
 BinSegDetector = _load_detector("binseg", "detector", "BinSegDetector")
 PeltDetector = _load_detector("pelt", "detector", "PeltDetector")
@@ -673,6 +685,31 @@ class TestUIHints:
 
         hints = get_ui_hints(_Bare)
         assert hints == {}
+
+    @pytest.mark.parametrize("name", _exported_detector_names())
+    def test_every_detector_schema_gives_ui_hints(self, name):
+        """Every exported detector describes its parameters to a UI.
+
+        ``HasType`` takes a tuple of types: ``HasType(bool)`` validated values
+        but made ``get_ui_hints`` fail with ``TypeError``.
+        """
+        import tsseg.algorithms as algorithms
+
+        cls = getattr(algorithms, name)
+        hints = get_ui_hints(cls, data_ctx={"n_samples": 500, "n_channels": 2})
+        schema = get_parameter_schema(cls)
+        for pname, pdef in schema.items():
+            if pname == CROSS_CONSTRAINTS_KEY:
+                continue
+            constraints = pdef.constraint
+            if not isinstance(constraints, (list, tuple)):
+                constraints = [constraints]
+            for constraint in constraints:
+                if isinstance(constraint, HasType):
+                    assert isinstance(constraint.types, tuple), f"{name}.{pname}"
+                    assert hints[pname]["type"] == "|".join(
+                        t.__name__ for t in constraint.types
+                    )
 
 
 # ======================================================================
