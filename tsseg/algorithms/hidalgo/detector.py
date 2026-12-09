@@ -459,7 +459,11 @@ class HidalgoDetector(BaseSegmenter):
                     r1 = _rng.random() * 200  # random sample for d[k]
                     r2 = _rng.random()  # random number for accepting
 
-                    rmax = (a1[k] - 1) / b1[k]
+                    # Envelope: the largest density on the proposal's support
+                    # [0, 200), at the mode, or at 200 when the mode lies
+                    # beyond (duplicated points, whose distance ratio is 1).
+                    # The mode itself made acceptance vanishingly rare there.
+                    rmax = min((a1[k] - 1) / b1[k], 200.0)
 
                     if a1[k] - 1 > 0:
                         assert rmax > 0

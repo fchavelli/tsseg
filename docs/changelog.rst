@@ -44,6 +44,13 @@ Unreleased
   window of the whole series. Constant channels now contribute nothing to the
   neighbour search and to the window size. Outputs change only for series with
   a constant channel (or constant univariate series); rerun such results.
+* Fix ``HidalgoDetector`` running indefinitely on series with repeated rows
+  (constant series, or values quantised coarsely enough to repeat). The
+  rejection sampler of a manifold's dimension compared its proposals on
+  ``[0, 200)`` with the density at the posterior mode, which such rows push
+  beyond 200; it now uses the largest density on that interval. The sampled
+  distribution is unchanged; random draws differ only where the mode exceeds
+  200, a case that previously stalled.
 
 * New online detector ``BagelDetector`` (Bagel, Yang, Fearnhead and Grose,
   arXiv 2026): after each point, the Bayesian posterior of whether and when a
