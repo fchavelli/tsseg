@@ -9,6 +9,11 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``ClapDetector`` gains ``validation`` and ``threshold``, forwarded to ClaSP
+  when it learns the number of change points, as ``ClaspDetector`` already
+  allows: ``"score_threshold"`` keeps change points with a minimum score,
+  instead of the significance test that refuses most candidates on long
+  series. Defaults and outputs are unchanged.
 * New online detector ``BOCPDMSDetector`` (BOCPDMS, Knoblauch and Damoulas,
   ICML 2018): after each point, the joint posterior of the run length and of
   the model of the current segment over a universe of Bayesian

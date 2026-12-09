@@ -145,6 +145,7 @@ def _str_options(detector, parameter: str) -> frozenset[str]:
     [
         (ClapDetector, "window_size", _WINDOW_SIZE_MAPPING),
         (ClapDetector, "distance", _DISTANCE_MAPPING),
+        (ClapDetector, "validation", _VALIDATION_MAPPING),
         (ClaspDetector, "window_size", _WINDOW_SIZE_MAPPING),
         (ClaspDetector, "distance", _DISTANCE_MAPPING),
         (ClaspDetector, "score", _SCORE_MAPPING),
@@ -215,6 +216,24 @@ def test_clap_forwards_the_distance():
     detector = ClapDetector(distance="euclidean_distance").fit(_mean_shifts())
     assert len(detector.change_points_) == 2
     assert np.all(np.abs(np.asarray(detector.change_points_) - [300, 700]) <= 50)
+
+
+def test_clap_forwards_the_validation():
+    # White noise: the significance test refuses every candidate; a score
+    # threshold of 0 accepts them all, up to the minimum segment length.
+    pytest.importorskip("aeon")
+    noise = np.random.default_rng(1).normal(0, 1, 600)
+    assert ClapDetector().fit(noise).change_points_.size == 0
+    detector = ClapDetector(validation="score_threshold", threshold=0.0)
+    assert detector.fit(noise).change_points_.size > 0
+
+
+def test_clap_validation_is_not_used_with_a_count():
+    pytest.importorskip("aeon")
+    detector = ClapDetector(
+        n_change_points=2, validation="score_threshold", threshold=0.99
+    ).fit(_mean_shifts())
+    assert len(detector.change_points_) == 2
 
 
 # predict() on a series other than the fitted one: both detectors returned the
