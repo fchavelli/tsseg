@@ -53,13 +53,23 @@ def test_detects_the_shape_change():
 
 def test_nothing_is_emitted_before_the_warm_up():
     x = _two_shapes()
-    det = ClaSSDetector()  # warm-up = 10,000 points, longer than x
+    det = ClaSSDetector(n_warmup=None)  # warm-up = 10,000 points, longer than x
     assert det.update(x).shape[0] == 0
     assert det.n_seen_ == x.shape[0]
     with pytest.raises(AttributeError):
         det.window_size_  # noqa: B018
     # predict ends the warm-up with the series (authors' protocol)
     assert det.predict(x).shape[0] == 1
+
+
+def test_default_warm_up_lets_a_short_stream_emit():
+    # 1,000 warm-up points: the change at 1500 of a 3,000-point stream is
+    # emitted by update, at the same position as the paper's warm-up gives.
+    x = _two_shapes()
+    events = ClaSSDetector().update(x)
+    assert events.shape[0] == 1
+    assert abs(int(events["position"][0]) - 1500) < 30
+    assert int(events["detection_time"][0]) < x.shape[0] - 1
 
 
 def test_n_warmup_is_capped_at_the_sliding_window():
@@ -107,7 +117,7 @@ def test_predict_on_a_short_series_follows_the_authors_protocol():
     x = _two_shapes(n_each=700)
     positions, _ = _engine_events(x, n_warmup=x.shape[0])
     np.testing.assert_array_equal(positions, [702])  # claspy: [674]
-    np.testing.assert_array_equal(ClaSSDetector().predict(x), positions)
+    np.testing.assert_array_equal(ClaSSDetector(n_warmup=None).predict(x), positions)
 
 
 @pytest.mark.parametrize("period", [60, 100, 200])
@@ -156,9 +166,56 @@ def test_invalid_parameters_fail_at_the_first_update():
         det.update(np.zeros(10))
 
 
-def test_multivariate_input_is_rejected():
-    with pytest.raises(ValueError, match="Multivariate"):
-        ClaSSDetector().update(np.zeros((10, 2)))
+def _merged(per_channel, windows):
+    """The merge rule by brute force: (positions, detection times)."""
+    found = sorted(
+        (int(e["detection_time"]), int(e["position"]), c)
+        for c, events in enumerate(per_channel)
+        for e in events
+    )
+    positions, times, last = [], [], None
+    for time, position, c in found:
+        if last is None or position > last + 5 * windows[c]:
+            positions.append(position)
+            times.append(time)
+            last = position
+    return positions, times
+
+
+def test_multivariate_merges_the_channels():
+    a = _two_shapes(seed=0)
+    b = _sine_to_noise(80, n_each=1500, seed=1)[: a.shape[0]]
+    x = np.column_stack([a, b, a])
+    det = ClaSSDetector()
+    events = np.concatenate([det.update(x[i : i + 250]) for i in range(0, 3000, 250)])
+    singles = [ClaSSDetector() for _ in range(3)]
+    per_channel = [d.update(x[:, c]) for c, d in enumerate(singles)]
+    windows = [d.window_size_ for d in singles]
+    np.testing.assert_array_equal(det.window_size_, windows)
+    positions, times = _merged(per_channel, windows)
+    assert len(positions) >= 1
+    np.testing.assert_array_equal(events["position"], positions)
+    np.testing.assert_array_equal(events["detection_time"], times)
+    # A duplicated channel adds nothing.
+    np.testing.assert_array_equal(
+        ClaSSDetector().update(np.column_stack([a, a]))["position"],
+        ClaSSDetector().update(a)["position"],
+    )
+
+
+def test_multivariate_change_in_one_channel_and_short_series():
+    rng = np.random.default_rng(2)
+    noise = 0.1 * rng.standard_normal(3000)
+    x = np.column_stack([np.sin(np.arange(3000) / 8) + noise, _two_shapes()])
+    events = ClaSSDetector().update(x)
+    assert events.shape[0] == 1
+    assert abs(int(events["position"][0]) - 1500) < 30
+    # predict on a series shorter than the warm-up merges the channels too:
+    # the sine channel has no change point, the other one has one.
+    short = x[700:2300]
+    cps = ClaSSDetector(n_warmup=None).predict(short)
+    assert cps.shape[0] == 1
+    assert cps.tolist() == ClaSSDetector(n_warmup=None).predict(short[:, 1]).tolist()
 
 
 def test_excl_radius_must_exceed_k_neighbours():

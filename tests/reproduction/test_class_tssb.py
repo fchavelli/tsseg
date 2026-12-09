@@ -62,7 +62,7 @@ def test_class_tssb_mean_covering():
     metric = Covering()
     scores = {}
     for name, X, cps in _load_tssb():
-        pred = ClaSSDetector().fit_predict(X)
+        pred = ClaSSDetector(n_warmup=None).fit_predict(X)
         scores[name] = metric.compute(cps, pred, n_timepoints=X.shape[0])["score"]
     mean = float(np.mean(list(scores.values())))
     print(f"ClaSS TSSB: {len(scores)} series, mean Covering {mean:.4f}")

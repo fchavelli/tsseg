@@ -15,15 +15,23 @@ after the last reported change point with a k-NN classifier (the ClaSP
 profile, cross-validated with a macro F1 score). The best split is reported
 as a change point when a rank-sum test on the predicted labels is
 significant (p-value below 1e-50 by default). The subsequence width is
-learned with SuSS on the first ``n_warmup`` points.
+learned with SuSS on the first ``n_warmup`` points (1,000 by default; the
+paper's warm-up is the whole sliding window, 10,000 points, during which the
+stream emits nothing).
+
+On a multivariate stream, each channel runs its own ClaSS and their change
+points are merged in order of detection time: a change point is emitted if it
+lies more than ``5 * window_size`` points (the minimum segment length of
+ClaSS) after the last one emitted, and is otherwise taken for a detection of
+the same change by another channel (the ensembling of the batch detectors).
 
 ClaSS is the first online detector of tsseg: see
 :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
 | **Supervision:** unsupervised
-| **Scope:** univariate
-| **Complexity:** :math:`O(k\,d)` per point, where *d* is the sliding window
+| **Scope:** univariate and multivariate (one ClaSS per channel, merged)
+| **Complexity:** :math:`O(k\,d)` per point and channel, where *d* is the sliding window
   size; memory :math:`O(k\,d)`
 
 Parameters
@@ -43,9 +51,10 @@ Parameters
      - Number of most recent points kept (*d* in the paper).
    * - ``n_warmup``
      - int / None
-     - ``None``
-     - Points on which ``window_size`` is learned (``None`` =
-       ``sliding_window_size``; capped at it).
+     - ``1_000``
+     - Points on which ``window_size`` is learned; nothing is emitted
+       before (``None`` = ``sliding_window_size``, the paper's; capped at
+       it).
    * - ``window_size``
      - str / int
      - ``"suss"``
