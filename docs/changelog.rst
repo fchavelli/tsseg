@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``GridCPDetector``, ``MSSADetector`` and ``TrendFilteringDetector`` declare
+  their boolean parameters with ``HasType((bool,))``: ``get_ui_hints`` raised
+  ``TypeError`` on these detectors. Validation and outputs are unchanged.
+
 0.5.1 (2026-12-07)
 ------------------
 
