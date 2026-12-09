@@ -20,7 +20,8 @@ of the model :math:`m_t` by the recursion of eqs. (3)–(5b): a run grows with
 probability :math:`1 - 1/\lambda` and keeps its model, or a new run starts
 with probability :math:`1/\lambda`, with a model drawn from the uniform model
 prior. The predictive of a point given a run is a multivariate Student-t
-density, so the recursion is exact up to the pruning of run lengths (the
+density, so the paper's recursion is computed exactly, up to the pruning of
+run lengths (the
 ``max_run_lengths`` most probable ones of each model are kept, Section 5.1).
 The maximum a posteriori (MAP) segmentation of Fearnhead & Liu (2007),
 eq. (9), is extended by one point at each step.
@@ -42,8 +43,9 @@ See :ref:`online-detectors` for the ``update`` API and the events it returns.
 | **Complexity:** :math:`O(|M|\,R\,k^3)` time per point, where :math:`|M|` is
   the number of models, :math:`R \le` ``max_run_lengths`` + 1 the runs kept
   per model and *k* the number of regressors of a model (:math:`L + 1` for an
-  AR model, :math:`L d + 1` for a VAR model); the MAP recursion stores one
-  value per point (memory grows with the stream)
+  AR model, solved once per channel; :math:`L d + 1` for a VAR model); the MAP
+  recursion stores one value per point (memory grows with the stream; the
+  paper's constant memory would store it with each run)
 
 Parameters
 ----------
@@ -137,11 +139,15 @@ Implementation notes
   ``f2dbdb5``), for BAR and unrestricted BVAR models without exogenous
   regressors. As in eqs. (4)–(5a) and the official code, the joint
   probability of a growing run is also multiplied by the conditional model
-  posterior :math:`q(m_{t-1} \mid y_{1:t-1}, r_{t-1})` of eq. (6f), and the
-  MAP recursion uses the joint probabilities normalised by the evidence. A
+  posterior :math:`q(m_{t-1} \mid y_{1:t-1}, r_{t-1})` of eq. (6f) (so the
+  recursion is not the exact posterior under (1a)–(1b)), and the MAP
+  recursion uses the joint probabilities normalised by the evidence: with the
+  unnormalised joint printed in eq. (9), the data before each segment would
+  count twice (no change point at all on the Nile data). A
   model of lag *L* enters at the point of index *L* with one run weighed by
-  its prior predictive and its model prior, renormalised over the models
-  that model the current point.
+  its exact prior predictive and its model prior, renormalised over the
+  models that model the current point (the paper's experiments use a uniform
+  prior).
 - Deviations from the official code: the posterior shape of the
   inverse-Gamma grows by :math:`d/2` per point of *d* channels (the official
   code adds 1/2 whatever *d*); the prior predictive of a new run is the exact
@@ -157,11 +163,14 @@ Implementation notes
 - Reproduction (Nile, Section 6.1, marked ``reproduction``): the first event
   is at 721 CE (the paper reports a single change point around 715 CE; the
   official test, with hyperparameter optimisation, one at 1-based time 101,
-  722 CE); two more events follow on isolated years (809 and 878 CE).
+  722 CE). Two more events follow on isolated years (809 and 878 CE): the
+  final MAP segmentation of the stream holds a single change (717 CE), as the
+  paper; the extra events come from the emission rule, which makes each
+  passing MAP change point final.
 - Not implemented: the online optimisation of the prior hyperparameters
   (Section 4, eq. 12), the robust variant with :math:`\beta`-divergences
   (RBOCPDMS, Knoblauch, Jewson & Damoulas, 2018), spatially structured BVARs
-  (Section 3.3), exogenous regressors, predictions and Bayes factors
+  (Section 3.4), exogenous regressors, predictions and Bayes factors
   (Section 2.3).
 
 Reference

@@ -19,7 +19,7 @@ class BVARModel:
     """Bayesian (V)AR model with a Normal-inverse-Gamma prior (eqs. 10a-10d).
 
     The ``n_channels`` outputs share the error variance ``sigma^2`` (the
-    diagonal matrix ``Omega`` of eq. (10c) is the identity). Output ``s`` is
+    diagonal matrix ``Omega`` of eq. (10b) is the identity). Output ``s`` is
     regressed on ``z_s``: an intercept and its own ``lag`` past values for a
     Bayesian autoregression (``kind="ar"``, one coefficient vector per
     channel), or an intercept and the ``lag`` past values of every channel for

@@ -53,7 +53,7 @@ class BOCPDMSDetector(BaseOnlineSegmenter):
         Prior mean of every regression coefficient, intercepts included.
     prior_var_scale : float, default=0.075
         Prior variance of the coefficients, in units of the error variance
-        (``V_c = prior_var_scale * I`` in eq. 10b).
+        (``V_c = prior_var_scale * I`` in eq. 10c).
     max_run_lengths : int, default=50
         Number of most probable run lengths kept per model after each point
         (Section 5.1).
@@ -82,8 +82,8 @@ class BOCPDMSDetector(BaseOnlineSegmenter):
     variance ``sigma^2`` (``Omega = I``), the coefficients have the prior
     ``N(prior_mean_scale, sigma^2 * prior_var_scale * I)`` and every
     regression has an intercept. The predictive density of a point given a
-    run is a multivariate Student-t density, so that the recursion is exact
-    up to the pruning of run lengths.
+    run is a multivariate Student-t density, so that the recursion of
+    the paper is computed exactly, up to the pruning of run lengths.
 
     **Recursion.** As in eqs. (4)-(5b) of the paper and the official code, a
     run grows with probability ``1 - 1/hazard_lambda``, keeps its model, and
@@ -94,7 +94,14 @@ class BOCPDMSDetector(BaseOnlineSegmenter):
     by the prior predictive. A model of lag ``L`` enters the universe at the
     point of index ``L``, with a single run weighed by its prior predictive
     and its model prior; the model prior is renormalised over the models
-    that model the current point.
+    that model the current point (the paper's experiments use a uniform
+    prior; the official code renormalises the same way), and its first point
+    is weighed by the exact prior predictive. As in the official code, the
+    MAP recursion (9) uses the joint probabilities normalised by the evidence
+    ``p(y_1:t)``: with the unnormalised joint printed in eq. (9), the data
+    before each segment would count twice (on the Nile data, no change point
+    at all). The extra factor ``q(m_t-1 | ...)`` of eqs. (4)-(5a) makes this
+    recursion differ from the exact posterior under (1a)-(1b).
 
     **Emission rule.** The paper outputs the MAP segmentation at each time
     and states no rule to declare a change point on a stream. This detector
@@ -125,13 +132,15 @@ class BOCPDMSDetector(BaseOnlineSegmenter):
     **Not implemented (yet).** The online optimisation of the prior
     hyperparameters (Section 4, eq. 12), the robust variant with
     beta-divergences (Knoblauch, Jewson & Damoulas, 2018), spatially
-    structured BVARs (Section 3.3), exogenous regressors and the predictions
+    structured BVARs (Section 3.4), exogenous regressors and the predictions
     and Bayes factors of Section 2.3.
 
     **Cost.** ``O(|M| R k^3)`` time per point, where ``|M|`` is the number of
     models, ``R <= max_run_lengths + 1`` the number of runs kept per model
     and ``k`` the number of regressors of a model (``L + 1`` for an AR model,
-    ``L d + 1`` for a VAR model). The MAP recursion stores one value per
+    solved once per channel, so ``O(|M| R d (L + 1)^3)``; ``L d + 1`` for a
+    VAR model); the statistics are re-solved at each point, without the
+    rank-k updates of Section 5.2. The MAP recursion stores one value per
     point: the memory grows with the stream.
 
     References
