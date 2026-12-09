@@ -9,6 +9,24 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+0.5.1 (2026-12-07)
+------------------
+
+Upgrading from 0.5.0: outputs change for ``ChangeFinderDetector`` with its
+default logarithmic score (``score_model="predictive"``; ``"legacy"`` gives
+the 0.5.0 scores) and for ``SNLDSDetector`` (reproducible at a fixed
+``random_state``, with other noise draws); earlier scores of these detectors
+need to be recomputed. Outputs may change for ``TireDetector``, which applies
+its seed again at each prediction. ``BeastDetector`` runs its seasonal
+inference in a child process and raises where a failed posterior estimate
+returned no change, and ``HdpHsmmDetector.predict`` fits a series other than
+the fitted one instead of returning the fitted labels. Empty offline inputs
+raise ``ValueError``; integer, half-precision, ``float32`` and non-native
+byte-order inputs that failed in some detectors now work. The other detectors
+keep their outputs with their defaults. New: online detection
+(``BaseOnlineSegmenter``, tag ``capability:online``) with eleven online
+detectors, and the ``OnlineF1Score`` metric.
+
 * Add an integration acceptance policy and decision register: separate software
   defects, model limits, adapter choices and reproduction evidence; record
   contract, calibration, resource and migration requirements.
