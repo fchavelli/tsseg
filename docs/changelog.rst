@@ -14,6 +14,23 @@ Unreleased
   allows: ``"score_threshold"`` keeps change points with a minimum score,
   instead of the significance test that refuses most candidates on long
   series. Defaults and outputs are unchanged.
+* ``HdpHsmmDetector`` gains ``n_change_points`` and ``dur_mean``, which set the
+  prior mean segment duration, its most influential setting: ``T / 3`` by
+  default, which merges the segments of series with many short ones.
+  ``n_change_points`` (guided mode) sets it to ``T / (n_change_points + 1)``;
+  ``dur_mean`` sets it as a fraction of the series length, for both duration
+  families, unlike the absolute Poisson ``dur_beta``. Defaults and outputs are
+  unchanged.
+* Fix ``HidalgoDetector`` sampling an exponential instead of a Gamma
+  conditional when a manifold is empty and its dimension prior has shape
+  below one. Such draws now use the inverse CDF of the Gamma distribution
+  truncated to the existing dimension support ``(0, 200)``. Rerun fits with
+  subunit ``a`` priors that can leave manifolds empty. The default shape-one
+  prior and its random draws are unchanged.
+  Prior lists are also converted to numeric vectors: previously, adding counts
+  concatenated Python lists instead of updating posterior parameters. Rerun
+  fits that passed ``a``, ``b`` or ``c`` as lists. Prior vectors now reject
+  wrong shapes, non-finite values and non-positive entries explicitly.
 * New online detector ``BOCPDMSDetector`` (BOCPDMS, Knoblauch and Damoulas,
   ICML 2018): after each point, the joint posterior of the run length and of
   the model of the current segment over a universe of Bayesian

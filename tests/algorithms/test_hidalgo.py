@@ -8,6 +8,95 @@ import pytest
 
 from tsseg.algorithms import HidalgoDetector
 
+
+def test_prior_lists_match_the_same_numpy_arrays():
+    X = np.random.default_rng(0).normal(size=(10, 2))
+    settings = dict(
+        K_states=2,
+        fixed_Z=True,
+        use_Potts=False,
+        n_iter=30,
+        burn_in=0.0,
+        sampling_rate=1,
+        seed=13,
+    )
+    priors = {"a": [1.0, 1.0], "b": [1.0, 1.0], "c": [1.0, 1.0], "f": [1.0, 1.0]}
+    expected = HidalgoDetector(
+        **settings, **{name: np.array(value) for name, value in priors.items()}
+    ).fit(X)
+    actual = HidalgoDetector(**settings, **priors).fit(X)
+    for name in ("_d", "_p", "_Pi", "_Z"):
+        np.testing.assert_array_equal(getattr(actual, name), getattr(expected, name))
+    assert priors == {
+        "a": [1.0, 1.0],
+        "b": [1.0, 1.0],
+        "c": [1.0, 1.0],
+        "f": [1.0, 1.0],
+    }
+
+
+@pytest.mark.parametrize("name", ["a", "b", "c", "f"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        [0.0, 1.0],
+        [-1.0, 1.0],
+        [np.nan, 1.0],
+        [np.inf, 1.0],
+        [1.0],
+        [1.0, 1.0, 1.0],
+        [[1.0, 1.0]],
+    ],
+)
+def test_prior_vectors_require_finite_positive_entries_and_correct_shape(name, value):
+    X = np.random.default_rng(0).normal(size=(10, 2))
+    with pytest.raises(ValueError, match=name):
+        HidalgoDetector(K_states=2, **{name: value}).fit(X)
+
+
+def test_unrepresentable_dimension_draw_fails_explicitly():
+    X = np.random.default_rng(0).normal(size=(10, 2))
+    with pytest.raises(FloatingPointError, match="dimension draw"):
+        HidalgoDetector(
+            K_states=2,
+            a=[1.0, 1e-300],
+            fixed_Z=True,
+            use_Potts=False,
+            n_iter=30,
+            burn_in=0.0,
+            sampling_rate=1,
+        ).fit(X)
+
+
+@pytest.mark.parametrize("rate", [1.0, 0.005])
+def test_subunit_dimension_prior_samples_the_truncated_gamma(rate):
+    """An empty fixed manifold samples its prior, even when shape < 1."""
+    from scipy.special import gammainc
+
+    shape = 0.5
+    # With fixed Z every point stays in manifold 0, so manifold 1 has the
+    # known Gamma(shape, rate) prior, truncated to the proposal's [0, 200).
+    X = np.random.default_rng(0).normal(size=(10, 2))
+    model = HidalgoDetector(
+        K_states=2,
+        a=np.array([shape, shape]),
+        b=np.array([1.0, rate]),
+        fixed_Z=True,
+        use_Potts=False,
+        n_iter=1000,
+        burn_in=0.0,
+        sampling_rate=1,
+        seed=13,
+    ).fit(X)
+    normalizer = gammainc(shape, 200 * rate)
+    mean = shape / rate * gammainc(shape + 1, 200 * rate) / normalizer
+    second = (
+        shape * (shape + 1) / rate**2 * gammainc(shape + 2, 200 * rate) / normalizer
+    )
+    standard_error = np.sqrt((second - mean**2) / 1000)
+    assert abs(model._d[1] - mean) < 6 * standard_error
+
+
 # the parameters and the series of the docstring example
 PARAMS = {"K_states": 2, "burn_in": 0.8, "n_iter": 100, "seed": 10}
 FIT_LABELS = [1, 1, 1, 1, 1, 1, 0, 0, 0, 0]

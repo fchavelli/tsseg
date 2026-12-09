@@ -138,6 +138,12 @@ class HdpHsmmDetector(BaseSegmenter):
         Number of Gibbs sweeps.
     n_max_states : int, default=20
         Weak-limit truncation of the number of states.
+    n_change_points : int or None, default=None
+        Guided mode: the expected number of change points. It sets the prior mean
+        duration to ``T / (n_change_points + 1)`` instead of ``T / 3``, and takes
+        precedence over ``dur_beta`` and ``dur_mean``. It is a prior, not a
+        constraint: the sample may have more or fewer change points. ``0`` sets the
+        prior mean duration to the series length.
     trunc : int or None, default=None
         Maximum segment duration, in samples of the input series. ``None`` means no
         truncation.
@@ -162,8 +168,13 @@ class HdpHsmmDetector(BaseSegmenter):
         set by ``dur_beta``. Negative binomial: strength of the Beta prior on ``p``.
     dur_beta : float or None, default=None
         Poisson: Gamma rate of the prior on the rate, in samples of the input series.
-        ``None`` sets the prior mean duration to a third of the series length, the most
-        influential setting of the detector.
+        ``None`` leaves the prior mean duration to ``n_change_points`` or ``dur_mean``,
+        or a third of the series length without them. The prior mean duration is the
+        most influential setting of the detector. Not used by the negative binomial.
+    dur_mean : float or None, default=None
+        Prior mean duration as a fraction of the series length, in ``(0, 1]``; ``None``
+        means ``1/3``. Unlike ``dur_beta``, it scales with the series, for both duration
+        families. Not used with ``n_change_points``; cannot be set with ``dur_beta``.
     dur_r : float, default=1.0
         Negative binomial: fixed number of failures r; the Beta prior on ``p`` has the same
         mean duration as the Poisson prior.
@@ -231,6 +242,7 @@ class HdpHsmmDetector(BaseSegmenter):
         init_state_concentration: float = 6.0,
         n_iter: int = 20,
         n_max_states: int = 20,
+        n_change_points: int | None = None,
         trunc: int | None = None,
         kappa0: float = 0.25,
         nu0: float | None = None,
@@ -240,6 +252,7 @@ class HdpHsmmDetector(BaseSegmenter):
         dur_family: str = "poisson",
         dur_alpha: float = 5.0,
         dur_beta: float | None = None,
+        dur_mean: float | None = None,
         dur_r: float = 1.0,
         max_len: int | None = 2000,
         block_features: str = "mean",
@@ -252,6 +265,7 @@ class HdpHsmmDetector(BaseSegmenter):
         self.init_state_concentration = init_state_concentration
         self.n_iter = n_iter
         self.n_max_states = n_max_states
+        self.n_change_points = n_change_points
         self.trunc = trunc
         self.kappa0 = kappa0
         self.nu0 = nu0
@@ -261,6 +275,7 @@ class HdpHsmmDetector(BaseSegmenter):
         self.dur_family = dur_family
         self.dur_alpha = dur_alpha
         self.dur_beta = dur_beta
+        self.dur_mean = dur_mean
         self.dur_r = dur_r
         self.max_len = max_len
         self.block_features = block_features
@@ -303,6 +318,35 @@ class HdpHsmmDetector(BaseSegmenter):
             raise ValueError(f"max_len must be None or >= 1, got {self.max_len!r}")
         if self.trunc is not None and int(self.trunc) < 1:
             raise ValueError(f"trunc must be None or >= 1, got {self.trunc!r}")
+        if self.n_change_points is not None and int(self.n_change_points) < 0:
+            raise ValueError(
+                f"n_change_points must be None or >= 0, got {self.n_change_points!r}"
+            )
+        if self.dur_mean is not None and not 0 < float(self.dur_mean) <= 1:
+            raise ValueError(
+                f"dur_mean must be None or in (0, 1], got {self.dur_mean!r}"
+            )
+        if self.dur_mean is not None and self.dur_beta is not None:
+            raise ValueError("dur_mean and dur_beta both set the prior mean duration")
+        if self.n_change_points is not None and (
+            self.dur_mean is not None or self.dur_beta is not None
+        ):
+            warnings.warn(
+                "n_change_points sets the prior mean duration: dur_mean and dur_beta "
+                "are not used",
+                UserWarning,
+                stacklevel=4,
+            )
+
+    def _prior_mean_duration(self, T: int) -> float:
+        """Prior mean segment duration, in samples of the modelled series of ``T``."""
+        if self.n_change_points is not None:
+            m = T / (int(self.n_change_points) + 1.0)
+        elif self.dur_mean is not None:
+            m = float(self.dur_mean) * T
+        else:
+            m = T / 3.0
+        return max(2.0, m)
 
     # ------------------------------------------------------------------ parameters
 
@@ -426,13 +470,16 @@ class HdpHsmmDetector(BaseSegmenter):
         Dmax = T if self.trunc is None else int(min(T, math.ceil(self.trunc / factor)))
         mu0, kappa0, nu0, psi0 = self._emission_prior(d)
 
-        # Prior mean duration m = T/3, the most influential setting. A Poisson duration
-        # has a standard deviation of sqrt(m): m is not a bound, but it sets the scale of
-        # the segmentation.
-        m = max(2.0, T / 3.0)
+        # Prior mean duration m (T/3 by default), the most influential setting. A Poisson
+        # duration has a standard deviation of sqrt(m): m is not a bound, but it sets the
+        # scale of the segmentation.
+        m = self._prior_mean_duration(T)
         if self.dur_family == "poisson":
             a0 = float(self.dur_alpha)
-            b0 = float(self.dur_beta) * factor if self.dur_beta is not None else a0 / m
+            if self.dur_beta is not None and self.n_change_points is None:
+                b0 = float(self.dur_beta) * factor
+            else:
+                b0 = a0 / m
         else:
             b0 = float(self.dur_alpha) + 2.0  # E[p/(1-p)] = a0 / (b0 - 1)
             a0 = (b0 - 1.0) * (m - 1.0) / float(self.dur_r)
