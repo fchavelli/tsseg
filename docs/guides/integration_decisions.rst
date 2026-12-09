@@ -14,6 +14,21 @@ Correctness and compatibility
   arrays/raw snapshots and float32 support. The audit follow-up retains those
   implementations unchanged; combined input regressions verify compatibility.
   Recompute results affected by historical incorrect axis handling.
+* **ClaSP / CLaP constant channels (PR 215):** resolved software defects in
+  distance-profile standardization and automatic window selection. Constant
+  channels now contribute zero to neighbour distances and are excluded from
+  window estimation unless all channels are constant. Recompute results on
+  such inputs; this does not resolve the known mean-shift quality limitation
+  of z-normalized subsequences.
+* **E-Agglo selection (PR 216):** accepted departure from ``ecp``: exact ties
+  in the objective select the later merge step, with fewer change points.
+  A final single circular cluster has no boundary. Constant-series and
+  circular-cluster regressions resolve the previous spurious boundaries;
+  recompute results with tied maxima or a last-merge optimum. Other energy
+  statistic and circular-adjacency conventions remain as documented.
+* **UI parameter hints (PR 214):** resolved schema defect: single boolean
+  types use ``HasType((bool,))``. Hint generation is checked for every
+  registered detector; numerical validation and outputs are unchanged.
 * **ChangeFinder:** use previous-model variance for predictive loss in both
   stages, with explicitly named legacy scoring for old results. Fixed thresholds
   require recalibration when switching. Per-stage models/losses and baseline
@@ -65,6 +80,22 @@ Accepted scope and evidence follow-ups
   fixes shipped. Compare the window-label oracle before relaxing quality tests.
 * **Hidalgo:** intrinsic dimension need not separate equal-dimension mean/variance
   regimes. Preserve confidence-based ``-1`` labels and convergence diagnostics.
+  PR 215 resolves a software defect distinct from that model limitation: the
+  dimension sampler now bounds its rejection envelope on its proposal support
+  ``[0, 200)``, preventing stalls when repeated rows push the posterior mode
+  above 200. The target distribution retains that truncation; random draws can
+  change in those cases. This does not establish convergence on every dataset.
+  Revision ``0fdf1f6`` also resolves an incorrect conditional for empty
+  manifolds with a Gamma shape below one: those draws now use the truncated
+  Gamma inverse CDF instead of an exponential. Fixed-membership regressions
+  compare prior-only dimension moments with analytical truncated-Gamma moments
+  at two rates. Recompute affected subunit-prior fits; default-prior draws are
+  unchanged.
+  Prior lists are normalized to numeric vectors before posterior updates:
+  Python list concatenation previously discarded the intended count/sufficient
+  statistic updates. A list/array posterior-parity regression resolves this
+  supported-input defect. Malformed and non-positive prior vectors now fail
+  explicitly; recompute results obtained with list-valued ``a``, ``b`` or ``c``.
 
 Online semantics and calibration
 --------------------------------
@@ -90,11 +121,14 @@ Online semantics and calibration
 * **OCD:** Gaussian mean/diagonal assumptions remain. Document estimated-baseline
   and multi-change restart adaptations; measure run length/localization
   separately. Baseline modes and calibration persistence remain open.
-* **Bagel (PR 209):** retain upstream slope-coordinate merging (Q1), independent
+* **Bagel (PRs 209/212):** retain upstream slope-coordinate merging (Q1), independent
   restart prior (Q2), and budget including the no-change particle (Q3) as named
   choices. Scope defaults to their calibration simulation (Q4), not universal
-  1% control. Correct historical-weight copying costs before merge; optimize
-  only with posterior/reference parity. Keep changes on its feature branch.
+  1% control. PR 212 resolves the resource-documentation gap: historical-weight
+  copying can take O(n) per merge and quadratic cumulative work over a segment;
+  memory grows as O(M+n), excluding the event log. Lazy historical-weight
+  storage is a deferred optimization requiring posterior/reference parity,
+  not a prerequisite still awaiting the already completed merge.
 
 Shared follow-ups
 -----------------
