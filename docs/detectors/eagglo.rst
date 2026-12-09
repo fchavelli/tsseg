@@ -23,7 +23,11 @@ serially dependent series whatever the initial partition.
 The implementation follows ``ecp`` rather than reproducing every convention of
 the paper: within-cluster distances include self-pairs (V-statistics), and the
 first and last clusters are neighbours and may merge. These choices affect the
-objective and cannot be removed by accelerating the code.
+objective and cannot be removed by accelerating the code. Two selection rules
+differ from ``ecp``: among equal statistics, the later step of the merging
+sequence, with fewer change points, is kept (``ecp`` keeps the first, so a
+constant series gets a change point at every time point), and a single
+remaining cluster that wraps around the end of the series has no change point.
 
 | **Type:** change point detection
 | **Supervision:** fully unsupervised

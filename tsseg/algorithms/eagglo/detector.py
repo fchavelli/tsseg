@@ -71,7 +71,8 @@ class EAggloDetector(BaseSegmenter):
         The pair of clusters merged at each step.
     gof_ : ndarray of shape (n_clusters,)
         Goodness-of-fit statistic of each step of the merging sequence, penalised
-        when ``penalty`` is set; the returned segmentation is its argmax.
+        when ``penalty`` is set; the returned segmentation is at its maximum, the
+        last one among equal values.
     cluster_ : ndarray of shape (n_timepoints,)
         Cluster of each time point in the returned segmentation.
 
@@ -90,6 +91,12 @@ class EAggloDetector(BaseSegmenter):
     Also as in ``ecp``, the first and last clusters count as adjacent: their
     divergence enters the statistic and they may be merged, giving a cluster that
     wraps around the end of the series (``cluster_`` then labels both ends alike).
+
+    Unlike ``ecp``, equal statistics are resolved toward the later step of the
+    merging sequence, which has fewer change points (``ecp`` takes the first,
+    hence one cluster per time point on a constant series), and a single
+    remaining cluster has no change point even when it wraps around the end of
+    the series (``ecp`` reports where its merges closed the circle).
 
     Initial block distances are not multiplied by the sample-size factor
     :math:`|C_i||C_j|/(|C_i|+|C_j|)` of the paper's scaled statistic, although
@@ -236,14 +243,21 @@ class EAggloDetector(BaseSegmenter):
                 penalty_func(filter_na(i)) for i in range(len(self.progression))
             ]
 
-        # get the set of change points for the "best" clustering
-        idx = np.argmax(self.gof_)
-        self._estimates = np.sort(filter_na(idx))
+        # get the set of change points for the "best" clustering; among equal
+        # statistics, the last step, which has the fewest change points (ecp's
+        # which.max takes the first: every point a cluster on a constant series)
+        idx = len(self.gof_) - 1 - np.argmax(self.gof_[::-1])
+        if idx == len(self.gof_) - 1:
+            # a single cluster: when it wraps around the end of the series, its
+            # first boundary is where the merges closed the circle, not a change
+            self._estimates = np.array([0.0, X.shape[0]])
+        else:
+            self._estimates = np.sort(filter_na(idx))
 
-        # remove change point N+1 if a cyclic merger was performed
-        self._estimates = (
-            self._estimates[:-1] if self._estimates[0] != 0 else self._estimates
-        )
+            # remove change point N+1 if a cyclic merger was performed
+            self._estimates = (
+                self._estimates[:-1] if self._estimates[0] != 0 else self._estimates
+            )
 
         # create final membership vector
         def get_cluster(estimates):

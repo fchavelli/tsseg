@@ -292,10 +292,43 @@ def test_equal_merge_scores_keep_the_first_open_cluster():
     detector = EAggloDetector().fit(np.zeros((5, 2)))
     np.testing.assert_array_equal(detector.merged_[0], [0, -1])
     assert detector.gof_.tolist() == [0] * 5
-    assert detector.predict(np.zeros((5, 2))).tolist() == [1, 2, 3, 4]
+    # all steps tie: the single cluster wins (``ecp`` would return [1, 2, 3, 4])
+    assert detector.predict(np.zeros((5, 2))).tolist() == []
 
 
 @pytest.mark.parametrize("length", [5, 15])
 def test_initial_membership_length_is_checked_before_the_compiled_kernel(length):
     with pytest.raises(ValueError, match="Length mismatch"):
         EAggloDetector(member=np.arange(length)).fit(np.zeros((10, 2)))
+
+
+@pytest.mark.parametrize(
+    "x, member",
+    [
+        (np.full(30, 3.0), None),
+        (np.tile([3.0, -1.0], (30, 1)), None),
+        (np.zeros(40), np.repeat(np.arange(8), 5)),
+    ],
+    ids=["univariate", "multivariate", "initial-blocks"],
+)
+def test_constant_series_has_no_change_point(x, member):
+    # Every divergence is zero, so every step of the merging sequence has the
+    # same statistic; the tie goes to the coarsest segmentation, not the first.
+    model = EAggloDetector(member=member)
+    pred = np.asarray(model.fit_predict(x))
+    assert np.all(model.gof_ == model.gof_[0])
+    assert pred.size == 0
+    assert np.all(model.cluster_ == model.cluster_[0])
+
+
+@pytest.mark.parametrize("seed", [0, 3])
+def test_a_single_wrapped_cluster_has_no_change_point(seed):
+    # The last merge joins the cluster that wraps around the end of the series
+    # with the rest: its first boundary closes the circle and is no change.
+    x = np.random.default_rng(seed).normal(size=30)
+    model = EAggloDetector(penalty=lambda b: 1e6 * (len(b) <= 2)).fit(x)
+    last = model.progression[-1]
+    assert last[~np.isnan(last)][0] > 0  # the final cluster wraps around
+    assert np.argmax(model.gof_) == len(model.gof_) - 1
+    assert model.predict(x).tolist() == []
+    assert np.all(model.cluster_ == model.cluster_[0])

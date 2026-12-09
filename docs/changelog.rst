@@ -9,6 +9,14 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix ``EAggloDetector`` returning a change point at every time point of a
+  constant series. All steps of the merging sequence then have the same
+  statistic, and the first one, every point a cluster, was kept as in ``ecp``;
+  ties now go to the later step, with fewer change points. A single remaining
+  cluster that wraps around the end of the series no longer reports the point
+  where it closed as a change point. Outputs change only when the maximum of
+  the statistic is tied or reached by the last merge (for instance with a
+  penalty); rerun such results.
 * Fix ``ClaspDetector`` and ``ClapDetector`` on multivariate series with a
   constant channel. Standardising that channel's distance profile divided zero
   by zero, so every nearest neighbour was invalid and the change points ignored
