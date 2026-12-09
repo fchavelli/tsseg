@@ -25,7 +25,8 @@ The generative model (Johnson & Willsky, 2013):
   ``pyhsmm``; the segmentation returned is the last sample.
 
 | **Type:** state detection
-| **Supervision:** fully unsupervised
+| **Supervision:** unsupervised or semi-supervised (``n_change_points`` sets the
+  prior mean duration; ``n_max_states`` caps the number of states)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(d\,n)` for the block means, then
   :math:`O(S\,\tilde{n}\,(\tilde{n} + S + d^{2}))` per Gibbs sweep, where *S*
@@ -63,6 +64,11 @@ Parameters
      - int
      - ``20``
      - Weak-limit truncation of the number of states.
+   * - ``n_change_points``
+     - int / None
+     - ``None``
+     - Expected number of change points: prior mean duration of T/(n + 1) instead
+       of T/3. A prior, not a constraint; overrides ``dur_beta`` and ``dur_mean``.
    * - ``trunc``
      - int / None
      - ``None``
@@ -98,7 +104,13 @@ Parameters
    * - ``dur_beta``
      - float / None
      - ``None``
-     - Gamma rate of the Poisson prior; ``None``: prior mean duration of T/3 (see below).
+     - Gamma rate of the Poisson prior, in samples; ``None``: prior mean duration set
+       by ``n_change_points``, ``dur_mean`` or T/3 (see below).
+   * - ``dur_mean``
+     - float / None
+     - ``None``
+     - Prior mean duration as a fraction of the series length, in (0, 1]; ``None``:
+       1/3. Scales with the series, for both duration families.
    * - ``dur_r``
      - float
      - ``1.0``
@@ -124,6 +136,18 @@ Parameters
      - ``0``
      - Time axis.
 
+Prior mean duration
+-------------------
+
+The prior mean segment duration sets the scale of the segmentation: a Poisson
+duration has a standard deviation of only :math:`\sqrt{m}` around a mean
+:math:`m`. Without other information, :math:`m` is a third of the (reduced) series
+length, which suits series with a few long segments and merges many short ones.
+``n_change_points`` (guided mode) sets :math:`m = T / (n + 1)`; ``dur_mean`` sets it
+as a fraction of the length, for an unsupervised search over the segment scale;
+``dur_beta`` keeps an absolute Gamma rate, in samples. The sample may still have
+more or fewer change points than ``n_change_points``.
+
 Usage
 -----
 
@@ -133,6 +157,9 @@ Usage
 
    detector = HdpHsmmDetector()
    states = detector.fit_predict(X)
+
+   # guided: about 10 change points expected
+   states = HdpHsmmDetector(n_change_points=10).fit_predict(X)
 
 **Implementation:** NumPy/SciPy Gibbs sampler, forward messages compiled with numba
 when it is installed (``tsseg[accelerators]``; otherwise interpreted, about 100 times

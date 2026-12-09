@@ -78,6 +78,12 @@ Accepted scope and evidence follow-ups
 * **Time2State / E2USD:** retain scale/mixed-window and global-RNG limitations;
   window resolution alone does not explain the learned-quality gap. Tail/channel
   fixes shipped. Compare the window-label oracle before relaxing quality tests.
+* **HDP-HSMM:** the prior mean duration (``T / 3`` by default) is the setting
+  that matters most and was reachable only through the absolute Poisson
+  ``dur_beta``. ``n_change_points`` (guided) and ``dur_mean`` (fraction of the
+  length) now set it; they are priors, not constraints. The default is kept:
+  ``T / 3`` suits series with a few long segments and merges series with many
+  short ones, and a shorter fixed value fails the other way.
 * **Hidalgo:** intrinsic dimension need not separate equal-dimension mean/variance
   regimes. Preserve confidence-based ``-1`` labels and convergence diagnostics.
   PR 215 resolves a software defect distinct from that model limitation: the

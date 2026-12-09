@@ -9,6 +9,13 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``HdpHsmmDetector`` gains ``n_change_points`` and ``dur_mean``, which set the
+  prior mean segment duration, its most influential setting: ``T / 3`` by
+  default, which merges the segments of series with many short ones.
+  ``n_change_points`` (guided mode) sets it to ``T / (n_change_points + 1)``;
+  ``dur_mean`` sets it as a fraction of the series length, for both duration
+  families, unlike the absolute Poisson ``dur_beta``. Defaults and outputs are
+  unchanged.
 * Fix ``HidalgoDetector`` sampling an exponential instead of a Gamma
   conditional when a manifold is empty and its dimension prior has shape
   below one. Such draws now use the inverse CDF of the Gamma distribution
