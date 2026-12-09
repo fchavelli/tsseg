@@ -9,6 +9,16 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* Fix ``HidalgoDetector`` sampling an exponential instead of a Gamma
+  conditional when a manifold is empty and its dimension prior has shape
+  below one. Such draws now use the inverse CDF of the Gamma distribution
+  truncated to the existing dimension support ``(0, 200)``. Rerun fits with
+  subunit ``a`` priors that can leave manifolds empty. The default shape-one
+  prior and its random draws are unchanged.
+  Prior lists are also converted to numeric vectors: previously, adding counts
+  concatenated Python lists instead of updating posterior parameters. Rerun
+  fits that passed ``a``, ``b`` or ``c`` as lists. Prior vectors now reject
+  wrong shapes, non-finite values and non-positive entries explicitly.
 * Fix ``EAggloDetector`` returning a change point at every time point of a
   constant series. All steps of the merging sequence then have the same
   statistic, and the first one, every point a cluster, was kept as in ``ecp``;
