@@ -261,3 +261,30 @@ def map_window_size_methods(window_size_method):
         )
 
     return _WINDOW_SIZE_MAPPING[window_size_method]
+
+
+def informative_channels(time_series):
+    """
+    Return the indices of the channels that are not constant.
+
+    A constant channel has no period: the window size methods return their
+    lower bound for it, which is not an estimate and must not drive the window
+    of a multivariate series. When every channel is constant, all are returned,
+    so that the methods still apply their fallback.
+
+    Parameters
+    ----------
+    time_series : np.ndarray of shape (n_timepoints, n_channels)
+        The multivariate time series.
+
+    Returns
+    -------
+    list of int
+        The channels to estimate the window size from.
+    """
+    varying = [
+        dim
+        for dim in range(time_series.shape[1])
+        if time_series[:, dim].min() != time_series[:, dim].max()
+    ]
+    return varying if varying else list(range(time_series.shape[1]))

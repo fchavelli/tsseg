@@ -34,7 +34,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import KFold
 
 from .utils import create_state_labels
-from .window_size import map_window_size_methods
+from .window_size import informative_channels, map_window_size_methods
 
 
 class CLaP:
@@ -211,7 +211,7 @@ class CLaP:
         if isinstance(self.window_size, str):
             wss = map_window_size_methods(self.window_size)
 
-            for dim in range(time_series.shape[1]):
+            for dim in informative_channels(time_series):
                 W.append(max(1, wss(time_series[:, dim])))
 
             if len(W) > 0:

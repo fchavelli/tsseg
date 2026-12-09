@@ -60,6 +60,11 @@ Adapted from the original ClaSP implementation by Arik Ermshaus.
 - Origin: adapted from aeon / original ClaSP code by Arik Ermshaus
 - Licence: BSD 3-Clause (Copyright (c) 2023, Arik Ermshaus)
 - Licence file: `LICENSE` in this directory
+- Difference from claspy 0.2.7: a constant channel of a multivariate series
+  contributes nothing to the nearest-neighbour distances (claspy standardises
+  its distance profile, dividing zero by zero) and is left out of the
+  window size estimate (claspy takes the fallback lower bound of the window
+  size method for it).
 
 ## Citation
 
