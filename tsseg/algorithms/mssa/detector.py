@@ -429,7 +429,7 @@ class MSSADetector(BaseOnlineSegmenter):
             description="Factor of the data-driven threshold (kappa_h).",
         ),
         "moving_window": ParamDef(
-            constraint=HasType(bool),
+            constraint=HasType((bool,)),
             description="Re-estimate the subspace at each point (mSSA-MW).",
         ),
     }
