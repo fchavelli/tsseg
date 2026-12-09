@@ -78,6 +78,11 @@ Accepted scope and evidence follow-ups
 * **Time2State / E2USD:** retain scale/mixed-window and global-RNG limitations;
   window resolution alone does not explain the learned-quality gap. Tail/channel
   fixes shipped. Compare the window-label oracle before relaxing quality tests.
+* **ClaSP / CLaP:** unsupervised validation is a named choice, now exposed by
+  both detectors: the significance test (claspy's default p-values) or a
+  minimum score. Neither is better on every series; the test refuses more
+  candidates as the series grows. The z-normalised distance stays the default;
+  the Euclidean one sees level shifts but loses on shape changes.
 * **HDP-HSMM:** the prior mean duration (``T / 3`` by default) is the setting
   that matters most and was reachable only through the absolute Poisson
   ``dur_beta``. ``n_change_points`` (guided) and ``dur_mean`` (fraction of the

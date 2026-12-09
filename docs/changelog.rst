@@ -9,6 +9,11 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``ClapDetector`` gains ``validation`` and ``threshold``, forwarded to ClaSP
+  when it learns the number of change points, as ``ClaspDetector`` already
+  allows: ``"score_threshold"`` keeps change points with a minimum score,
+  instead of the significance test that refuses most candidates on long
+  series. Defaults and outputs are unchanged.
 * ``HdpHsmmDetector`` gains ``n_change_points`` and ``dur_mean``, which set the
   prior mean segment duration, its most influential setting: ``T / 3`` by
   default, which merges the segments of series with many short ones.

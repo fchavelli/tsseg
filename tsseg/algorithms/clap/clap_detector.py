@@ -69,6 +69,16 @@ class ClapDetector(BaseSegmenter):
         ``"cinvariant_euclidean_distance"`` (complexity invariant). The
         z-normalised default compares the shapes of the windows, so it misses
         a change of level alone (a mean shift in noise); the other two see it.
+    validation : str, default="significance_test"
+        How ClaSP accepts a candidate change point when it learns their number
+        (no ``n_change_points``, ``n_segments`` or ``change_points``):
+        ``"significance_test"`` (statistical test on the score profile) or
+        ``"score_threshold"`` (minimum score). Not used in the other modes.
+    threshold : str or float, default="default"
+        The threshold of the validation: a p-value for
+        ``"significance_test"``, a minimum score for ``"score_threshold"``.
+        ``"default"`` means ``1e-15`` (univariate) or ``1e-30``
+        (multivariate) for the test, and ``0.75`` for the score.
 
     Notes
     -----
@@ -85,7 +95,8 @@ class ClapDetector(BaseSegmenter):
       fewer, or none.
     * **Fully unsupervised** – the default behaviour: ClaSP estimates the
       change points and their number, each change point passing its
-      significance test.
+      validation (``validation`` and ``threshold``, the significance test by
+      default).
 
     CLaP may then give two segments the same state label, so the number of
     states can be lower than the number of segments.
@@ -189,6 +200,18 @@ class ClapDetector(BaseSegmenter):
             ),
             description="Distance of ClaSP's k-NN.",
         ),
+        "validation": ParamDef(
+            constraint=StrOptions({"significance_test", "score_threshold"}),
+            description="Validation of ClaSP's change points when it learns "
+            "their number.",
+        ),
+        "threshold": ParamDef(
+            constraint=[
+                StrOptions({"default"}),
+                Interval(float, 0, 1, Closed.BOTH),
+            ],
+            description="Threshold for validation ('default' or float in [0,1]).",
+        ),
         "_cross_constraints": [
             DataDependent(
                 "window_size < n_samples or isinstance(window_size, str)",
@@ -225,6 +248,8 @@ class ClapDetector(BaseSegmenter):
         change_points=None,
         n_segments=None,
         distance="znormed_euclidean_distance",
+        validation="significance_test",
+        threshold="default",
         axis: int = 0,
     ):
         self.window_size = window_size
@@ -238,6 +263,8 @@ class ClapDetector(BaseSegmenter):
         self.change_points = change_points
         self.n_segments = n_segments
         self.distance = distance
+        self.validation = validation
+        self.threshold = threshold
         super().__init__(axis=axis)
 
     def _fit(self, X, y=None):
@@ -301,10 +328,10 @@ class ClapDetector(BaseSegmenter):
                 target_n_segments = int(self.n_change_points) + 1
 
             # Without a count, ClaSP learns it and validates each change point
-            # by its significance test; a given count is returned as it is
-            # (claspy validates both).
+            # (significance test by default); a given count is returned as it
+            # is (claspy validates both).
             if target_n_segments is None:
-                n_seg_arg, validation = "learn", "significance_test"
+                n_seg_arg, validation = "learn", self.validation
             else:
                 n_seg_arg, validation = target_n_segments, None
 
@@ -314,6 +341,7 @@ class ClapDetector(BaseSegmenter):
                 window_size=self.window_size,
                 distance=self.distance,
                 validation=validation,
+                threshold=self.threshold,
             )
             clasp.fit_predict(X)
             self.change_points_ = clasp.change_points
