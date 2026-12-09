@@ -7,6 +7,7 @@ import warnings
 from functools import reduce
 
 import numpy as np
+from scipy.special import gammainc, gammaincinv
 from sklearn.neighbors import NearestNeighbors
 from sklearn.utils.validation import check_random_state
 
@@ -57,13 +58,16 @@ class HidalgoDetector(BaseSegmenter):
     sampling_rate : int, optional, default=10
         rate at which to save samples for each n_iter
     a : np.ArrayLike, optional, default=None
-        prior parameters of d, the dimensionality of manifold k
+        Positive Gamma shape parameters of the manifold dimensions, one per
+        manifold; ``None`` uses ones.
     b : np.ArrayLike, optional, default=None
-        prior parameters of d, the dimensionality of manifold k
+        Positive Gamma rate parameters of the manifold dimensions, one per
+        manifold; ``None`` uses ones.
     c : np.ArrayLike, optional, default=None
-        prior parameters of p, the probability that point belongs to manifold k
+        Positive Dirichlet concentration parameters for manifold membership,
+        one per manifold; ``None`` uses ones.
     f : np.ArrayLike, optional, default=None
-        parameters of zeta
+        Two positive Beta parameters of zeta; ``None`` uses ones.
     seed : int, optional, default = 0
         generate random numbers with seed
     axis : int, default=0
@@ -74,6 +78,18 @@ class HidalgoDetector(BaseSegmenter):
 
     Notes
     -----
+    Dimension draws use Gamma conditionals truncated to ``(0, 200)``. When a
+    shape is below one (possible for an empty manifold with a subunit prior),
+    sampling uses the truncated inverse CDF: the density is unbounded at zero
+    and cannot use a uniform-proposal rejection envelope. Earlier versions
+    sampled an exponential conditional in that case instead. Rerun fits with
+    subunit ``a`` values when comparing results across this correction.
+    Prior lists are converted to numeric vectors before updating their
+    sufficient statistics. Older versions concatenated list-valued ``a``,
+    ``b`` and ``c`` with count/statistic lists instead of adding them: rerun
+    fits made with those list-valued priors. Vectors require finite positive
+    entries and the documented length. Implicit default priors are unchanged.
+
     Each time point is labelled with its most probable manifold. Its posterior
     probability of belonging to manifold ``k`` is the fraction of the Gibbs
     samples kept (after burn-in, one every ``sampling_rate`` iterations, from
@@ -316,13 +332,24 @@ class HidalgoDetector(BaseSegmenter):
 
         return m, mu, Iin, Iout, Iout_count, Iout_track
 
+    def _prior(self, name, size):
+        """Return a numeric prior vector without changing caller-owned values."""
+        raw = getattr(self, name)
+        value = np.ones(size) if raw is None else np.array(raw, dtype=float, copy=True)
+        if (
+            value.shape != (size,)
+            or not np.all(np.isfinite(value))
+            or np.any(value <= 0)
+        ):
+            raise ValueError(
+                f"{name} must contain {size} finite positive prior parameters"
+            )
+        return value
+
     def _update_zeta_prior(self, Z, N, Iin):
         """Update prior parameters for zeta."""
         q = self.q
-        f = self.f
-
-        if f is None:
-            f = np.ones(2)
+        f = self._prior("f", 2)
 
         N_in = sum([Z[Iin[q * i + j]] == Z[i] for j in range(q) for i in range(N)])
 
@@ -356,17 +383,10 @@ class HidalgoDetector(BaseSegmenter):
             parameters of zeta
         """
         K = self.K_states
-        a = self.a
-        b = self.b
-        c = self.c
+        a = self._prior("a", K)
+        b = self._prior("b", K)
+        c = self._prior("c", K)
         fixed_Z = self.fixed_Z
-
-        if a is None:
-            a = np.ones(K)
-        if b is None:
-            b = np.ones(K)
-        if c is None:
-            c = np.ones(K)
 
         if not fixed_Z:
             random_z = _rng.randint(0, K, N)
@@ -453,6 +473,18 @@ class HidalgoDetector(BaseSegmenter):
             """Sample d, the dimension of manifold k."""
             d = np.empty(shape=K)
             for k in range(K):
+                if a1[k] < 1:
+                    # Gamma(shape < 1) has an unbounded density at zero.
+                    # Invert its CDF conditional on the existing upper limit;
+                    # exp(-rate * x) alone would sample an exponential instead.
+                    probability = _rng.random() * gammainc(a1[k], 200 * b1[k])
+                    dimension = gammaincinv(a1[k], probability) / b1[k]
+                    if not np.isfinite(dimension) or not 0 < dimension < 200:
+                        raise FloatingPointError(
+                            "Hidalgo dimension draw is outside its numerical support"
+                        )
+                    d[k] = dimension
+                    continue
                 stop = False
 
                 while stop is False:
