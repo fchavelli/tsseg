@@ -4,6 +4,7 @@ from .bagel.detector import BagelDetector
 from .binseg.detector import BinSegDetector
 from .bocd.detector import BOCDDetector
 from .bocd.online import BOCDOnlineDetector
+from .bocpdms.detector import BOCPDMSDetector
 from .bottomup.detector import BottomUpDetector
 from .cachalot.detector import CachalotDetector
 from .changefinder.detector import ChangeFinderDetector
@@ -82,6 +83,7 @@ __all__ = [
     "BinSegDetector",
     "BOCDDetector",
     "BOCDOnlineDetector",
+    "BOCPDMSDetector",
     "BottomUpDetector",
     "ChangeFinderDetector",
     "ChangeFinderOnlineDetector",

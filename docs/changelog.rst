@@ -9,6 +9,17 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* New online detector ``BOCPDMSDetector`` (BOCPDMS, Knoblauch and Damoulas,
+  ICML 2018): after each point, the joint posterior of the run length and of
+  the model of the current segment over a universe of Bayesian
+  autoregressions (``models="ar"``, default) or vector autoregressions
+  (``"var"``, ``"ar+var"``) of lags ``min_lag`` to ``max_lag``, with
+  Normal-inverse-Gamma priors, pruning to the most probable run lengths of
+  each model and the MAP segmentation of Fearnhead and Liu; an event is
+  emitted when the last MAP segment starts at least ``min_distance`` points
+  after the previous change point. NumPy port of the official code (MIT);
+  fixed prior hyperparameters (the online hyperparameter optimisation and the
+  robust variant RBOCPDMS are not implemented).
 * Fix ``EAggloDetector`` returning a change point at every time point of a
   constant series. All steps of the merging sequence then have the same
   statistic, and the first one, every point a cluster, was kept as in ``ecp``;
