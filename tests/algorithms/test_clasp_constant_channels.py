@@ -102,6 +102,8 @@ def test_a_constant_channel_does_not_set_the_learned_window(series):
 
 
 def test_a_constant_channel_does_not_set_the_clap_window(series):
+    pytest.importorskip("aeon")
+
     # CLaP took the mean over channels: 22 = (10 + 34) // 2 instead of 34.
     def window(X):
         clap = CLaP(window_size="suss", n_jobs=1)
@@ -114,6 +116,7 @@ def test_a_constant_channel_does_not_set_the_clap_window(series):
 
 
 def test_clap_ignores_a_constant_channel(series):
+    pytest.importorskip("aeon")
     expected = ClapDetector(window_size=10, n_change_points=1).fit_predict(series)
 
     actual = ClapDetector(window_size=10, n_change_points=1).fit_predict(
