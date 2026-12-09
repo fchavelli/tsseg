@@ -16,6 +16,27 @@ Unreleased
   ``dur_mean`` sets it as a fraction of the series length, for both duration
   families, unlike the absolute Poisson ``dur_beta``. Defaults and outputs are
   unchanged.
+* Fix ``HidalgoDetector`` sampling an exponential instead of a Gamma
+  conditional when a manifold is empty and its dimension prior has shape
+  below one. Such draws now use the inverse CDF of the Gamma distribution
+  truncated to the existing dimension support ``(0, 200)``. Rerun fits with
+  subunit ``a`` priors that can leave manifolds empty. The default shape-one
+  prior and its random draws are unchanged.
+  Prior lists are also converted to numeric vectors: previously, adding counts
+  concatenated Python lists instead of updating posterior parameters. Rerun
+  fits that passed ``a``, ``b`` or ``c`` as lists. Prior vectors now reject
+  wrong shapes, non-finite values and non-positive entries explicitly.
+* New online detector ``BOCPDMSDetector`` (BOCPDMS, Knoblauch and Damoulas,
+  ICML 2018): after each point, the joint posterior of the run length and of
+  the model of the current segment over a universe of Bayesian
+  autoregressions (``models="ar"``, default) or vector autoregressions
+  (``"var"``, ``"ar+var"``) of lags ``min_lag`` to ``max_lag``, with
+  Normal-inverse-Gamma priors, pruning to the most probable run lengths of
+  each model and the MAP segmentation of Fearnhead and Liu; an event is
+  emitted when the last MAP segment starts at least ``min_distance`` points
+  after the previous change point. NumPy port of the official code (MIT);
+  fixed prior hyperparameters (the online hyperparameter optimisation and the
+  robust variant RBOCPDMS are not implemented).
 * Fix ``EAggloDetector`` returning a change point at every time point of a
   constant series. All steps of the merging sequence then have the same
   statistic, and the first one, every point a cluster, was kept as in ``ecp``;
