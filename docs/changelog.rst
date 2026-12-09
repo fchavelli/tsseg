@@ -9,6 +9,32 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+0.5.1 (2026-12-09)
+------------------
+
+Upgrading from 0.5.0: outputs change for ``ChangeFinderDetector`` with its
+default logarithmic score (``score_model="predictive"``; ``"legacy"`` gives
+the 0.5.0 scores) and for ``SNLDSDetector`` (reproducible at a fixed
+``random_state``, with other noise draws); earlier scores of these detectors
+need to be recomputed. Outputs may change for ``TireDetector``, which applies
+its seed again at each prediction. Outputs change for ``ClaspDetector`` and
+``ClapDetector`` on series with a constant channel, for ``EAggloDetector``
+where the maximum of its statistic is tied (a constant series) or reached by
+the last merge, and for ``HidalgoDetector`` with priors given as lists or
+with a subunit shape ``a`` that leaves a manifold empty; ``HidalgoDetector``
+no longer runs indefinitely on series with repeated rows. ``BeastDetector``
+runs its seasonal inference in a child process and raises where a failed
+posterior estimate returned no change, and ``HdpHsmmDetector.predict`` fits a
+series other than the fitted one instead of returning the fitted labels.
+Empty offline inputs raise ``ValueError``; integer, half-precision,
+``float32`` and non-native byte-order inputs that failed in some detectors
+now work. The other detectors keep their outputs with their defaults. New:
+online detection (``BaseOnlineSegmenter``, tag ``capability:online``) with
+twelve online detectors, the ``OnlineF1Score`` metric, a guided prior and a
+relative prior mean duration for ``HdpHsmmDetector`` (``n_change_points``,
+``dur_mean``), and ClaSP's validation choice in ``ClapDetector``
+(``validation``, ``threshold``).
+
 * ``ClapDetector`` gains ``validation`` and ``threshold``, forwarded to ClaSP
   when it learns the number of change points, as ``ClaspDetector`` already
   allows: ``"score_threshold"`` keeps change points with a minimum score,
@@ -67,24 +93,6 @@ Unreleased
 * ``GridCPDetector``, ``MSSADetector`` and ``TrendFilteringDetector`` declare
   their boolean parameters with ``HasType((bool,))``: ``get_ui_hints`` raised
   ``TypeError`` on these detectors. Validation and outputs are unchanged.
-
-0.5.1 (2026-12-07)
-------------------
-
-Upgrading from 0.5.0: outputs change for ``ChangeFinderDetector`` with its
-default logarithmic score (``score_model="predictive"``; ``"legacy"`` gives
-the 0.5.0 scores) and for ``SNLDSDetector`` (reproducible at a fixed
-``random_state``, with other noise draws); earlier scores of these detectors
-need to be recomputed. Outputs may change for ``TireDetector``, which applies
-its seed again at each prediction. ``BeastDetector`` runs its seasonal
-inference in a child process and raises where a failed posterior estimate
-returned no change, and ``HdpHsmmDetector.predict`` fits a series other than
-the fitted one instead of returning the fitted labels. Empty offline inputs
-raise ``ValueError``; integer, half-precision, ``float32`` and non-native
-byte-order inputs that failed in some detectors now work. The other detectors
-keep their outputs with their defaults. New: online detection
-(``BaseOnlineSegmenter``, tag ``capability:online``) with eleven online
-detectors, and the ``OnlineF1Score`` metric.
 
 * Add an integration acceptance policy and decision register: separate software
   defects, model limits, adapter choices and reproduction evidence; record
