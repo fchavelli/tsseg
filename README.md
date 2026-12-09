@@ -227,6 +227,7 @@ homogeneous, with filters and search.
 | [BinSeg](https://fchavelli.github.io/tsseg/detectors/binseg.html)<br>`BinSegDetector` | greedy top-down splitting | ✓ | ✓ | Bai (1997); Fryzlewicz (2014) |
 | [BOCD](https://fchavelli.github.io/tsseg/detectors/bocd.html)<br>`BOCDDetector` | Offline Gaussian MAP partition, full covariance | ✓ | ✓ | Fearnhead (2006); Fearnhead & Liu (2007) |
 | [BOCD online](https://fchavelli.github.io/tsseg/detectors/bocd_online.html)<br>`BOCDOnlineDetector` | online run length posterior, Gaussian, independent channels (`update` API) | ✓ | | Adams & MacKay (2007), arXiv |
+| [BOCPDMS](https://fchavelli.github.io/tsseg/detectors/bocpdms.html)<br>`BOCPDMSDetector` | online run length and model posterior over Bayesian (V)AR models, MAP segmentation (`update` API) | ✓ | | Knoblauch & Damoulas (2018), ICML |
 | [BottomUp](https://fchavelli.github.io/tsseg/detectors/bottomup.html)<br>`BottomUpDetector` | greedy bottom-up merging | ✓ | ✓ | Keogh et al. (2001), ICDM |
 | [Cachalot](https://fchavelli.github.io/tsseg/detectors/cachalot.html)<br>`CachalotDetector` | Lasso candidates, reduced dynamic programming | ✓ | | Harchaoui & Lévy-Leduc (2007; 2010) |
 | [ChangeFinder](https://fchavelli.github.io/tsseg/detectors/changefinder.html)<br>`ChangeFinderDetector` | two-stage autoregressive outlier scores | ✓ | ✓ | Takeuchi & Yamanishi (2006), TKDE |
@@ -419,6 +420,7 @@ Several algorithms bundle adapted or vendored code under their own licenses.
 | `ruptures/` (vendored v1.1.8) | BSD-2 | [deepcharles/ruptures](https://github.com/deepcharles/ruptures) |
 | `bagel/` (NumPy port of the C++ core of bagel-changepoint 1.8.2) | GPL-2.0-or-later | [zoeyyang404/bagel-changepoint](https://github.com/zoeyyang404/bagel-changepoint) |
 | `bocd/` | MIT | [hildensia/bayesian_changepoint_detection](https://github.com/hildensia/bayesian_changepoint_detection) |
+| `bocpdms/` (NumPy port of the BOCPDMS recursion, commit `f2dbdb5`) | MIT | [alan-turing-institute/bocpdms](https://github.com/alan-turing-institute/bocpdms) |
 | `beast/` (wraps Rbeast, not bundled) | GPL-2.0-or-later | [zhaokg/Rbeast](https://github.com/zhaokg/Rbeast) |
 | `clap/` (ClaSP / CLaP) | BSD-3 | [ermshaua/claspy](https://github.com/ermshaua/claspy) |
 | `class_streaming/` (ClaSS) | BSD-3 | [ermshaua/claspy](https://github.com/ermshaua/claspy) (`claspy/streaming`, 0.2.8) |
