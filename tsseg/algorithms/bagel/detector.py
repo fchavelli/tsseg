@@ -16,7 +16,7 @@ import math
 
 import numpy as np
 
-from ..base_online import BaseOnlineSegmenter, make_events
+from ..base_online import BaseOnlineSegmenter, _CalibratedThreshold, make_events
 from ..param_schema import Closed, Interval, ParamDef, StrOptions
 from ._core import BagelEngine, MeanModel, SlopeModel, exact_posterior
 
@@ -161,6 +161,9 @@ class BagelDetector(BaseOnlineSegmenter):
         4). With ``model="slope"`` the percentiles are 1.79 and 3.28 (300
         streams). The calibration holds for ``p0=0.9``: another ``p0``
         shifts the statistic (Section 2.1.3), so recalibrate the threshold.
+        With ``n_calibration > 0`` (the default) it is a lower bound: the
+        threshold in use, ``threshold_``, is the larger of ``threshold`` and
+        the calibrated one (see ``n_calibration``).
     change_scale : float, default=1.0
         Prior variance of each change parameter (change in level, and in
         slope per ``time_scale`` points), in units of the noise variance.
@@ -195,6 +198,24 @@ class BagelDetector(BaseOnlineSegmenter):
         Number of points per unit of time in the slope features
         (``model="slope"`` only; the paper's application counts time in days
         of 288 points).
+    n_calibration : int, default=300
+        Number of points at the start of the stream, the warm-up included,
+        used to calibrate the threshold on the stream itself (the paper
+        calibrates it on change-free data, Sections 3.2 and 4): no change is
+        detected on them, and the threshold is then set to
+        ``threshold_factor`` times the largest statistic reached after the
+        warm-up, or ``threshold`` if that is larger (the training-period
+        rule of FOCuS, Romano et al., 2023, Section 5). The statistic of
+        white noise rarely exceeds the default ``threshold``, which stays;
+        that of a smooth or autocorrelated stream (motion capture, sensor
+        data), which the model of independent points does not describe,
+        raises it, so that the detector does not alarm at every oscillation.
+        The calibration period must be free of changes; a change near its
+        end is still detected, since the analysis continues after it. A
+        value not above ``n_warmup`` (``0`` included) uses ``threshold``.
+    threshold_factor : float, default=1.5
+        Multiple of the largest statistic of the calibration period. Ignored
+        when ``n_calibration <= n_warmup``.
     axis : int, default=0
         Time axis of the input.
 
@@ -202,6 +223,9 @@ class BagelDetector(BaseOnlineSegmenter):
     ----------
     statistic_ : float
         ``-log w0`` at the last point ingested (NaN during the warm-up).
+    threshold_ : float
+        Threshold in use: ``inf`` during the calibration period, then the
+        calibrated one (``threshold`` if ``n_calibration <= n_warmup``).
 
     Notes
     -----
@@ -319,9 +343,19 @@ class BagelDetector(BaseOnlineSegmenter):
             constraint=Interval(float, 0, None, Closed.NEITHER),
             description="Points per time unit of the slope features.",
         ),
+        "n_calibration": ParamDef(
+            constraint=Interval(int, 0, None, Closed.LEFT),
+            description="Points at the start of the stream on which the "
+            "threshold is calibrated (n_warmup or less: threshold as given).",
+        ),
+        "threshold_factor": ParamDef(
+            constraint=Interval(float, 0, None, Closed.NEITHER),
+            description="Calibrated threshold, as a multiple of the largest "
+            "statistic of the calibration period.",
+        ),
     }
 
-    _stream_attributes = ("_stream",)
+    _stream_attributes = ("_stream", "_calibration")
 
     def __init__(
         self,
@@ -335,6 +369,8 @@ class BagelDetector(BaseOnlineSegmenter):
         sigma: float | None = None,
         n_warmup: int = 100,
         time_scale: float = 100.0,
+        n_calibration: int = 300,
+        threshold_factor: float = 1.5,
         axis: int = 0,
     ) -> None:
         self.model = model
@@ -346,16 +382,25 @@ class BagelDetector(BaseOnlineSegmenter):
         self.sigma = sigma
         self.n_warmup = n_warmup
         self.time_scale = time_scale
+        self.n_calibration = n_calibration
+        self.threshold_factor = threshold_factor
         super().__init__(axis=axis)
 
     def _init_stream(self) -> None:
         if self.variance == "known" and self.sigma is None:
             raise ValueError("BagelDetector with variance='known' needs sigma")
+        # The statistic is NaN during the warm-up: a calibration period that
+        # ends with it sees no statistic and keeps ``threshold``.
+        n_points = self.n_calibration if self.n_calibration > self.n_warmup else 0
+        self._calibration = _CalibratedThreshold(
+            self.threshold, n_points, self.threshold_factor
+        )
         self._stream = _BagelStream(self)
+        self._stream.threshold = self._calibration.value
 
     def _update(self, X: np.ndarray) -> np.ndarray:
         values = np.asarray(X, dtype=np.float64)[:, 0]
-        stream = self._stream
+        stream, calibration = self._stream, self._calibration
         positions, times, scores = [], [], []
         for i, value in enumerate(values.tolist()):
             t = self.n_seen_ + i
@@ -364,6 +409,9 @@ class BagelDetector(BaseOnlineSegmenter):
                 positions.append(found[0])
                 times.append(t)
                 scores.append(found[1])
+            if t < calibration.n_points:
+                calibration.observe(t, stream.statistic)
+                stream.threshold = calibration.value
         return make_events(positions, times, scores)
 
     @property
@@ -373,6 +421,14 @@ class BagelDetector(BaseOnlineSegmenter):
         if stream is None:
             raise AttributeError("set once the stream has started")
         return stream.statistic
+
+    @property
+    def threshold_(self) -> float:
+        """Threshold in use (``inf`` during the calibration period)."""
+        stream = self.__dict__.get("_stream")
+        if stream is None:
+            raise AttributeError("set once the stream has started")
+        return stream.threshold
 
     @classmethod
     def _get_test_params(cls, parameter_set: str = "default"):

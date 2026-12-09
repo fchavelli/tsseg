@@ -83,7 +83,7 @@ def test_restart_and_replay_match_brute_force(seed):
     means = rng.normal(0, 2.5, 6)
     x = np.concatenate([rng.normal(m, 1, 120) for m in means])
     expected = _brute_force_stream(x, 20.0)
-    events = FOCuSDetector().update(x)
+    events = FOCuSDetector(n_calibration=0).update(x)
     assert len(expected) >= 3
     np.testing.assert_array_equal(events["position"], [e[0] for e in expected])
     np.testing.assert_array_equal(events["detection_time"], [e[1] for e in expected])
@@ -94,8 +94,8 @@ def test_strict_threshold_and_position_convention():
     # Two points 0 and 2: the statistic of the change after the first point
     # is 2**2 - 2**2 / 2 = 2.
     x = np.array([0.0, 2.0])
-    assert FOCuSDetector(threshold=2.0).update(x).shape[0] == 0
-    events = FOCuSDetector(threshold=1.99).update(x)
+    assert FOCuSDetector(n_calibration=0, threshold=2.0).update(x).shape[0] == 0
+    events = FOCuSDetector(n_calibration=0, threshold=1.99).update(x)
     assert events["position"].tolist() == [1]
     assert events["detection_time"].tolist() == [1]
     assert events["score"].tolist() == [2.0]
@@ -104,12 +104,12 @@ def test_strict_threshold_and_position_convention():
 def test_sigma_divides_the_stream():
     rng = np.random.default_rng(0)
     x = np.concatenate([rng.normal(0, 3, 400), rng.normal(6, 3, 400)])
-    scaled = FOCuSDetector(sigma=3.0).update(x)
-    unit = FOCuSDetector().update(x / 3.0)
+    scaled = FOCuSDetector(n_calibration=0, sigma=3.0).update(x)
+    unit = FOCuSDetector(n_calibration=0).update(x / 3.0)
     np.testing.assert_array_equal(scaled["position"], unit["position"])
     np.testing.assert_allclose(scaled["score"], unit["score"], rtol=1e-12)
     # without sigma, the noise alone raises many alarms
-    assert FOCuSDetector().update(x).shape[0] > scaled.shape[0]
+    assert FOCuSDetector(n_calibration=0).update(x).shape[0] > scaled.shape[0]
 
 
 @pytest.mark.parametrize("offset", [1e5, 1e7, -1e9])
@@ -118,8 +118,8 @@ def test_level_of_the_stream_does_not_matter(offset):
     # far from zero would lose it to rounding (false alarms at 1e6 sigma).
     rng = np.random.default_rng(0)
     x = np.concatenate([rng.normal(0, 1, 20_000), rng.normal(0.5, 1, 2_000)])
-    reference = FOCuSDetector().update(x)
-    shifted = FOCuSDetector().update(x + offset)
+    reference = FOCuSDetector(n_calibration=0).update(x)
+    shifted = FOCuSDetector(n_calibration=0).update(x + offset)
     np.testing.assert_array_equal(shifted["position"], reference["position"])
     np.testing.assert_array_equal(
         shifted["detection_time"], reference["detection_time"]
@@ -132,13 +132,13 @@ def test_detects_mean_shifts_in_both_directions():
     x = np.concatenate(
         [rng.normal(0, 1, 500), rng.normal(1.5, 1, 500), rng.normal(-0.5, 1, 500)]
     )
-    cps = FOCuSDetector().fit_predict(x)
+    cps = FOCuSDetector(n_calibration=0).fit_predict(x)
     assert len(cps) == 2
     assert abs(cps[0] - 500) <= 10 and abs(cps[1] - 1000) <= 10
 
 
 def test_statistic_and_candidates_attributes():
-    det = FOCuSDetector()
+    det = FOCuSDetector(n_calibration=0)
     with pytest.raises(AttributeError):
         _ = det.statistic_
     with pytest.raises(AttributeError):
@@ -238,8 +238,8 @@ def test_projection_statistic_is_a_lower_bound(k):
 def test_projection_dim_at_least_the_dimension_is_exact():
     rng = np.random.default_rng(3)
     x = np.concatenate([rng.normal(0, 1, (300, 3)), rng.normal(1, 1, (300, 3))])
-    exact = FOCuSDetector(threshold=30.0).update(x)
-    same = FOCuSDetector(threshold=30.0, projection_dim=3).update(x)
+    exact = FOCuSDetector(n_calibration=0, threshold=30.0).update(x)
+    same = FOCuSDetector(n_calibration=0, threshold=30.0, projection_dim=3).update(x)
     np.testing.assert_array_equal(exact, same)
 
 
@@ -264,7 +264,7 @@ def test_multivariate_restart_and_replay_match_brute_force(seed):
     means = rng.normal(0, 1.5, (5, 2))
     x = np.concatenate([rng.normal(m, 1, (100, 2)) for m in means])
     expected = _md_brute_force_stream(x, 30.0)
-    events = FOCuSDetector(threshold=30.0).update(x)
+    events = FOCuSDetector(n_calibration=0, threshold=30.0).update(x)
     assert len(expected) >= 2
     np.testing.assert_array_equal(events["position"], [e[0] for e in expected])
     np.testing.assert_array_equal(events["detection_time"], [e[1] for e in expected])

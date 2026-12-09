@@ -133,7 +133,9 @@ def test_restart_and_replay_match_brute_force_with_probation(seed):
             rng.normal(-1, 0.3, 300),
         ]
     )
-    det = NPFOCuSDetector(threshold_sum=40.0, threshold_max=10.0, probation=60)
+    det = NPFOCuSDetector(
+        n_calibration=0, threshold_sum=40.0, threshold_max=10.0, probation=60
+    )
     events = det.update(y)
     assert _check_stream(y, None, 40.0, 10.0, 60, events.tolist()) >= 2
 
@@ -144,7 +146,9 @@ def test_restart_and_replay_match_brute_force_with_known_quantiles():
         [rng.normal(0, 1, 250), rng.normal(0, 3, 250), rng.normal(1, 1, 250)]
     )
     q = np.array([-2.0, -1.0, 0.0, 1.0, 2.0])
-    det = NPFOCuSDetector(threshold_sum=30.0, threshold_max=12.0, quantiles=q[::-1])
+    det = NPFOCuSDetector(
+        n_calibration=0, threshold_sum=30.0, threshold_max=12.0, quantiles=q[::-1]
+    )
     events = det.update(y)
     assert _check_stream(y, q, 30.0, 12.0, 1, events.tolist()) >= 2
     np.testing.assert_array_equal(det.quantiles_, q)
@@ -153,14 +157,18 @@ def test_restart_and_replay_match_brute_force_with_known_quantiles():
 def test_no_detection_during_probation_and_quantile_attributes():
     rng = np.random.default_rng(0)
     y = np.concatenate([np.zeros(30), rng.normal(5, 1, 40)])
-    det = NPFOCuSDetector(threshold_sum=1.0, threshold_max=1.0, probation=80)
+    det = NPFOCuSDetector(
+        n_calibration=0, threshold_sum=1.0, threshold_max=1.0, probation=80
+    )
     assert det.update(y).shape[0] == 0
     with pytest.raises(AttributeError):
         _ = det.quantiles_
     # the first check, at the end of the probation, detects the change
     events = det.update(rng.normal(5, 1, 10))
     assert events["detection_time"].tolist()[:1] == [79]
-    quiet = NPFOCuSDetector(threshold_sum=np.inf, threshold_max=np.inf, probation=80)
+    quiet = NPFOCuSDetector(
+        n_calibration=0, threshold_sum=np.inf, threshold_max=np.inf, probation=80
+    )
     quiet.update(np.concatenate([y, rng.normal(5, 1, 10)]))
     np.testing.assert_allclose(
         quiet.quantiles_,
@@ -172,7 +180,7 @@ def test_no_detection_during_probation_and_quantile_attributes():
 def test_detects_a_change_in_scale_with_the_defaults():
     rng = np.random.default_rng(1)
     y = np.concatenate([rng.normal(0, 1, 1500), rng.normal(0, 3, 1500)])
-    events = NPFOCuSDetector().update(y)
+    events = NPFOCuSDetector(n_calibration=0).update(y)
     assert events.shape[0] >= 1
     assert abs(int(events["position"][0]) - 1500) < 100
     assert events["detection_time"][0] - 1500 < 300
@@ -183,8 +191,8 @@ def test_rank_invariance():
     # a strictly increasing transform of the stream gives the same events.
     rng = np.random.default_rng(2)
     y = np.concatenate([rng.normal(0, 1, 500), rng.normal(1, 1, 500)])
-    a = NPFOCuSDetector().update(y)
-    b = NPFOCuSDetector().update(np.exp(y))
+    a = NPFOCuSDetector(n_calibration=0).update(y)
+    b = NPFOCuSDetector(n_calibration=0).update(np.exp(y))
     np.testing.assert_array_equal(a["position"], b["position"])
     np.testing.assert_array_equal(a["detection_time"], b["detection_time"])
 
@@ -193,14 +201,54 @@ def test_thresholds_can_be_disabled():
     rng = np.random.default_rng(3)
     y = np.concatenate([rng.normal(0, 1, 500), rng.normal(2, 1, 500)])
     assert (
-        NPFOCuSDetector(threshold_sum=np.inf, threshold_max=np.inf).update(y).size == 0
+        NPFOCuSDetector(n_calibration=0, threshold_sum=np.inf, threshold_max=np.inf)
+        .update(y)
+        .size
+        == 0
     )
-    assert NPFOCuSDetector(threshold_max=np.inf).update(y).size >= 1
+    assert NPFOCuSDetector(n_calibration=0, threshold_max=np.inf).update(y).size >= 1
 
 
-def test_rejects_multivariate_streams():
-    with pytest.raises(ValueError):
-        NPFOCuSDetector().update(np.zeros((10, 2)))
+def test_multivariate_statistics_pool_the_channels():
+    # With the same known quantiles, the sum and the maximum over two
+    # channels are the sum and the maximum of the univariate ones.
+    rng = np.random.default_rng(3)
+    x = rng.standard_normal((300, 2))
+    q = np.quantile(rng.standard_normal(500), [0.1, 0.3, 0.5, 0.7, 0.9])
+    quiet = {"threshold_sum": np.inf, "threshold_max": np.inf, "n_calibration": 0}
+    both = NPFOCuSDetector(quantiles=q, **quiet)
+    one = [NPFOCuSDetector(quantiles=q, **quiet) for _ in range(2)]
+    for t in range(x.shape[0]):
+        both.update(x[t : t + 1])
+        for c in range(2):
+            one[c].update(x[t : t + 1, c])
+        assert both.statistic_ == pytest.approx(
+            one[0].statistic_ + one[1].statistic_, rel=1e-12, abs=1e-12
+        )
+        assert both.max_statistic_ == max(one[0].max_statistic_, one[1].max_statistic_)
+    assert both.n_candidates_ == one[0].n_candidates_ + one[1].n_candidates_
+
+
+def test_multivariate_change_in_one_channel():
+    rng = np.random.default_rng(4)
+    x = rng.standard_normal((1200, 3))
+    x[600:, 1] += 2.0
+    events = NPFOCuSDetector().update(x)
+    assert events.shape[0] >= 1
+    assert abs(int(events["position"][0]) - 600) <= 20
+    det = NPFOCuSDetector(threshold_sum=np.inf, threshold_max=np.inf)
+    det.update(x[:150])
+    assert det.quantiles_.shape == (3, 15)
+    assert np.all(np.diff(det.quantiles_, axis=1) >= 0)
+
+
+def test_known_quantiles_per_channel():
+    q = np.array([[-1.0, 0.0, 1.0], [9.0, 10.0, 11.0]])
+    det = NPFOCuSDetector(quantiles=q[:, ::-1], n_calibration=0)
+    det.update(np.zeros((5, 2)))
+    np.testing.assert_array_equal(det.quantiles_, q)
+    with pytest.raises(ValueError, match="n_channels"):
+        NPFOCuSDetector(quantiles=q, n_calibration=0).update(np.zeros((5, 3)))
 
 
 @pytest.mark.parametrize(

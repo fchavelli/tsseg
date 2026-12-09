@@ -47,7 +47,7 @@ def _readme_series() -> np.ndarray:
 @pytest.mark.parametrize("projection_dim", [None, 2])
 def test_package_multivariate_example(projection_dim):
     y = _readme_series()
-    det = FOCuSDetector(threshold=30.0, projection_dim=projection_dim)
+    det = FOCuSDetector(threshold=30.0, projection_dim=projection_dim, n_calibration=0)
     events = det.update(y)
     assert events.shape[0] >= 1
     first = events[0]

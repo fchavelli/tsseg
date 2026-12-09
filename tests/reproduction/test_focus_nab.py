@@ -116,7 +116,7 @@ def test_statistic_is_exact_on_the_paper_series(nab):
 def test_detections_on_the_paper_series(nab):
     hit = total_anomalies = correct = detections = 0
     for x, sigma, anomalies in nab.values():
-        times = FOCuSDetector(sigma=sigma).update(x)["detection_time"]
+        times = FOCuSDetector(sigma=sigma, n_calibration=0).update(x)["detection_time"]
         times = times[times >= int(TRAINING * x.shape[0])]  # probation period
         window = int(WINDOW * x.shape[0])
         hit += sum(np.any(np.abs(times - a) <= window) for a in anomalies)

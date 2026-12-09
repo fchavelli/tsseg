@@ -340,6 +340,7 @@ def test_events_match_the_official_package(key):
         aggregation=aggregation,
         enable_penalty=penalty,
         threshold=2.8 if penalty else 25.0,
+        n_calibration=0,
     )
     events = det.update(_reference_stream())
     assert (
@@ -352,12 +353,12 @@ def test_events_match_the_official_package(key):
 def test_reset_restarts_from_scratch_after_each_alarm():
     rng = np.random.default_rng(7)
     x = np.concatenate([rng.normal(m, 1, 200) for m in (0, 3, -1, 2)])
-    events = GridCPDetector().update(x)
+    events = GridCPDetector(n_calibration=0).update(x)
     assert events.shape[0] >= 3
     # the stream after an alarm is detected as a fresh stream
     for k in range(events.shape[0] - 1):
         start = int(events["detection_time"][k]) + 1
-        rest = GridCPDetector().update(x[start:])
+        rest = GridCPDetector(n_calibration=0).update(x[start:])
         assert (rest["position"] + start).tolist() == events["position"][
             k + 1 :
         ].tolist()
@@ -369,7 +370,7 @@ def test_reset_restarts_from_scratch_after_each_alarm():
 def test_detects_mean_shifts_with_the_defaults():
     rng = np.random.default_rng(0)
     x = np.concatenate([rng.normal(m, 1, 300) for m in (0, 2, 0)])
-    events = GridCPDetector().update(x)
+    events = GridCPDetector(n_calibration=0).update(x)
     assert events["position"].tolist() == pytest.approx([300, 600], abs=10)
     assert np.all(events["detection_time"] - events["position"] < 30)
 
@@ -380,8 +381,8 @@ def test_detects_mean_shifts_with_the_defaults():
 def test_shift_invariant_scores_keep_precision_far_from_zero(score):
     rng = np.random.default_rng(1)
     x = np.concatenate([rng.normal(0, 1, 300), rng.normal(1.5, 1, 300)])
-    reference = GridCPDetector(score=score).update(x)
-    shifted = GridCPDetector(score=score).update(x + 1e8)
+    reference = GridCPDetector(n_calibration=0, score=score).update(x)
+    shifted = GridCPDetector(n_calibration=0, score=score).update(x + 1e8)
     assert reference.shape[0] > 0
     assert shifted["position"].tolist() == reference["position"].tolist()
     np.testing.assert_allclose(shifted["score"], reference["score"], rtol=1e-6)
@@ -394,8 +395,8 @@ def test_run_origin_is_not_a_view_of_the_caller_buffer(score):
     # The origin of a shift-invariant run used to be a view of the first
     # point: refilling the buffer moved it, and no alarm was ever raised.
     x = _reference_stream()
-    reference = GridCPDetector(score=score).update(x)
-    det = GridCPDetector(score=score)
+    reference = GridCPDetector(n_calibration=0, score=score).update(x)
+    det = GridCPDetector(n_calibration=0, score=score)
     buffer = np.empty((1, x.shape[1]))
     events = []
     for row in x:
@@ -411,14 +412,14 @@ def test_run_origin_is_not_a_view_of_the_caller_buffer(score):
 def test_gaussian_mean_is_scale_free():
     rng = np.random.default_rng(2)
     x = np.concatenate([rng.normal(0, 1, 300), rng.normal(1.0, 1, 300)])
-    a = GridCPDetector().update(x)
-    b = GridCPDetector().update(1e4 * x)
+    a = GridCPDetector(n_calibration=0).update(x)
+    b = GridCPDetector(n_calibration=0).update(1e4 * x)
     assert a.shape[0] > 0
     assert a["position"].tolist() == b["position"].tolist()
 
 
 def test_attributes_follow_the_stream():
-    det = GridCPDetector()
+    det = GridCPDetector(n_calibration=0)
     with pytest.raises(AttributeError):
         _ = det.statistic_
     x = np.random.default_rng(4).normal(size=2000)

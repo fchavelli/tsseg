@@ -91,7 +91,7 @@ def test_gridcp_well_log_figure_2():
     x = np.asarray(data["series"][0]["raw"], dtype=float)
     assert x.shape == (675,)
 
-    events = GridCPDetector().update(x)
+    events = GridCPDetector(n_calibration=0).update(x)
 
     assert events["detection_time"].tolist() == OFFICIAL_ALARMS
     assert events["position"].tolist() == OFFICIAL_POSITIONS
