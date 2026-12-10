@@ -45,6 +45,12 @@ gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
   apart (mean F1 0.73 on the four MoCap channels). NP-FOCuS pools the
   statistics of every channel and quantile in its sum and maximum (mean F1
   0.58 on the four channels; ``quantiles`` may give one row per channel).
+* Fix scikit-learn cloning of ``PeltDetector``, ``BinSegDetector``,
+  ``BottomUpDetector``, ``DynpDetector`` and ``WindowDetector``, including in
+  nested pipelines. Omitting ``cost_params`` now leaves
+  ``get_params()["cost_params"]`` as ``None``. To customize the cost, pass a
+  dictionary or use ``set_params(cost_params=...)``. Both ``None`` and an empty
+  dictionary select the same cost defaults at fit time.
 
 0.5.1 (2026-12-09)
 ------------------
