@@ -39,6 +39,15 @@ gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
   during which a stream fed by ``update`` emitted nothing: it missed every
   change of a shorter stream (mean F1 0.08 to 0.66 on the first MoCap
   channel). ``n_warmup=None`` keeps the paper's warm-up.
+* New detector ``KLCPDDetector`` (KL-CPD, Chang, Li, Yang and Póczos, ICLR
+  2019, extra ``torch``): the squared MMD between the past and the future
+  window, on the states of a GRU encoder (a deep kernel) learned on the
+  series against a GRU generator of surrogate future windows; change points
+  are the peaks of this score (``n_cps`` highest, or more than ``threshold``
+  robust standard deviations above its median). Port of the official code
+  (BSD 3-Clause) to current PyTorch, with the kernel MMD computed exactly
+  instead of by random features, and 100 training passes by default instead
+  of 2,000.
 * ``ClaSSDetector`` and ``NPFOCuSDetector`` accept multivariate streams.
   ClaSS runs one stream per channel and merges their change points in order
   of detection, at least its minimum segment length (``5 * window_size``)

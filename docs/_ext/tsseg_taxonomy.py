@@ -290,6 +290,9 @@ METHODS = [
        "dnl", deep=True),
     _m("TS-CP2", "TSCP2Detector", "tscp2", "profile", "learned",
        "contrastive predictive coding", "Deldari et al. (2021), WWW", "dnl", deep=True),
+    _m("KL-CPD", "KLCPDDetector", "klcpd", "profile", "learned",
+       "MMD with a recurrent kernel learned against a generator of future windows",
+       "Chang et al. (2019), ICLR", "nl(d + l)", deep=True),
     # ---- bottom-up
     _m("BottomUp", "BottomUpDetector", "bottomup", "bottomup", BAR,
        "greedy bottom-up merging", "Keogh et al. (2001), ICDM", "dn log n"),
