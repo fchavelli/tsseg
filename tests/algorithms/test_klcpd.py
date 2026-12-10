@@ -96,6 +96,41 @@ def test_training_stops_when_the_real_mmd_is_small():
     assert len(calls) == 6
 
 
+@pytest.mark.parametrize(
+    ("n_pairs", "max_epochs", "expected"),
+    [
+        # 8 minibatches per pass: 5 kernel, 1 generator, 2 kernel updates, then
+        # the official code starts a new pass (across passes: 4 updates).
+        (64, 3, 3),
+        # 3 minibatches per pass: a pass never reaches its generator update,
+        # so the alternation runs across the 12 minibatches (5, 1, 5, 1).
+        (24, 4, 2),
+    ],
+)
+def test_generator_updates_follow_the_official_schedule(n_pairs, max_epochs, expected):
+    """The alternation restarts each pass, unless a pass has <= critic_iters."""
+    torch.manual_seed(0)
+    Z = np.random.default_rng(5).random((n_pairs + 9, 1))
+    X_p, X_f = _core.window_pairs(Z, np.arange(5, 5 + n_pairs), 5, 4)
+    sigma = torch.tensor(_core.median_heuristic(Z), dtype=torch.float32)
+    updates = []
+    original = _core.NetG.forward
+
+    def counting(self, *args):
+        updates.append(torch.is_grad_enabled())  # False inside kernel updates
+        return original(self, *args)
+
+    _core.NetG.forward = counting
+    try:
+        _core.train_klcpd(
+            X_p, X_f, sigma, max_epochs=max_epochs, batch_size=8, stop_mmd=-np.inf
+        )
+    finally:
+        _core.NetG.forward = original
+    assert len(updates) == max_epochs * n_pairs // 8
+    assert sum(updates) == expected
+
+
 def test_finds_a_mean_shift():
     X = _mean_shift()
     detector = KLCPDDetector(n_cps=1, max_epochs=20, random_state=0)

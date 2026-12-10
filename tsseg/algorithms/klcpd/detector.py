@@ -119,16 +119,16 @@ class KLCPDDetector(BaseSegmenter):
 
     tsseg's own choices: the past and future windows have the same length
     (the code fixes the past window at 25 points and varies the future one).
-    The kernel and generator updates alternate across passes over the
-    minibatches; the code restarts the alternation at every pass and skips
-    the generator update when the pass has no minibatch left for it, so that
-    a series of at most ``critic_iters`` minibatches never trains its
-    generator, and others make one generator update per pass when they have
-    6 to 11 minibatches. The networks are trained on all the window pairs of
-    the series to segment, and score the same pairs (the paper trains on the
-    first 60 % of a series and scores the last 20 %). The score of the pair
-    split at :math:`t` is placed at :math:`t`, the first point of the future
-    window; the code pads the end of the series with a copy of its last
+    As in the code, the alternation of kernel and generator updates restarts
+    at every pass over the minibatches, and the generator update is skipped
+    when the pass has no minibatch left for it; a series of at most
+    ``critic_iters`` minibatches (320 window pairs, 369 points with the
+    defaults) would then never train its generator, so for such a series the
+    alternation runs across passes instead. The networks are trained on all
+    the window pairs of the series to segment, and score the same pairs (the
+    paper trains on the first 60 % of a series and scores the last 20 %).
+    The score of the pair split at :math:`t` is placed at :math:`t`, the
+    first point of the future window; the code pads the end of the series with a copy of its last
     ``window_size`` points to score the last points, tsseg leaves them
     undefined. The paper reports no rule to turn the score into change
     points: tsseg keeps the peaks ``min_distance`` apart that exceed

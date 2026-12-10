@@ -227,10 +227,11 @@ def train_klcpd(
     Returns the kept kernel, or the last one if no check
     happened. Uses torch's global random generator.
 
-    The official code restarts the alternation at every pass and drops the
-    generator update when the pass has no minibatch left for it, so a series
-    of at most ``critic_iters`` minibatches never updates its generator; here
-    the alternation runs across passes.
+    As in the official code, the alternation restarts at every pass, and the
+    generator update is dropped when the pass has no minibatch left for it.
+    A pass of at most ``critic_iters`` minibatches would then never update
+    the generator: for such short series, and only for them, the alternation
+    runs across passes instead.
     """
     var_dim = X_p_all.shape[2]
     netG = NetG(var_dim, hidden_dim)
@@ -245,67 +246,77 @@ def train_klcpd(
     gen_iterations = 0
     best_mmd_real = math.inf
     best_state = None
-    total = max_epochs * n_batches
     batches = _minibatch_stream(n, batch_size)
-    used = 0
-    while used < total:
-        # (1) Update the kernel (NetD)
-        for p in params_D:
-            p.requires_grad_(True)
-        for _ in range(critic_iters):
-            with torch.no_grad():
-                for p in netD.rnn_enc_layer.parameters():
-                    p.clamp_(-weight_clip, weight_clip)
-            if used == total:
-                break
+    # A block ends the alternation: one pass (official code), or all the
+    # passes when a pass is too short to reach a generator update.
+    if n_batches > critic_iters:
+        n_blocks, block_len = max_epochs, n_batches
+    else:
+        n_blocks, block_len = 1, max_epochs * n_batches
+    stopped = False
+    for _ in range(n_blocks):
+        used = 0
+        while used < block_len:
+            # (1) Update the kernel (NetD)
+            for p in params_D:
+                p.requires_grad_(True)
+            for _ in range(critic_iters):
+                with torch.no_grad():
+                    for p in netD.rnn_enc_layer.parameters():
+                        p.clamp_(-weight_clip, weight_clip)
+                if used == block_len:
+                    break
+                idx = next(batches)
+                used += 1
+                X_p, X_f = X_p_all[idx], X_f_all[idx]
+                X_p_enc, _ = netD(X_p)
+                X_f_enc, X_f_dec = netD(X_f)
+                with torch.no_grad():
+                    noise = torch.randn(1, len(idx), hidden_dim)
+                    Y_f = netG(X_p, X_f, noise)
+                Y_f_enc, Y_f_dec = netD(Y_f)
+                D_mmd2 = batch_mmd2(X_f_enc, Y_f_enc, sigma_var)
+                mmd2_real = batch_mmd2(X_p_enc, X_f_enc, sigma_var)
+                real_L2_loss = torch.mean((X_f - X_f_dec) ** 2)
+                fake_L2_loss = torch.mean((Y_f - Y_f_dec) ** 2)
+                lossD = (
+                    D_mmd2.mean()
+                    - lambda_ae * (real_L2_loss + fake_L2_loss)
+                    - lambda_real * mmd2_real.mean()
+                )
+                opt_D.zero_grad()
+                (-lossD).backward()  # ``lossD.backward(mone)``: ascent
+                _clip_grad(params_D, grad_clip)
+                opt_D.step()
+
+            # (2) Update the generator (NetG)
+            for p in params_D:
+                p.requires_grad_(False)
+            if used == block_len:
+                break  # end of the block: no generator update
             idx = next(batches)
             used += 1
             X_p, X_f = X_p_all[idx], X_f_all[idx]
-            X_p_enc, _ = netD(X_p)
-            X_f_enc, X_f_dec = netD(X_f)
-            with torch.no_grad():
-                noise = torch.randn(1, len(idx), hidden_dim)
-                Y_f = netG(X_p, X_f, noise)
-            Y_f_enc, Y_f_dec = netD(Y_f)
-            D_mmd2 = batch_mmd2(X_f_enc, Y_f_enc, sigma_var)
-            mmd2_real = batch_mmd2(X_p_enc, X_f_enc, sigma_var)
-            real_L2_loss = torch.mean((X_f - X_f_dec) ** 2)
-            fake_L2_loss = torch.mean((Y_f - Y_f_dec) ** 2)
-            lossD = (
-                D_mmd2.mean()
-                - lambda_ae * (real_L2_loss + fake_L2_loss)
-                - lambda_real * mmd2_real.mean()
-            )
-            opt_D.zero_grad()
-            (-lossD).backward()  # ``lossD.backward(mone)``: ascent
-            _clip_grad(params_D, grad_clip)
-            opt_D.step()
+            X_f_enc, _ = netD(X_f)
+            noise = torch.randn(1, len(idx), hidden_dim)
+            Y_f = netG(X_p, X_f, noise)
+            Y_f_enc, _ = netD(Y_f)
+            G_mmd2 = batch_mmd2(X_f_enc, Y_f_enc, sigma_var)
+            opt_G.zero_grad()
+            G_mmd2.mean().backward()
+            _clip_grad(params_G, grad_clip)
+            opt_G.step()
+            gen_iterations += 1
 
-        # (2) Update the generator (NetG)
-        for p in params_D:
-            p.requires_grad_(False)
-        if used == total:
+            last_mmd_real = float(mmd2_real.mean())
+            if gen_iterations % eval_freq == 0 and last_mmd_real < best_mmd_real:
+                best_mmd_real = last_mmd_real
+                best_state = copy.deepcopy(netD.state_dict())
+            if last_mmd_real < stop_mmd:
+                stopped = True  # the official code exits here
+                break
+        if stopped:
             break
-        idx = next(batches)
-        used += 1
-        X_p, X_f = X_p_all[idx], X_f_all[idx]
-        X_f_enc, _ = netD(X_f)
-        noise = torch.randn(1, len(idx), hidden_dim)
-        Y_f = netG(X_p, X_f, noise)
-        Y_f_enc, _ = netD(Y_f)
-        G_mmd2 = batch_mmd2(X_f_enc, Y_f_enc, sigma_var)
-        opt_G.zero_grad()
-        G_mmd2.mean().backward()
-        _clip_grad(params_G, grad_clip)
-        opt_G.step()
-        gen_iterations += 1
-
-        last_mmd_real = float(mmd2_real.mean())
-        if gen_iterations % eval_freq == 0 and last_mmd_real < best_mmd_real:
-            best_mmd_real = last_mmd_real
-            best_state = copy.deepcopy(netD.state_dict())
-        if last_mmd_real < stop_mmd:
-            break  # the official code exits here
 
     if best_state is not None:
         netD.load_state_dict(best_state)

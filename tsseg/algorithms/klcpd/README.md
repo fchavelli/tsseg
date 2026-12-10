@@ -31,8 +31,9 @@ score.
   β = 1e-3, clipping 0.1, 5 kernel updates per generator update, Adam at
   3e-4). The class docstring lists the departures: exact kernel MMD instead
   of random features, fewer training passes by default, equal past and future
-  windows, kernel/generator alternation across passes, training and scoring
-  on the whole series, peak selection (tsseg choices).
+  windows, kernel/generator alternation across passes on series too short
+  for the code's per-pass alternation to update the generator, training and
+  scoring on the whole series, peak selection (tsseg choices).
 - Licence: AGPL-3.0 for tsseg, BSD 3-Clause for the ported code (`LICENSE`)
 
 ## Citation
