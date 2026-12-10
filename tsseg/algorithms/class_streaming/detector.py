@@ -30,10 +30,15 @@ class ClaSSDetector(BaseOnlineSegmenter):
     sliding_window_size : int, default=10_000
         Number of most recent points kept in the sliding window (``d`` in the
         paper; ``n_timepoints`` in claspy). The paper's default.
-    n_warmup : int or None, default=None
-        Number of initial points on which ``window_size`` is learned. ``None``
-        uses ``sliding_window_size``, as the paper (Algorithm 1, line 3) and
-        claspy do; larger values are capped at ``sliding_window_size``.
+    n_warmup : int or None, default=1_000
+        Number of initial points on which ``window_size`` is learned. The
+        stream emits nothing before the warm-up is complete. ``None`` uses
+        ``sliding_window_size``, as the paper (Algorithm 1, line 3) and
+        claspy do: 10,000 points with the defaults, longer than many
+        streams (the change points the warm-up holds are reported when it
+        completes). The default of 1,000 points, a few periods of most
+        signals, lets the stream emit early; larger values are capped at
+        ``sliding_window_size``.
     window_size : {"suss", "fft", "acf"} or int, default="suss"
         Subsequence width, or the method that learns it on the warm-up.
     k_neighbours : int, default=3
@@ -58,8 +63,9 @@ class ClaSSDetector(BaseOnlineSegmenter):
 
     Attributes
     ----------
-    window_size_ : int
-        Subsequence width in use, once the warm-up is complete.
+    window_size_ : int or np.ndarray
+        Subsequence width in use, once the warm-up is complete (one per
+        channel on a multivariate stream).
 
     Notes
     -----
@@ -78,7 +84,8 @@ class ClaSSDetector(BaseOnlineSegmenter):
     - :meth:`predict` replays a whole series. When the series is shorter than
       the warm-up, the warm-up ends with the series: ``window_size`` is learned
       on all its points, which are then segmented, as in the authors'
-      evaluation (warm-up of ``min(10_000, n)`` points). A stream fed by
+      evaluation (``n_warmup=None``: a warm-up of ``min(10_000, n)``
+      points). A stream fed by
       :meth:`update` emits nothing before its warm-up completes.
 
     The split follows the authors' code rather than claspy: the change point
@@ -94,8 +101,19 @@ class ClaSSDetector(BaseOnlineSegmenter):
     searched every ``jump`` points and at least ``5 * window_size`` from the
     window edges (as in the authors' code). The profile always uses the macro
     F1 score (claspy's ``score="accuracy"`` has no effect, so it is not
-    exposed). The paper evaluates univariate streams only; this detector is
-    univariate.
+    exposed).
+
+    **Multivariate streams.** The paper evaluates univariate streams only.
+    On a multivariate stream, each channel runs its own ClaSS (its own
+    warm-up, subsequence width and sliding window), and their change points
+    are merged into one stream of events, in order of detection time: a
+    change point is emitted if it lies more than ``5 * window_size`` points
+    (the minimum segment length of ClaSS, with the width of its channel)
+    after the last one emitted, and is otherwise taken for a detection of
+    that change by another channel. This is the ensembling of the batch
+    detectors (``multivariate_strategy="ensembling"``), with the union of
+    the channels and the minimum segment length as tolerance. A change seen
+    by any channel is reported; false alarms add up over the channels.
 
     References
     ----------
@@ -119,7 +137,7 @@ class ClaSSDetector(BaseOnlineSegmenter):
 
     _tags = {
         "capability:univariate": True,
-        "capability:multivariate": False,
+        "capability:multivariate": True,
         "online:memory": "window",
         "python_dependencies": ["numba"],
     }
@@ -176,13 +194,13 @@ class ClaSSDetector(BaseOnlineSegmenter):
         ),
     }
 
-    _stream_attributes = ("_engine",)
+    _stream_attributes = ("_engine", "_channels", "_last_cp")
 
     def __init__(
         self,
         *,
         sliding_window_size: int = 10_000,
-        n_warmup: int | None = None,
+        n_warmup: int | None = 1_000,
         window_size: str | int = "suss",
         k_neighbours: int = 3,
         distance: str = "znormed_euclidean_distance",
@@ -228,6 +246,12 @@ class ClaSSDetector(BaseOnlineSegmenter):
                 f"excl_radius ({self.excl_radius}) must be larger than "
                 f"k_neighbours ({self.k_neighbours})"
             )
+        if self.n_channels_ > 1:
+            # One univariate ClaSS per channel; see _merge.
+            params = self.get_params()
+            self._channels = [type(self)(**params) for _ in range(self.n_channels_)]
+            self._last_cp = None
+            return
         n_warmup = self.sliding_window_size if self.n_warmup is None else self.n_warmup
         self._engine = self._make_engine(n_warmup)
 
@@ -245,11 +269,43 @@ class ClaSSDetector(BaseOnlineSegmenter):
                 times.extend([t] * len(new))
         return make_events(positions, times)
 
+    def _merge(self, per_channel: list[np.ndarray]) -> np.ndarray:
+        """Change points of the channels, as one stream of events.
+
+        Events are taken in order of detection time (then position, then
+        channel); one is emitted if it starts more than ``5 * window_size``
+        points (the minimum segment length of ClaSS, with the subsequence
+        width of its channel) after the last change point emitted, and
+        dropped otherwise, as a detection of that change by another channel.
+        """
+        found = [
+            (int(e["detection_time"]), int(e["position"]), c)
+            for c, events in enumerate(per_channel)
+            for e in events
+        ]
+        positions, times = [], []
+        for detection_time, position, c in sorted(found):
+            gap = 5 * int(self._channels[c].window_size_)
+            if self._last_cp is None or position > self._last_cp + gap:
+                positions.append(position)
+                times.append(detection_time)
+                self._last_cp = position
+        return make_events(positions, times)
+
     def _update(self, X: np.ndarray) -> np.ndarray:
+        if self.n_channels_ > 1:
+            return self._merge(
+                [
+                    det.update(X[:, c : c + 1], axis=0)
+                    for c, det in enumerate(self._channels)
+                ]
+            )
         x = np.ascontiguousarray(X[:, 0], dtype=np.float64)
         return self._feed(self._engine, x, start=self.n_seen_)
 
     def _finish_stream(self) -> np.ndarray:
+        if self.n_channels_ > 1:
+            return self._merge([det._finish_stream() for det in self._channels])
         engine = self._engine
         n_buffered = engine.warmup_counter
         if n_buffered == 0 or n_buffered >= engine.n_warmup:
@@ -261,7 +317,10 @@ class ClaSSDetector(BaseOnlineSegmenter):
         return self._feed(engine, buffered, start=0, detection_time=self.n_seen_ - 1)
 
     @property
-    def window_size_(self) -> int:
+    def window_size_(self) -> int | np.ndarray:
+        channels = self.__dict__.get("_channels")
+        if self.__dict__.get("_engine") is None and channels is not None:
+            return np.array([det.window_size_ for det in channels])
         engine = self.__dict__.get("_engine")
         if engine is None or engine.warmup_counter < engine.n_warmup:
             raise AttributeError("window_size_ is set once the warm-up is complete")

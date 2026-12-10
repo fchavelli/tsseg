@@ -9,6 +9,41 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+Upgrading from 0.5.1: default outputs change for ``FOCuSDetector``,
+``NPFOCuSDetector``, ``GridCPDetector`` and ``BagelDetector``, which now
+calibrate their threshold on the start of the stream (``n_calibration=0``
+gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
+1,000 points (``n_warmup=None`` gives the 0.5.1 outputs).
+
+* ``FOCuSDetector``, ``NPFOCuSDetector``, ``GridCPDetector`` and
+  ``BagelDetector`` gain ``n_calibration`` (default 300) and
+  ``threshold_factor`` (default 1.5): no change is detected on the first
+  ``n_calibration`` points of the stream, and the threshold is then
+  ``threshold_factor`` times the largest statistic they reach, never below
+  the given threshold (the training-period rule of the FOCuS paper, Section
+  5). Their models assume independent points and their thresholds were
+  calibrated on white noise, so a smooth or autocorrelated stream gave an
+  alarm at almost every oscillation: on the nine MoCap trials of
+  ``load_mocap`` (raw values; NP-FOCuS and Bagel on the first channel),
+  from 269, 18, 93 and 76 alarms per true change point to 5.5, 2.5, 1.2
+  and 4.7, and a mean F1 (2 % margin) from 0.01, 0.11, 0.02 and 0.03 to
+  0.37, 0.54, 0.72 and 0.42. On white noise the thresholds stay (nearly) the
+  given ones; a change in the calibration period raises them (the first
+  points of the stream must be free of changes). The
+  threshold in use is ``threshold_`` (``threshold_sum_`` and
+  ``threshold_max_`` for NP-FOCuS).
+* ``ClaSSDetector`` learns its subsequence width on the first 1,000 points
+  (``n_warmup=1_000``) instead of the whole sliding window (10,000 points),
+  during which a stream fed by ``update`` emitted nothing: it missed every
+  change of a shorter stream (mean F1 0.08 to 0.66 on the first MoCap
+  channel). ``n_warmup=None`` keeps the paper's warm-up.
+* ``ClaSSDetector`` and ``NPFOCuSDetector`` accept multivariate streams.
+  ClaSS runs one stream per channel and merges their change points in order
+  of detection, at least its minimum segment length (``5 * window_size``)
+  apart (mean F1 0.73 on the four MoCap channels). NP-FOCuS pools the
+  statistics of every channel and quantile in its sum and maximum (mean F1
+  0.58 on the four channels; ``quantiles`` may give one row per channel).
+
 0.5.1 (2026-12-09)
 ------------------
 

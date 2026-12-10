@@ -7,7 +7,7 @@ functional pruning of Bernoulli likelihood ratios at a grid of quantiles.
 Description
 -----------
 
-NP-FOCuS monitors a univariate stream of independent points for a change in
+NP-FOCuS monitors a stream of independent points for a change in
 its distribution, without distributional assumption. It tracks the empirical
 distribution function at :math:`M` quantiles :math:`q_1, \dots, q_M`: for
 each quantile, the indicators :math:`x_t = \mathbb{1}(y_t \le q_m)` are a
@@ -41,13 +41,23 @@ again on the first points after the change and replays them (a tsseg rule:
 the paper, Section 5, only notes that the quantiles must be estimated again
 after a detection, for instance on a rolling window of the last points).
 
+On a multivariate stream, each channel has the :math:`M` quantiles of its
+own probation points and each pair (channel, quantile) its own Bernoulli
+FOCuS run; the sum and the maximum run over all :math:`p M` statistics, the
+paper's aggregation over quantiles extended to the channels (the paper and
+the package are univariate). The default thresholds are calibrated for one
+channel: raise them with :math:`p`, or let the calibration of
+``n_calibration`` raise them.
+
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
 | **Supervision:** unsupervised
-| **Scope:** univariate (any change in distribution of independent points)
-| **Complexity:** about :math:`O(M \log n)` time per point, where *n* is the
-  number of points since the last restart, plus the replay of the points
+| **Scope:** univariate and multivariate (any change in distribution of
+  independent points, per channel)
+| **Complexity:** about :math:`O(p M \log n)` time per point on *p*
+  channels, where *n* is the number of points since the last restart, plus
+  the replay of the points
   after each detected change; memory :math:`O(n)` (the points since the last
   restart, kept for the replay)
 
@@ -85,7 +95,21 @@ Parameters
    * - ``quantiles``
      - array-like or None
      - ``None``
-     - Known quantile values, used for every segment without probation.
+     - Known quantile values, used for every segment without probation: a
+       1D array for every channel, or one row per channel.
+   * - ``n_calibration``
+     - int
+     - ``300``
+     - Points at the start of the stream used as a training period: no
+       change is detected on them, then both thresholds are multiplied by
+       ``threshold_factor`` times the largest ratio of a statistic to its
+       threshold on them, when that exceeds 1. ``0`` uses the thresholds
+       from the first point. See :ref:`online-calibration`.
+   * - ``threshold_factor``
+     - float
+     - ``1.5``
+     - Multiple of the largest ratio of a statistic to its threshold of the calibration period (the
+       paper's 1.5 for FOCuS).
    * - ``axis``
      - int
      - ``0``

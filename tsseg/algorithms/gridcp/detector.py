@@ -17,7 +17,7 @@ import math
 
 import numpy as np
 
-from ..base_online import BaseOnlineSegmenter, make_events
+from ..base_online import BaseOnlineSegmenter, _CalibratedThreshold, make_events
 from ..param_schema import Closed, HasType, Interval, ParamDef, StrOptions
 
 __all__ = ["GridCPDetector"]
@@ -255,6 +255,9 @@ class GridCPDetector(BaseOnlineSegmenter):
           both unknown.
     threshold : float, default=2.8
         Detection threshold ``lambda`` on the penalised score (equation (4)).
+        With ``n_calibration > 0`` (the default) it is a lower bound: the
+        threshold in use, ``threshold_``, is the larger of ``threshold`` and
+        the calibrated one (see ``n_calibration``).
         The default is the threshold of the paper's example of Section 3.2
         (``"gaussian_mean"`` with the penalty, on the well-log data), which
         the authors calibrated on that series itself, by bootstrap (Figure 2,
@@ -277,6 +280,24 @@ class GridCPDetector(BaseOnlineSegmenter):
         length (Section 5.2); ``threshold`` is then on the scale of the
         centred likelihood ratio and must be set accordingly (25 gave no
         alarm on 200 white-noise streams of 675 points).
+    n_calibration : int, default=300
+        Number of points at the start of the stream used as a training
+        period: no change is detected on them, and the threshold is then set
+        to ``threshold_factor`` times the largest penalised score they reach,
+        or ``threshold`` if that is larger. The paper calibrates the
+        threshold on the series to monitor (by bootstrap, Section 5.3); this
+        is the training-period rule of FOCuS (Romano et al., 2023, Section
+        5), which needs no simulation. The score of white noise rarely
+        exceeds the default ``threshold``, which stays; that of a smooth or
+        autocorrelated stream (motion capture, sensor data), which the
+        Gaussian model of independent points does not describe, raises it,
+        so that the detector does not alarm every few points. The training
+        period must be free of changes; a change near its end is still
+        detected, since the run continues after it. ``0`` uses ``threshold``
+        from the first point.
+    threshold_factor : float, default=1.5
+        Multiple of the largest score of the calibration period. Ignored
+        when ``n_calibration=0``.
     axis : int, default=0
         Time axis of the input.
 
@@ -288,6 +309,9 @@ class GridCPDetector(BaseOnlineSegmenter):
     n_candidates_ : int
         Number of split points in the grid of the current run (0 right after
         a reset).
+    threshold_ : float
+        Threshold in use: ``inf`` during the calibration period, then the
+        calibrated one (``threshold`` if ``n_calibration=0``).
 
     Notes
     -----
@@ -385,9 +409,19 @@ class GridCPDetector(BaseOnlineSegmenter):
             constraint=HasType((bool,)),
             description="Divide the score by the chi-squared penalty.",
         ),
+        "n_calibration": ParamDef(
+            constraint=Interval(int, 0, None, Closed.LEFT),
+            description="Points at the start of the stream on which the "
+            "threshold is calibrated (0: threshold as given).",
+        ),
+        "threshold_factor": ParamDef(
+            constraint=Interval(float, 0, None, Closed.NEITHER),
+            description="Calibrated threshold, as a multiple of the largest "
+            "score of the calibration period.",
+        ),
     }
 
-    _stream_attributes = ("_stream",)
+    _stream_attributes = ("_stream", "_calibration")
 
     def __init__(
         self,
@@ -396,33 +430,44 @@ class GridCPDetector(BaseOnlineSegmenter):
         threshold: float = 2.8,
         aggregation: str = "max",
         enable_penalty: bool = True,
+        n_calibration: int = 300,
+        threshold_factor: float = 1.5,
         axis: int = 0,
     ) -> None:
         self.score = score
         self.threshold = threshold
         self.aggregation = aggregation
         self.enable_penalty = enable_penalty
+        self.n_calibration = n_calibration
+        self.threshold_factor = threshold_factor
         super().__init__(axis=axis)
 
     def _init_stream(self) -> None:
+        self._calibration = _CalibratedThreshold(
+            self.threshold, self.n_calibration, self.threshold_factor
+        )
         self._stream = _GridCPStream(
             self.score,
             self.aggregation,
             bool(self.enable_penalty),
-            float(self.threshold),
+            self._calibration.value,
             self.n_channels_,
         )
 
     def _update(self, X: np.ndarray) -> np.ndarray:
         values = np.asarray(X, dtype=np.float64)
-        stream = self._stream
+        stream, calibration = self._stream, self._calibration
         positions, times, scores = [], [], []
         for i in range(values.shape[0]):
+            t = self.n_seen_ + i
             alarm = stream.step(values[i])
             if alarm is not None:
                 positions.append(alarm[0])
-                times.append(self.n_seen_ + i)
+                times.append(t)
                 scores.append(alarm[1])
+            if t < calibration.n_points:
+                calibration.observe(t, stream.statistic)
+                stream.threshold = calibration.value
         return make_events(positions, times, scores)
 
     def _stream_state(self) -> _GridCPStream:
@@ -440,6 +485,11 @@ class GridCPDetector(BaseOnlineSegmenter):
     def n_candidates_(self) -> int:
         """Number of split points in the grid of the current run."""
         return len(self._stream_state().run.grid)
+
+    @property
+    def threshold_(self) -> float:
+        """Threshold in use (``inf`` during the calibration period)."""
+        return self._stream_state().threshold
 
     @classmethod
     def _get_test_params(cls, parameter_set: str = "default"):

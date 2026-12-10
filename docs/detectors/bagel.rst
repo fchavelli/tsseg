@@ -110,6 +110,19 @@ Parameters
      - float
      - ``100.0``
      - Points per unit of time in the slope features (``model="slope"``).
+   * - ``n_calibration``
+     - int
+     - ``300``
+     - Points at the start of the stream, the warm-up included, used as a
+       training period: no change is detected on them, then the threshold
+       is set to ``threshold_factor`` times the largest statistic reached
+       after the warm-up, or ``threshold`` if larger. A value not above
+       ``n_warmup`` uses ``threshold``. See :ref:`online-calibration`.
+   * - ``threshold_factor``
+     - float
+     - ``1.5``
+     - Multiple of the largest statistic (after the warm-up) of the calibration period (the
+       paper's 1.5 for FOCuS).
    * - ``axis``
      - int
      - ``0``

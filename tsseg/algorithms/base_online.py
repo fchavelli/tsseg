@@ -11,6 +11,7 @@ apply unchanged.
 
 from __future__ import annotations
 
+import math
 from copy import deepcopy
 from typing import Any
 
@@ -62,6 +63,35 @@ def make_events(positions, detection_times, scores=None) -> np.ndarray:
     else:
         events["score"] = np.asarray(scores, dtype=np.float64).reshape(-1)
     return events
+
+
+class _CalibratedThreshold:
+    """Detection threshold set on the first points of a stream.
+
+    The training-period rule of Romano et al. (2023, Section 5): the first
+    ``n_points`` points raise no alarm, and the threshold is then ``factor``
+    times the largest statistic seen on them, but never below ``floor`` (the
+    threshold calibrated on white noise). Points are counted from the start
+    of the stream; ``n_points=0`` keeps ``floor`` from the first point.
+    """
+
+    __slots__ = ("floor", "n_points", "factor", "peak", "value")
+
+    def __init__(self, floor: float, n_points: int, factor: float) -> None:
+        self.floor = float(floor)
+        self.n_points = int(n_points)
+        self.factor = float(factor)
+        self.peak = 0.0
+        self.value = math.inf if self.n_points > 0 else self.floor
+
+    def observe(self, t: int, statistic: float) -> None:
+        """Record the statistic after point ``t`` of the stream."""
+        if t >= self.n_points:
+            return
+        if math.isfinite(statistic) and statistic > self.peak:
+            self.peak = statistic
+        if t == self.n_points - 1:
+            self.value = max(self.floor, self.factor * self.peak)
 
 
 class BaseOnlineSegmenter(BaseSegmenter):

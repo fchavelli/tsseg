@@ -20,7 +20,7 @@ from functools import partial
 import numpy as np
 from scipy.spatial import ConvexHull, QhullError
 
-from ..base_online import BaseOnlineSegmenter, make_events
+from ..base_online import BaseOnlineSegmenter, _CalibratedThreshold, make_events
 from ..param_schema import Closed, Interval, ParamDef
 
 __all__ = ["FOCuSDetector"]
@@ -304,17 +304,19 @@ class FOCuSDetector(BaseOnlineSegmenter):
         equation (11), computed on the stream divided by ``sigma``: twice the
         log likelihood ratio, the scale of the authors' package. Algorithm 1
         and Figures 4 and 7 of the paper threshold half of it, so
-        ``threshold`` is twice the paper's lambda. The default is the
-        threshold of the first example of the package (Romano et al., 2026,
-        Section 3); on white noise it gives about one false alarm per 10,000
-        points. The paper's simulations use thresholds for an average run
-        length of 10**6 (lambda about 14.5, ``threshold`` about 29); its
-        application (Section 5, Appendix D) sets lambda to 1.5 times the
-        largest statistic of a training period. Larger values give fewer
+        ``threshold`` is twice the paper's lambda. With ``n_calibration > 0``
+        (the default) it is a lower bound: the threshold in use,
+        ``threshold_``, is the larger of ``threshold`` and the calibrated one
+        (see ``n_calibration``). The default is the threshold of the first
+        example of the package (Romano et al., 2026, Section 3); on white
+        noise it gives about one false alarm per 10,000 points. The paper's
+        simulations use thresholds for an average run length of 10**6
+        (lambda about 14.5, ``threshold`` about 29). Larger values give fewer
         false alarms and longer delays. On ``p`` channels the statistic has
         about ``p`` degrees of freedom: raise the threshold with ``p``
         (the package's multivariate example uses 30 for 3 channels; the
-        MD-FOCuS paper calibrates it by Monte Carlo, Section 4.7).
+        MD-FOCuS paper calibrates it by Monte Carlo, Section 4.7), or let
+        the calibration raise it.
     sigma : float, default=1.0
         Known standard deviation of the noise, the same for every channel:
         the stream is divided by ``sigma`` before detection (standardise the
@@ -333,6 +335,23 @@ class FOCuSDetector(BaseOnlineSegmenter):
         ``k >= p`` is exact. The paper's approximation (Section 4.5, Appendix
         H, with ``k = 2`` for 50 and 100 channels) uses disjoint blocks of
         ``k`` channels, each with its own candidate list.
+    n_calibration : int, default=300
+        Number of points at the start of the stream used as a training
+        period: no change is detected on them, and the threshold is then set
+        to ``threshold_factor`` times the largest statistic they reach, or
+        ``threshold`` if that is larger. This is the rule of the paper's
+        application (Section 5, Appendix D: lambda is 1.5 times the largest
+        statistic of a training period). The statistic of white noise rarely
+        exceeds the default ``threshold`` and leaves it unchanged; that of a
+        smooth or autocorrelated stream (motion capture, sensor data), which
+        the model of independent points does not describe, raises it, so
+        that the detector does not alarm at every oscillation. The training
+        period must be free of changes; a change near its end is still
+        detected, since the run continues after it. ``0`` uses
+        ``threshold`` from the first point.
+    threshold_factor : float, default=1.5
+        Multiple of the largest statistic of the calibration period (the
+        paper's 1.5). Ignored when ``n_calibration=0``.
     axis : int, default=0
         Time axis of the input.
 
@@ -344,6 +363,9 @@ class FOCuSDetector(BaseOnlineSegmenter):
         Number of candidate change times kept (univariate: both sides, each
         with the start of the run; multivariate: the hull vertices and the
         candidates added since the last pruning).
+    threshold_ : float
+        Threshold in use: ``inf`` during the calibration period, then the
+        calibrated one (``threshold`` if ``n_calibration=0``).
 
     Notes
     -----
@@ -454,9 +476,19 @@ class FOCuSDetector(BaseOnlineSegmenter):
             description="Size of the channel subsets of the approximate "
             "multivariate pruning (None: exact).",
         ),
+        "n_calibration": ParamDef(
+            constraint=Interval(int, 0, None, Closed.LEFT),
+            description="Points at the start of the stream on which the "
+            "threshold is calibrated (0: threshold as given).",
+        ),
+        "threshold_factor": ParamDef(
+            constraint=Interval(float, 0, None, Closed.NEITHER),
+            description="Calibrated threshold, as a multiple of the largest "
+            "statistic of the calibration period.",
+        ),
     }
 
-    _stream_attributes = ("_stream",)
+    _stream_attributes = ("_stream", "_calibration")
 
     def __init__(
         self,
@@ -464,11 +496,15 @@ class FOCuSDetector(BaseOnlineSegmenter):
         threshold: float = 20.0,
         sigma: float = 1.0,
         projection_dim: int | None = None,
+        n_calibration: int = 300,
+        threshold_factor: float = 1.5,
         axis: int = 0,
     ) -> None:
         self.threshold = threshold
         self.sigma = sigma
         self.projection_dim = projection_dim
+        self.n_calibration = n_calibration
+        self.threshold_factor = threshold_factor
         super().__init__(axis=axis)
 
     def _init_stream(self) -> None:
@@ -479,12 +515,15 @@ class FOCuSDetector(BaseOnlineSegmenter):
             k = self.projection_dim
             projections = None if k is None or k >= p else _circular_projections(p, k)
             new_run = partial(_MDFOCuSRun, p, projections)
-        self._stream = _FOCuSStream(float(self.threshold), new_run)
+        self._calibration = _CalibratedThreshold(
+            self.threshold, self.n_calibration, self.threshold_factor
+        )
+        self._stream = _FOCuSStream(self._calibration.value, new_run)
 
     def _update(self, X: np.ndarray) -> np.ndarray:
         values = np.asarray(X, dtype=np.float64) / float(self.sigma)
         values = values[:, 0].tolist() if values.shape[1] == 1 else list(values)
-        stream = self._stream
+        stream, calibration = self._stream, self._calibration
         positions, times, scores = [], [], []
         for i, value in enumerate(values):
             t = self.n_seen_ + i
@@ -492,6 +531,9 @@ class FOCuSDetector(BaseOnlineSegmenter):
                 positions.append(position)
                 times.append(t)
                 scores.append(stat)
+            if t < calibration.n_points:
+                calibration.observe(t, stream.statistic)
+                stream.threshold = calibration.value
         return make_events(positions, times, scores)
 
     def _stream_state(self) -> _FOCuSStream:
@@ -509,6 +551,11 @@ class FOCuSDetector(BaseOnlineSegmenter):
     def n_candidates_(self) -> int:
         """Number of candidate change times kept."""
         return self._stream_state().run.n_candidates()
+
+    @property
+    def threshold_(self) -> float:
+        """Threshold in use (``inf`` during the calibration period)."""
+        return self._stream_state().threshold
 
     @classmethod
     def _get_test_params(cls, parameter_set: str = "default"):

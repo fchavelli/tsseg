@@ -101,6 +101,19 @@ Parameters
      - Divide by :math:`\mathrm{pen}(t)`; ``False`` uses the constant
        penalty 1 (for a target average run length; the threshold scale
        then differs).
+   * - ``n_calibration``
+     - int
+     - ``300``
+     - Points at the start of the stream used as a training period: no
+       change is detected on them, then the threshold is set to
+       ``threshold_factor`` times the largest penalised score they reach, or
+       ``threshold`` if larger. ``0`` uses ``threshold`` from the first
+       point. See :ref:`online-calibration`.
+   * - ``threshold_factor``
+     - float
+     - ``1.5``
+     - Multiple of the largest penalised score of the calibration period (the
+       paper's 1.5 for FOCuS).
    * - ``axis``
      - int
      - ``0``

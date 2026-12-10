@@ -141,6 +141,26 @@ Online detectors take no number of change points (``capability:semi_supervised``
 is ``False``), and the tag ``online:memory`` (``"constant"``, ``"window"`` or
 ``"growing"``) states how their state grows with the stream.
 
+.. _online-calibration:
+
+Thresholds calibrated on the stream
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Most online detectors model the points of a segment as independent; their
+default thresholds are calibrated on white noise. A smooth or autocorrelated
+stream (motion capture, sensor data) breaks that model, and a fixed
+threshold then gives an alarm at almost every oscillation. FOCuS, NP-FOCuS,
+gridcp and Bagel therefore calibrate their threshold on the start of the
+stream, as the FOCuS paper does on a training period (Romano et al., 2023,
+Section 5): no change is detected on the first ``n_calibration`` points
+(300 by default), and the threshold is then ``threshold_factor`` (1.5) times
+the largest statistic they reach, never below the given threshold. On white
+noise the threshold stays (nearly) the given one; on the nine MoCap trials of
+``load_mocap``, gridcp goes from about 90 alarms per true change point to
+1.2. The first points of the stream must be free of changes;
+``n_calibration=0`` restores the fixed threshold. ChangeFinder online,
+mSSA-CPD and NEWMA already set their thresholds on the stream they monitor.
+
 Conventions
 -----------
 

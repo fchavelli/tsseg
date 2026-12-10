@@ -96,6 +96,19 @@ Parameters
      - Multivariate streams: ``None`` keeps the exact candidate set; ``k``
        prunes on the circular projections on ``k`` consecutive channels
        (approximation; ``k >= p`` is exact).
+   * - ``n_calibration``
+     - int
+     - ``300``
+     - Points at the start of the stream used as a training period: no
+       change is detected on them, then the threshold is set to
+       ``threshold_factor`` times the largest statistic they reach, or
+       ``threshold`` if larger. ``0`` uses ``threshold`` from the first
+       point. See :ref:`online-calibration`.
+   * - ``threshold_factor``
+     - float
+     - ``1.5``
+     - Multiple of the largest statistic of the calibration period (the
+       paper's 1.5 for FOCuS).
    * - ``axis``
      - int
      - ``0``
