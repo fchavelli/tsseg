@@ -210,9 +210,11 @@ class BagelDetector(BaseOnlineSegmenter):
         that of a smooth or autocorrelated stream (motion capture, sensor
         data), which the model of independent points does not describe,
         raises it, so that the detector does not alarm at every oscillation.
-        The calibration period must be free of changes; a change near its
-        end is still detected, since the analysis continues after it. A
-        value not above ``n_warmup`` (``0`` included) uses ``threshold``.
+        The calibration period must be free of changes: a change in it can
+        raise the threshold, and smaller later changes are then missed.
+        The change itself is still reported after the period, since the
+        analysis continues after it. A value not above ``n_warmup`` (``0``
+        included) uses ``threshold``.
     threshold_factor : float, default=1.5
         Multiple of the largest statistic of the calibration period. Ignored
         when ``n_calibration <= n_warmup``.

@@ -292,9 +292,15 @@ class GridCPDetector(BaseOnlineSegmenter):
         autocorrelated stream (motion capture, sensor data), which the
         Gaussian model of independent points does not describe, raises it,
         so that the detector does not alarm every few points. The training
-        period must be free of changes; a change near its end is still
-        detected, since the run continues after it. ``0`` uses ``threshold``
-        from the first point.
+        period must be free of changes. A change of a few standard
+        deviations in it is reported after the period, possibly far from
+        its position (the grid is sparse in the past). A large change (tens
+        of standard deviations, as a step in noise-free synthetic data) can
+        silence the detector for the rest of the stream: its score at the
+        exact split, while that split is in the dense end of the grid, sets
+        the threshold, which the coarser splits that follow do not reach,
+        and the run, never reset, mixes the segments of the later changes
+        with it. ``0`` uses ``threshold`` from the first point.
     threshold_factor : float, default=1.5
         Multiple of the largest score of the calibration period. Ignored
         when ``n_calibration=0``.

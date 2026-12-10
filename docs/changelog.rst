@@ -28,8 +28,10 @@ gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
   from 269, 18, 93 and 76 alarms per true change point to 5.5, 2.5, 1.2
   and 4.7, and a mean F1 (2 % margin) from 0.01, 0.11, 0.02 and 0.03 to
   0.37, 0.54, 0.72 and 0.42. On white noise the thresholds stay (nearly) the
-  given ones; a change in the calibration period raises them (the first
-  points of the stream must be free of changes). The
+  given ones. The first points of the stream must be free of changes: a
+  change there can raise the thresholds, and smaller later changes are then
+  missed; a large one (tens of standard deviations, as a step in noise-free
+  synthetic data) can silence gridcp for the rest of the stream. The
   threshold in use is ``threshold_`` (``threshold_sum_`` and
   ``threshold_max_`` for NP-FOCuS).
 * ``ClaSSDetector`` learns its subsequence width on the first 1,000 points

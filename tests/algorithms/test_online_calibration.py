@@ -104,6 +104,21 @@ def test_changes_after_and_near_the_end_of_calibration(cls, change):
     assert int(events["detection_time"][0]) >= 300
 
 
+@pytest.mark.parametrize("cls", [FOCuSDetector, BagelDetector, NPFOCuSDetector])
+def test_change_inside_calibration_is_reported_after_it(cls):
+    # A change in the middle of the training period raises the threshold,
+    # but the run continues after it: the change is reported once the
+    # period ends, and a later change of the same size is still detected.
+    rng = np.random.default_rng(7)
+    x = rng.standard_normal(1600)
+    x[150:900] += 5.0
+    events = cls().update(x)
+    positions = events["position"].astype(int)
+    assert abs(positions[0] - 150) <= 10
+    assert int(events["detection_time"][0]) >= 300
+    assert np.min(np.abs(positions - 900)) <= 10
+
+
 @pytest.mark.parametrize("cls", DETECTORS)
 def test_calibration_is_block_invariant(cls):
     rng = np.random.default_rng(5)

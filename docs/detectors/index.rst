@@ -157,9 +157,14 @@ Section 5): no change is detected on the first ``n_calibration`` points
 the largest statistic they reach, never below the given threshold. On white
 noise the threshold stays (nearly) the given one; on the nine MoCap trials of
 ``load_mocap``, gridcp goes from about 90 alarms per true change point to
-1.2. The first points of the stream must be free of changes;
-``n_calibration=0`` restores the fixed threshold. ChangeFinder online,
-mSSA-CPD and NEWMA already set their thresholds on the stream they monitor.
+1.2. The first points of the stream must be free of changes: a change among
+them can raise the threshold, so that smaller later changes are missed.
+FOCuS, NP-FOCuS and Bagel still report that change once the calibration
+ends; gridcp may misplace it, and a large one (tens of standard deviations,
+as a step in noise-free synthetic data) can silence it for the rest of the
+stream. ``n_calibration=0`` restores the fixed threshold. ChangeFinder
+online, mSSA-CPD and NEWMA already set their thresholds on the stream they
+monitor.
 
 Conventions
 -----------
