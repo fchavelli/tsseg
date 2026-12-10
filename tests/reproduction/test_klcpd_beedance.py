@@ -100,4 +100,5 @@ def test_klcpd_beedance_table2():
     paths = [fetch(f) for f in BEEDANCE]
     aucs = [_paper_protocol_auc(p, seed=1126, max_epochs=MAX_EPOCHS) for p in paths]
     mean = float(np.mean(aucs))
+    print("KL-CPD Bee-Dance test AUC per sequence:", np.round(aucs, 4), "mean", mean)
     assert abs(mean - PAPER_AUC) <= TOLERANCE, (np.round(aucs, 4), mean)
