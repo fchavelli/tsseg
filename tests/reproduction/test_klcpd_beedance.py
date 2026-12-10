@@ -92,10 +92,13 @@ def test_klcpd_beedance_table2():
     lambda and beta on the validation labels, the test uses the script's
     values.
 
-    Obtained (2026-12-11, two CPU threads): see ``BASELINES.md`` C12. With
-    3 to 5 positive times per test split, the AUC of one sequence moves by
-    several points with the seed; the tolerance, 0.05 on the mean of six
-    sequences, covers this spread.
+    Obtained (2026-12-11, two CPU threads, about 5 minutes): per sequence
+    0.6147, 0.6205, 0.6552, 0.6149, 0.6271, 0.7034, mean 0.6393, i.e. 0.037
+    below the paper. Likely causes: 200 passes instead of 2,000, and lambda
+    and beta fixed instead of selected on the validation labels. With 3 to 6
+    positive times per test split, the AUC of one sequence moves by several
+    points with the seed; the tolerance, 0.05 on the mean of six sequences,
+    covers this spread.
     """
     paths = [fetch(f) for f in BEEDANCE]
     aucs = [_paper_protocol_auc(p, seed=1126, max_epochs=MAX_EPOCHS) for p in paths]
