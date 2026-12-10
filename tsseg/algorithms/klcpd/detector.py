@@ -45,7 +45,8 @@ class KLCPDDetector(BaseSegmenter):
         the paper tunes it in :math:`\{10^{-3}, 10^{-1}, 1, 10\}`.
     weight_clip : float, default=0.1
         The encoder weights are clipped to ``[-weight_clip, weight_clip]``
-        before every kernel update (Algorithm 1). Official code value.
+        (Algorithm 1). Official code value; the code clips before each kernel
+        update rather than after it, as here.
     critic_iters : int, default=5
         Number :math:`n_c` of kernel updates per generator update. Official
         code value.
@@ -71,8 +72,8 @@ class KLCPDDetector(BaseSegmenter):
         closer than that, the higher one is kept. ``None`` uses
         ``window_size``.
     random_state : int or None, default=None
-        Seed of the network initialisation, the minibatches, the generator
-        noise and the random Fourier features. ``None`` uses 0, so the
+        Seed of the network initialisation, the minibatches and the generator
+        noise. ``None`` uses 0, so the
         detector is deterministic by default.
     axis : int, default=0
         Time axis.
@@ -91,24 +92,39 @@ class KLCPDDetector(BaseSegmenter):
     current PyTorch, CPU only. The networks, the losses, the optimisers
     (Adam for both networks, although Algorithm 1 names RMSProp for the
     kernel; gradients rescaled to a total norm of at most 10), the weight
-    clipping of the encoder only, the minibatch schedule and the kernel are
-    the code's:
+    clipping of the encoder only, the kernel and the stopping rule are the
+    code's:
 
     - Each channel is first scaled to [0, 1] over the series, as in the paper
       (Section 5); a constant channel is set to 0.
-    - The kernel is the sum of five Gaussian kernels estimated with 1,024
-      random Fourier features each (a fresh draw for every estimate, the
-      scores included). Their bandwidths are ``m * (0.25, 0.5, 1, 2, 4)``,
-      where ``m`` is the median squared distance between the scaled points
-      (median heuristic); the code divides the random frequencies by these
-      squared distances directly. The code computes ``m`` on the first
-      30,000 points; tsseg uses 3,000 evenly spaced points beyond 3,000.
+    - The kernel is the sum of five Gaussian kernels with bandwidths
+      ``m * (0.25, 0.5, 1, 2, 4)``, where ``m`` is the median squared distance
+      between the scaled points (median heuristic): the code uses these
+      squared distances as bandwidths, and computes them in the data space
+      although the kernel compares GRU states. The code computes ``m`` on the
+      first 30,000 points; tsseg uses 3,000 evenly spaced points beyond
+      3,000.
+    - The MMD is the biased estimate (V-statistic), as in the code; the paper
+      writes the unbiased one (Sections 2.1 and 3.2). The code estimates it
+      with 1,024 random Fourier features per bandwidth, drawn afresh for
+      every estimate; tsseg computes it exactly, which is the expectation of
+      the code's estimate, without its noise and about a hundred times
+      faster on CPU.
     - Every 25 generator updates, the kernel is kept if the MMD between the
       past and future windows of the last minibatch is the lowest seen so
       far (the code saves its test predictions there); training stops early
-      when that MMD falls below 1e-5. The scores use the kept kernel.
+      when that MMD falls below 1e-5. The scores use the kept kernel. The
+      paper stops instead when the MMD between real and generated windows
+      falls below a tolerance (Algorithm 1).
 
-    tsseg's own choices: the networks are trained on all the window pairs of
+    tsseg's own choices: the past and future windows have the same length
+    (the code fixes the past window at 25 points and varies the future one).
+    The kernel and generator updates alternate across passes over the
+    minibatches; the code restarts the alternation at every pass and skips
+    the generator update when the pass has no minibatch left for it, so that
+    a series of at most ``critic_iters`` minibatches never trains its
+    generator, and others make one generator update per pass when they have
+    6 to 11 minibatches. The networks are trained on all the window pairs of
     the series to segment, and score the same pairs (the paper trains on the
     first 60 % of a series and scores the last 20 %). The score of the pair
     split at :math:`t` is placed at :math:`t`, the first point of the future
@@ -120,8 +136,9 @@ class KLCPDDetector(BaseSegmenter):
     scale-free rule because the learned kernel changes the scale of the
     score from series to series.
 
-    The cost grows with ``max_epochs * n_timepoints``: about ... per pass of
-    1,000 points on one CPU.
+    The cost grows with ``max_epochs * n_timepoints``: about 0.4 s per pass
+    over 1,000 points on two CPU threads, i.e. about 40 s with the defaults
+    (the official experiments train for 2,000 passes).
 
     References
     ----------

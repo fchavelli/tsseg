@@ -169,11 +169,9 @@ def window_pairs(
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Past windows ``Z[t - past:t]`` and future windows ``Z[t:t + future]``."""
     Z = np.asarray(Z, dtype=np.float32)
-    times = np.asarray(times, dtype=np.int64)
-    view = np.lib.stride_tricks.sliding_window_view(Z, max(past, future), axis=0)
-    # view[s] has shape (n_channels, window); transpose to (window, n_channels)
-    X_p = np.ascontiguousarray(view[times - past, :, :past].transpose(0, 2, 1))
-    X_f = np.ascontiguousarray(view[times, :, :future].transpose(0, 2, 1))
+    times = np.asarray(times, dtype=np.int64)[:, None]
+    X_p = Z[times + np.arange(-past, 0)]
+    X_f = Z[times + np.arange(future)]
     return torch.from_numpy(X_p), torch.from_numpy(X_f)
 
 
@@ -225,7 +223,8 @@ def train_klcpd(
     official code saves its test predictions there). Training stops after
     ``max_epochs`` passes (``max_epochs * ceil(n / batch_size)`` minibatches),
     or as soon as that ``MMD2(X_p, X_f)`` falls below
-    ``stop_mmd``. Returns the kept kernel, or the last one if no check
+    ``stop_mmd`` (the paper's Algorithm 1 stops on ``MMD2(X_f, Y_f)``).
+    Returns the kept kernel, or the last one if no check
     happened. Uses torch's global random generator.
 
     The official code restarts the alternation at every pass and drops the

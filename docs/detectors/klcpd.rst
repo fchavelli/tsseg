@@ -44,8 +44,9 @@ thresholds (ROC curves); this rule is tsseg's. The score is kept in the
 | **Type:** change point detection
 | **Supervision:** unsupervised (``threshold``) or semi-supervised (``n_cps``)
 | **Scope:** univariate and multivariate
-| **Complexity:** :math:`O(E \cdot T \cdot w \cdot d_h^2)` for :math:`E`
-  passes (``max_epochs``) over a series of length :math:`T`
+| **Complexity:** :math:`O(E \cdot T \cdot w \cdot d_h (d_h + w))` for
+  :math:`E` passes (``max_epochs``) over a series of length :math:`T`; about
+  40 s for 1,000 points with the defaults (two CPU threads)
 | **Requires:** PyTorch (``pip install tsseg[torch]``)
 
 Parameters

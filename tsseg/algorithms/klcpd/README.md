@@ -29,9 +29,10 @@ score.
 - Defaults are the paper's where it gives them (window 25, 10 GRU units),
   otherwise the official code's (λ = 1 and batch 64 of its experiment script,
   β = 1e-3, clipping 0.1, 5 kernel updates per generator update, Adam at
-  3e-4). The class docstring lists the departures: exact kernel instead of
-  random features, fewer training passes by default, training and scoring on
-  the whole series, peak selection (tsseg choices).
+  3e-4). The class docstring lists the departures: exact kernel MMD instead
+  of random features, fewer training passes by default, equal past and future
+  windows, kernel/generator alternation across passes, training and scoring
+  on the whole series, peak selection (tsseg choices).
 - Licence: AGPL-3.0 for tsseg, BSD 3-Clause for the ported code (`LICENSE`)
 
 ## Citation
