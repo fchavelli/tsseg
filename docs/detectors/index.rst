@@ -63,6 +63,7 @@ Change point detection
    icid
    igts
    kcpd
+   klcpd
    l1tf
    mssa
    newma

@@ -106,6 +106,9 @@ ALGORITHM_OVERRIDES: dict[str, AlgorithmOverride] = {
     ),
     "Time2StateDetector": AlgorithmOverride(dependencies=("torch",)),
     "TireDetector": AlgorithmOverride(dependencies=("torch",)),
+    "KLCPDDetector": AlgorithmOverride(
+        dependencies=("torch",), init_kwargs={"max_epochs": 2}
+    ),
     "TGLADDetector": AlgorithmOverride(
         dependencies=("torch", "networkx"),
         init_kwargs={"window_size": 100, "stride": 50, "epochs": 100},

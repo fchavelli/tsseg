@@ -29,7 +29,8 @@ Optional extras
      - ``ClapDetector``
    * - ``tsseg[torch]``
      - PyTorch
-     - ``TireDetector``, ``Time2StateDetector``, ``E2USDDetector``
+     - ``TireDetector``, ``Time2StateDetector``, ``E2USDDetector``,
+       ``KLCPDDetector``
    * - ``tsseg[tglad]``
      - PyTorch, NetworkX
      - ``TGLADDetector``
