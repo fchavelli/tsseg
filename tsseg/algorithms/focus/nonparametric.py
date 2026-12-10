@@ -227,9 +227,10 @@ class NPFOCuSDetector(BaseOnlineSegmenter):
         stay; those of a smooth or autocorrelated stream (motion capture,
         sensor data), whose points are not independent, raise them, so that
         the detector does not alarm at every oscillation. The training
-        period must be free of changes; a change near its end is still
-        detected, since the run continues after it. ``0`` uses the
-        thresholds as given from the first point.
+        period must be free of changes: a change in it can raise the
+        thresholds, and smaller later changes are then missed. The change itself is still reported after
+        the period, since the run continues and its statistics keep
+        growing. ``0`` uses the thresholds as given from the first point.
     threshold_factor : float, default=1.5
         Multiple of the largest ratio of the calibration period. Ignored
         when ``n_calibration=0``.

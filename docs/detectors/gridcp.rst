@@ -144,12 +144,16 @@ Usage
 A threshold is specific to the data, the score, the aggregation, the
 penalty, the number of channels and the horizon it was calibrated for; the
 paper calibrates it by Monte Carlo simulation of change-free streams, or
-from change-free data (Section 5), which this detector does not implement.
-On white noise, the default ``"gaussian_mean"`` detector raised an alarm
-within the first 675 points on 7.5% of 200 series, and once in ten series of
-100,000 points (the penalty grows with the run). With
-``enable_penalty=False`` the score is not divided by the penalty, and the
-default threshold raises an alarm on almost every such series: set the
+from change-free data (Section 5). The simulation is not implemented; the
+default ``n_calibration=300`` calibrates the threshold on the start of the
+stream (:ref:`online-calibration`), which must be free of changes: a large
+change there (tens of standard deviations, as a step in noise-free synthetic
+data) can silence the detector for the rest of the stream. With the fixed
+threshold (``n_calibration=0``), on white noise, the ``"gaussian_mean"``
+detector raised an alarm within the first 675 points on 7.5% of 200 series,
+and once in ten series of 100,000 points (the penalty grows with the run).
+With ``enable_penalty=False`` the score is not divided by the penalty, and
+the default threshold raises an alarm on almost every such series: set the
 threshold on the scale of the centred likelihood ratio (25 gave no alarm on
 200 such series).
 ``"cusum"`` assumes unit variance and ``"gaussian_variance"`` a zero mean:
