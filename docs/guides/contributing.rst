@@ -123,6 +123,22 @@ that **automatically discovers** every algorithm listed in
 sufficient for it to be exercised by all generic checks – no manual test
 registration required.
 
+Fitted status is reported by ``is_fitted`` and ``__sklearn_is_fitted__``;
+scikit-learn's default ``check_is_fitted`` and TSSEG's ``_check_is_fitted``
+use that status. ``metadata_`` is available from construction for compatibility,
+and diagnostics left by a failed fit or explicitly kept by ``reset(keep=...)``
+do not establish fitted status. A completed ``fit`` sets it; ``reset`` and
+cloning clear it; pickling preserves it. If fitting fails after its initial
+reset, the estimator remains unfitted. The pre-reset ``requires_y`` rejection preserves
+an existing fit, since it changes no fitted state.
+
+``fit_is_empty=True`` allows prediction and online updates without calling
+``fit``. This capability is distinct from completed fitting: those operations
+do not set ``is_fitted``. For online detectors, ``reset_stream`` preserves the
+fit status, while ``reset`` discards it. An explicit
+``check_is_fitted(estimator, attributes=...)`` checks attribute presence, as
+specified by scikit-learn, rather than consulting the fit flag.
+
 The generic checks are organised into six modules:
 
 ``test_common.py`` – **Estimator contract** (scikit-learn style)

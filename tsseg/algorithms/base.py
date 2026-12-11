@@ -306,8 +306,17 @@ class BaseAeonEstimator(BaseEstimator, ABC):
     # Fitted status utilities
     # ------------------------------------------------------------------
 
+    def __sklearn_is_fitted__(self) -> bool:
+        """Report completed fitting using the same flag as tsseg's guards.
+
+        Constructor metadata and partial diagnostics from a failed fit are
+        not evidence of fitting. ``fit_is_empty`` permits prediction (and
+        online updates) before fitting; it does not set ``is_fitted``.
+        """
+        return bool(getattr(self, "is_fitted", False))
+
     def _check_is_fitted(self) -> None:
-        if not getattr(self, "is_fitted", False):
+        if not self.__sklearn_is_fitted__():
             raise NotFittedError(
                 f"This instance of {self.__class__.__name__} has not been fitted yet;"
                 " please call `fit` first."
