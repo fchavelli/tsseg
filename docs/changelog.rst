@@ -54,6 +54,10 @@ gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
   apart (mean F1 0.73 on the four MoCap channels). NP-FOCuS pools the
   statistics of every channel and quantile in its sum and maximum (mean F1
   0.58 on the four channels; ``quantiles`` may give one row per channel).
+* Documentation: the :doc:`taxonomy <taxonomy>` no longer shows KL-CPD and
+  BOCPDMS a second time, as methods tsseg does not implement, under
+  **Show → Literature**. The docs build now fails when an implemented method
+  is still listed among the methods of the literature.
 
 0.5.1 (2026-12-09)
 ------------------
