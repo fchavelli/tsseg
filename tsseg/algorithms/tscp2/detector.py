@@ -32,6 +32,14 @@ else:
 from . import losses
 from .network import TemporalEncoder
 
+_DEFAULT_DILATIONS = (1, 2, 4, 8)
+
+
+def _int_tuple(values, default):
+    """``values`` as a tuple of ints, or ``default`` when it is ``None``."""
+    return default if values is None else tuple(int(v) for v in values)
+
+
 __all__ = ["TSCP2Detector"]
 
 
@@ -162,13 +170,13 @@ class TSCP2Detector(BaseSegmenter):
         Number of filters of the TCN.
     kernel_size : int, default=4
         Kernel size of the TCN.
-    dilations : tuple of int, default=(1, 2, 4, 8)
+    dilations : sequence of int, default=(1, 2, 4, 8)
         Dilation factors of the TCN layers; ``None`` means ``(1, 2, 4, 8)``.
     nb_stacks : int, default=2
         Number of stacks of residual blocks of the TCN.
     dropout_rate : float, default=0.0
         Dropout rate of the TCN.
-    dense_units : tuple of int, optional
+    dense_units : sequence of int, optional
         Units of the ReLU dense layers between the TCN and the final linear
         projection to ``code_size``. ``None`` means ``(2 * (w // 2), w // 2)``,
         with ``w`` the window trained on (``window_size`` but on a short
@@ -287,7 +295,7 @@ class TSCP2Detector(BaseSegmenter):
             group="architecture",
         ),
         "dense_units": ParamDef(
-            constraint=HasType((tuple,)),
+            constraint=HasType((tuple, list, np.ndarray)),
             description="Units for optional dense layers after TCN.",
             nullable=True,
             ui_hidden=True,
@@ -396,16 +404,16 @@ class TSCP2Detector(BaseSegmenter):
         )
         self.stride = max(int(stride), 1)
         self.code_size = int(code_size)
-        if dilations is None:
-            dilations = (1, 2, 4, 8)
-        self.dilations = tuple(int(d) for d in dilations)
+        # Checked here, converted when the encoder is built: the parameters
+        # are stored as given, which scikit-learn's clone requires.
+        _int_tuple(dilations, _DEFAULT_DILATIONS)
+        _int_tuple(dense_units, None)
+        self.dilations = dilations
         self.nb_filters = int(nb_filters)
         self.kernel_size = int(kernel_size)
         self.nb_stacks = int(nb_stacks)
         self.dropout_rate = float(dropout_rate)
-        self.dense_units = (
-            None if dense_units is None else tuple(int(u) for u in dense_units)
-        )
+        self.dense_units = dense_units
         self.batch_size = int(batch_size)
         self.epochs = int(epochs)
         self.learning_rate = float(learning_rate)
@@ -508,10 +516,10 @@ class TSCP2Detector(BaseSegmenter):
             code_size=self.code_size,
             nb_filters=self.nb_filters,
             kernel_size=self.kernel_size,
-            dilations=self.dilations,
+            dilations=_int_tuple(self.dilations, _DEFAULT_DILATIONS),
             nb_stacks=self.nb_stacks,
             dropout_rate=self.dropout_rate,
-            dense_units=self.dense_units,
+            dense_units=_int_tuple(self.dense_units, None),
         )
 
     def __getstate__(self):
