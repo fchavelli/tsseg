@@ -48,16 +48,16 @@ gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
   (BSD 3-Clause) to current PyTorch, with the kernel MMD computed exactly
   instead of by random features, and 100 training passes by default instead
   of 2,000.
+* Documentation: the :doc:`taxonomy <taxonomy>` no longer shows KL-CPD and
+  BOCPDMS a second time, as methods tsseg does not implement, under
+  **Show → Literature**. The docs build now fails when an implemented method
+  is still listed among the methods of the literature.
 * ``ClaSSDetector`` and ``NPFOCuSDetector`` accept multivariate streams.
   ClaSS runs one stream per channel and merges their change points in order
   of detection, at least its minimum segment length (``5 * window_size``)
   apart (mean F1 0.73 on the four MoCap channels). NP-FOCuS pools the
   statistics of every channel and quantile in its sum and maximum (mean F1
   0.58 on the four channels; ``quantiles`` may give one row per channel).
-* Documentation: the :doc:`taxonomy <taxonomy>` no longer shows KL-CPD and
-  BOCPDMS a second time, as methods tsseg does not implement, under
-  **Show → Literature**. The docs build now fails when an implemented method
-  is still listed among the methods of the literature.
 
 0.5.1 (2026-12-09)
 ------------------
