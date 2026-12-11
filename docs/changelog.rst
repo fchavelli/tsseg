@@ -15,6 +15,9 @@ calibrate their threshold on the start of the stream (``n_calibration=0``
 gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
 1,000 points (``n_warmup=None`` gives the 0.5.1 outputs).
 
+* Documentation: the :doc:`RuLSIF page <detectors/rulsif>` states what its
+  reproduction covers (the authors' demo and the peak positions of Figure
+  4(a)) and why the AUC values of the paper's Table 1 are not reproduced.
 * Change-point metrics validate explicit lengths, coordinates, and scored
   intervals. Metrics that consume dense labels require aligned sequences.
   The length-dependent metrics still warn when they infer the series length.

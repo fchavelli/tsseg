@@ -1,4 +1,5 @@
-"""RuLSIF (Liu et al., 2013) against the authors' demo and the paper's Table 1."""
+"""RuLSIF (Liu et al., 2013) against the authors' demo and the paper's Figure 4
+and Table 1."""
 
 from __future__ import annotations
 
@@ -120,26 +121,69 @@ def _auc(scores: np.ndarray, cps: np.ndarray, tol: int = 10, gap: int = 20) -> f
     return float(np.sum(np.diff(p[:, 0]) * (p[1:, 1] + p[:-1, 1]) / 2))
 
 
+def test_rulsif_paper_figure4a_peaks():
+    """Figure 4(a): on dataset 1, the score peaks at each of the last ten changes.
+
+    Figure 4(a) plots one run of dataset 1 (jumping mean) over t =
+    3,900-5,000, with one peak of the score at each change (4,000, 4,100,
+    ..., 4,900). Check: around each change, the maximum of the score over
+    the 100 points centred on it lies within 10 points of it (the tolerance
+    of the ROC of Section 4.1), for at least 9 of the 10 changes. tsseg
+    (2026-12-12, generator seeded with 1 to 5): 10, 10, 9, 10 and 10 of 10.
+    The heights are not compared: they are about 20 times those of the
+    figure (see the Table 1 test). Not tested: dataset 2 (Figure 4(b)), where
+    the same check gives 9, 7, 8, 9 and 9 of 10 with seeds 1 to 5 (maxima up
+    to 38 points away), and Figures 4(c)-(d), which are not reproduced
+    (Table 1 test).
+    """
+    X = _paper_dataset(1, np.random.default_rng(1))
+    start = 3850  # the windows around the last ten changes start after it
+    scores = rulsif_scores(X[start:])
+    changes = np.arange(4000, 5000, 100) - start
+    offsets = np.array(
+        [int(np.nanargmax(scores[c - 50 : c + 50])) - 50 for c in changes]
+    )
+    assert np.sum(np.abs(offsets) <= 10) >= 9, offsets
+
+
 @pytest.mark.xfail(strict=True, reason="Table 1 of the paper is not reproduced")
 @pytest.mark.parametrize(
     "dataset, paper_auc", [(1, 0.848), (2, 0.846), (3, 0.972), (4, 0.844)]
 )
 def test_rulsif_paper_table1_auc(dataset, paper_auc):
     """Table 1 (RuLSIF, mean over 50 runs, sd 0.012-0.031): 0.848, 0.846, 0.972,
-    0.844 on datasets 1-4; tsseg (one run each, 2026-10-09): 0.667, 0.611,
-    0.503, 0.396. Not reproduced, hence ``xfail(strict=True)``: a pass would
-    signal that the gap has closed.
+    0.844 on datasets 1-4; tsseg (one run each, generator seeded with the
+    dataset number, 2026-12-12): 0.667, 0.611, 0.503, 0.396. Not reproduced,
+    hence ``xfail(strict=True)``: a pass would signal that the gap has closed.
 
     Protocol: the datasets and the ROC of Section 4.1 as written, the
     paper's settings (alpha = 0.1, n = 50, k = 10, 5 folds). The estimator
     equals a line-by-line transcription of the authors' MATLAB code (unit
-    tests) and reproduces their demo (test above), so the gap most likely
-    comes from what the paper leaves unsaid: where the score is placed on
-    the time axis (a 10-point tolerance makes the AUC very sensitive to it;
-    offsets 0-5 were tried), how the ROC points are integrated with an FPR
-    that is not monotone in the threshold, and dataset 4's ``sin(omega x)``,
-    whose ``x`` is undefined. Tolerance: three times the largest standard
-    deviation of Table 1 (0.093).
+    tests) and reproduces their demo (first test). Checked on 2026-12-12:
+
+    - The position of the score is not the cause: on dataset 1 the score
+      peaks within a few points of the last ten changes, as in Figure 4(a)
+      (test above), and on dataset 2 mostly within 10 points.
+    - Dataset 4 cannot be generated as printed: ``omega_N`` is a product of
+      factors ``ln(e + N / 2)`` and reaches 3.0e12 at N = 35 and 3.1e19 at
+      N = 49. With ``x = t``, ``sin(omega x)`` computed in double precision
+      then differs from its exact value by up to 2, so the last 15 changes
+      separate segments of rounding noise, whereas Figure 4(d) shows a peak
+      of the score at each of the last ten.
+    - Dataset 3: with k = 10 a subsequence has 20 coordinates and the score
+      does not follow the switches of correlation (AUC 0.503); with k = 1 it
+      does (0.886). Figure 6(h) gives about 0.97 at k = 10.
+    - Scale: on dataset 1 the peaks reach 7-8.5, near the bound
+      ``1 / alpha - 1 = 9`` of the symmetrised estimate (the late changes
+      separate the two sets of subsequences almost perfectly), against about
+      0.4 in Figure 4(a); in Figures 3 and 4 no peak exceeds 1.6. The
+      estimator of the experiments was therefore much smoother than the
+      published code with these settings, and nothing in the text says how.
+    - On 2026-10-09: score offsets 0-5, duplicate removal before or after
+      the threshold, and counting correct alarms instead of detected changes
+      gave an AUC of at most 0.70.
+
+    Tolerance: three times the largest standard deviation of Table 1 (0.093).
     """
     rng = np.random.default_rng(dataset)
     X = _paper_dataset(dataset, rng)
