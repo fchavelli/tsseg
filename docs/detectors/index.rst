@@ -65,6 +65,7 @@ Change point detection
    kcpd
    klcpd
    l1tf
+   mosum
    mssa
    newma
    npfocus

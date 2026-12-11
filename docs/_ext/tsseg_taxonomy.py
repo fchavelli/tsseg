@@ -255,6 +255,10 @@ METHODS = [
     _m("gridcp", "GridCPDetector", "gridcp", "profile", "model",
        "online: Gaussian likelihood ratio on a dynamic geometric grid of splits",
        "Moen et al. (2026), arXiv", "dn log n"),
+    _m("MOSUM", "MOSUMDetector", "mosum", "profile", "model",
+       "moving sums of the mean difference at several bandwidths, asymptotic "
+       "critical value, localised pruning",
+       "Eichinger & Kirch (2018), Bernoulli; Cho & Kirch (2022), AISM", "n log n"),
     _m("mSSA-CPD", "MSSADetector", "mssa", "profile", "model",
        "online: CUSUM of the distance to the subspace of a stacked Page matrix",
        "Alanqary et al. (2021), NeurIPS", "dnwl"),
@@ -391,7 +395,6 @@ METHODS = [
 # Methods of the TSB-SEG taxonomy that tsseg does not implement (no page): shown
 # on demand, with their reference only.
 LITERATURE = [
-    ("MOSUM", "profile", "model", "Eichinger & Kirch (2018)"),
     ("subspace ID", "profile", "model", "Kawahara et al. (2007)"),
     ("KL-CPD", "profile", "learned", "Chang et al. (2019)"),
     ("TGUH", "bottomup", "model", "Fryzlewicz (2018)"),
