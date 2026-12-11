@@ -189,8 +189,8 @@ If your algorithm requires non-default constructor arguments or optional
 dependencies, add an entry to ``ALGORITHM_OVERRIDES`` in
 ``tests/algorithms/conftest.py``. If it has a guided mode and takes the number
 of change points, segments or states under a new parameter name, add the name
-to ``SUPERVISION_PARAMS`` in the same file. ``tests/README.md`` describes these
-helpers.
+to ``SUPERVISION_PARAMS`` in ``tsseg/algorithms/utils.py`` (read by
+``set_supervision``). ``tests/README.md`` describes these helpers.
 
 A detector with optional dependencies lists their top-level modules in its
 ``python_dependencies`` tag; ``BaseSegmenter.__init__`` checks them at

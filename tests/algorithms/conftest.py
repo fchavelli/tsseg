@@ -19,6 +19,7 @@ import numpy as np
 import pytest
 
 import tsseg.algorithms as _algorithms_module
+from tsseg.algorithms.utils import SUPERVISION_PARAMS, set_supervision
 
 # ======================================================================
 # Per-algorithm overrides
@@ -148,49 +149,23 @@ def make_instance(cls, override: AlgorithmOverride | None = None):
     return cls(**kwargs)
 
 
-#: Constructor parameters through which detectors take the guidance, with the
-#: count each one receives: ``"change_points"``, ``"segments"`` or
-#: ``"states"``. These are the names a benchmark harness fills from the
-#: ground truth; a new guided detector whose count goes by another name must
-#: be added here (``test_supervision_sets_a_constructor_parameter`` checks it).
-SUPERVISION_PARAMS: dict[str, str] = {
-    # number of change points (an upper bound for max_cps and k_max)
-    "n_cps": "change_points",
-    "n_change_points": "change_points",
-    "n_changepoints": "change_points",
-    "max_cps": "change_points",
-    "k_max": "change_points",
-    # number of segments
-    "n_segments": "segments",
-    # number of states (an upper bound for n_max_states)
-    "n_states": "states",
-    "n_max_states": "states",
-    "K_states": "states",
-}
+# ``SUPERVISION_PARAMS`` lists the constructor parameters through which
+# detectors take the guidance; a new guided detector whose count goes by another
+# name must be added there (``test_supervision_sets_a_constructor_parameter``
+# checks it). It is imported here for the tests that read it.
 
 
 def apply_supervision(instance, y: np.ndarray) -> None:
     """Pass the counts of ``y`` to a detector, as guided mode does.
 
-    Sets every constructor parameter of ``instance`` listed in
-    :data:`SUPERVISION_PARAMS` to the number of change points, segments or
-    states of the label sequence ``y``, mimicking what a benchmark harness
-    does in guided (semi-supervised) mode.
+    Calls :func:`tsseg.algorithms.utils.set_supervision` with the labels
+    ``y``, mimicking what a benchmark harness does in guided (semi-supervised)
+    mode. Unlike it, does nothing for a detector that takes no count (a guided
+    detector of ``_GUIDED_WITHOUT_COUNT``, for instance).
     """
-    n_cps = int(np.count_nonzero(np.diff(y) != 0))
-    counts = {
-        "change_points": n_cps,
-        "segments": n_cps + 1,
-        "states": len(np.unique(y)),
-    }
     params = instance.get_params(deep=False)
-    instance.set_params(
-        **{
-            name: counts[kind]
-            for name, kind in SUPERVISION_PARAMS.items()
-            if name in params
-        }
-    )
+    if any(name in params for name in SUPERVISION_PARAMS):
+        set_supervision(instance, y)
 
 
 # ======================================================================

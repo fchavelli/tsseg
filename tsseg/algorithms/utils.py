@@ -1,4 +1,5 @@
 import math
+import numbers
 from bisect import bisect_left, insort
 from collections import Counter
 
@@ -278,3 +279,125 @@ def extract_cps(label_seq: np.ndarray) -> np.ndarray:
     """
     label_diffs = label_seq[:-1] != label_seq[1:]
     return np.arange(label_seq.shape[0] - 1)[label_diffs] + 1
+
+
+#: Constructor parameters through which detectors take a known count in guided
+#: (semi-supervised) mode, with the count each one receives:
+#: ``"change_points"``, ``"segments"`` (change points + 1) or ``"states"``.
+#: ``max_cps``, ``k_max`` and ``n_max_states`` are upper bounds, and the
+#: ``n_change_points`` of ``HdpHsmmDetector`` sets the prior mean duration: they
+#: receive the count all the same, as a benchmark harness passes it.
+SUPERVISION_PARAMS: dict[str, str] = {
+    # number of change points
+    "n_cps": "change_points",
+    "n_change_points": "change_points",
+    "n_changepoints": "change_points",
+    # upper bound on the number of change points
+    "max_cps": "change_points",
+    "k_max": "change_points",
+    # number of segments
+    "n_segments": "segments",
+    # number of states
+    "n_states": "states",
+    "K_states": "states",
+    # upper bound on the number of states
+    "n_max_states": "states",
+}
+
+
+def _check_count(name: str, value, minimum: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, numbers.Integral):
+        raise TypeError(f"{name} must be an integer, got {value!r}")
+    if value < minimum:
+        raise ValueError(f"{name} must be >= {minimum}, got {value}")
+    return int(value)
+
+
+def set_supervision(estimator, y=None, *, n_cps=None, n_states=None):
+    """
+    Give a detector the number of change points or states (guided mode).
+
+    Detectors take this number under different constructor parameters
+    (``n_cps``, ``n_change_points``, ``n_segments``, ``n_states``, ``k_max``,
+    ...; see :data:`SUPERVISION_PARAMS`). This function sets every one of them
+    that ``estimator`` has, converting the count where needed (``n_segments``
+    receives ``n_cps + 1``), and leaves the others unchanged.
+
+    Parameters
+    ----------
+    estimator : BaseSegmenter
+        The detector to guide. Its parameters are changed in place, as
+        ``set_params`` does.
+    y : array-like of shape (n_timepoints,), optional
+        State labels of the series, one per time point. ``n_cps`` is then the
+        number of label changes and ``n_states`` the number of distinct labels.
+        Not with ``n_cps`` or ``n_states``.
+    n_cps : int, optional
+        Number of change points (at least 0).
+    n_states : int, optional
+        Number of states (at least 1).
+
+    Returns
+    -------
+    estimator : BaseSegmenter
+        The same detector.
+
+    Raises
+    ------
+    ValueError
+        If ``y`` is given with a count, if no count is given, or if the
+        detector takes none of the given counts (for instance ``n_states`` for
+        a change point detector that only takes ``n_cps``).
+
+    Notes
+    -----
+    Upper bounds (``max_cps``, ``k_max``, ``n_max_states``) receive the count
+    itself. A detector may still return fewer change points or states than
+    the count it receives: see its page.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from tsseg.algorithms import ClaspDetector, DynpDetector
+    >>> from tsseg.algorithms.utils import set_supervision
+    >>> set_supervision(DynpDetector(), n_cps=3).n_cps
+    3
+    >>> y = np.repeat([0, 1, 0], 100)
+    >>> clasp = set_supervision(ClaspDetector(), y)
+    >>> clasp.n_change_points, clasp.n_segments
+    (2, 3)
+    """
+    if y is not None:
+        if n_cps is not None or n_states is not None:
+            raise ValueError("pass either y or the counts n_cps and n_states")
+        labels = np.asarray(y)
+        if labels.ndim != 1 or labels.size == 0:
+            raise ValueError("y must be a non-empty 1D array of state labels")
+        n_cps = len(extract_cps(labels))
+        n_states = len(np.unique(labels))
+    elif n_cps is None and n_states is None:
+        raise ValueError("give y, n_cps or n_states")
+    counts = {}
+    if n_cps is not None:
+        n_cps = _check_count("n_cps", n_cps, 0)
+        counts["change_points"] = n_cps
+        counts["segments"] = n_cps + 1
+    if n_states is not None:
+        counts["states"] = _check_count("n_states", n_states, 1)
+    params = estimator.get_params(deep=False)
+    values = {
+        name: counts[kind]
+        for name, kind in SUPERVISION_PARAMS.items()
+        if name in params and kind in counts
+    }
+    if not values:
+        taken = [name for name in SUPERVISION_PARAMS if name in params]
+        given = "n_cps" if "change_points" in counts else "n_states"
+        raise ValueError(
+            f"{type(estimator).__name__} does not take {given}: its guided mode "
+            f"takes {', '.join(taken)}"
+            if taken
+            else f"{type(estimator).__name__} takes no number of change points "
+            "or states"
+        )
+    return estimator.set_params(**values)

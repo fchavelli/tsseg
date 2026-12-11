@@ -5,7 +5,7 @@
 ``_fuse_channel_change_points`` (ensembling of BOCD, BEAST, FLUSS and
 ChangeFinder), ``consensus_change_points`` (FLUSS, ChangeFinder),
 ``create_state_labels`` and ``extract_cps`` (ground truth of the documentation
-and of the test suite).
+and of the test suite), ``set_supervision`` (guided mode).
 """
 
 from __future__ import annotations
@@ -14,12 +14,14 @@ import numpy as np
 import pytest
 
 from tsseg.algorithms.utils import (
+    SUPERVISION_PARAMS,
     _fuse_channel_change_points,
     aggregate_change_points,
     consensus_change_points,
     create_state_labels,
     extract_cps,
     multivariate_l2_norm,
+    set_supervision,
 )
 from tsseg.metrics.change_point_detection import labels_to_change_points
 
@@ -369,3 +371,95 @@ class TestExtractCps:
         )
         labels = create_state_labels(cps.tolist(), n)
         np.testing.assert_array_equal(extract_cps(labels), cps)
+
+
+# ---------------------------------------------------------------------------
+# set_supervision
+# ---------------------------------------------------------------------------
+
+
+def test_set_supervision_converts_each_count():
+    from tsseg.algorithms import (
+        DynpDetector,
+        EspressoDetector,
+        HidalgoDetector,
+        RandomDetector,
+    )
+
+    labels = np.repeat([0, 1, 0, 2], 10)  # 3 change points, 4 segments, 3 states
+    assert set_supervision(DynpDetector(), labels).n_cps == 3
+    assert set_supervision(EspressoDetector(), labels).n_segments == 4
+    assert set_supervision(HidalgoDetector(), labels).K_states == 3
+    random = set_supervision(RandomDetector(), labels)
+    assert (random.n_change_points, random.n_states) == (3, 3)
+
+
+def test_set_supervision_counts_match_labels():
+    pytest.importorskip("numba")
+    from tsseg.algorithms import ClaspDetector
+
+    labels = np.repeat([0, 1, 0, 2], 10)
+    clasp = set_supervision(ClaspDetector(), labels)
+    assert (clasp.n_change_points, clasp.n_segments) == (3, 4)
+    by_count = set_supervision(ClaspDetector(), n_cps=3).get_params()
+    assert clasp.get_params() == by_count
+
+
+def test_set_supervision_returns_the_same_estimator():
+    from tsseg.algorithms import DynpDetector
+
+    detector = DynpDetector()
+    assert set_supervision(detector, n_cps=0) is detector
+    assert detector.n_cps == 0
+
+
+def test_set_supervision_ignores_counts_the_detector_does_not_take():
+    from tsseg.algorithms import DynpDetector
+
+    assert set_supervision(DynpDetector(), n_cps=2, n_states=5).n_cps == 2
+
+
+def test_set_supervision_rejects_a_count_the_detector_does_not_take():
+    from tsseg.algorithms import DynpDetector, TiccDetector
+
+    with pytest.raises(ValueError, match="does not take n_states.*takes n_cps"):
+        set_supervision(DynpDetector(), n_states=2)
+    with pytest.raises(ValueError, match="does not take n_cps.*takes n_states"):
+        set_supervision(TiccDetector(), n_cps=2)
+
+
+def test_set_supervision_rejects_an_unguided_detector():
+    from tsseg.algorithms import PeltDetector
+
+    with pytest.raises(ValueError, match="takes no number of change points"):
+        set_supervision(PeltDetector(), n_cps=2)
+
+
+@pytest.mark.parametrize(
+    ("args", "kwargs", "error", "match"),
+    [
+        ((), {}, ValueError, "give y, n_cps or n_states"),
+        ((np.zeros(5),), {"n_cps": 1}, ValueError, "either y or the counts"),
+        ((np.zeros((5, 2)),), {}, ValueError, "1D array"),
+        ((np.array([]),), {}, ValueError, "non-empty"),
+        ((), {"n_cps": -1}, ValueError, "n_cps must be >= 0"),
+        ((), {"n_states": 0}, ValueError, "n_states must be >= 1"),
+        ((), {"n_cps": 1.5}, TypeError, "n_cps must be an integer"),
+        ((), {"n_cps": True}, TypeError, "n_cps must be an integer"),
+    ],
+)
+def test_set_supervision_validates_its_arguments(args, kwargs, error, match):
+    from tsseg.algorithms import DynpDetector
+
+    with pytest.raises(error, match=match):
+        set_supervision(DynpDetector(), *args, **kwargs)
+
+
+def test_set_supervision_accepts_numpy_integers():
+    from tsseg.algorithms import DynpDetector
+
+    assert set_supervision(DynpDetector(), n_cps=np.int64(4)).n_cps == 4
+
+
+def test_supervision_params_kinds():
+    assert set(SUPERVISION_PARAMS.values()) == {"change_points", "segments", "states"}

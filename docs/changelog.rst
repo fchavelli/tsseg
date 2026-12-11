@@ -43,6 +43,18 @@ gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
   synthetic data) can silence gridcp for the rest of the stream. The
   threshold in use is ``threshold_`` (``threshold_sum_`` and
   ``threshold_max_`` for NP-FOCuS).
+* New ``tsseg.algorithms.utils.set_supervision(estimator, y=None, *,
+  n_cps=None, n_states=None)``: guided mode for any detector. Detectors take
+  the number of change points or states under different names (``n_cps``,
+  ``n_change_points``, ``n_segments``, ``n_states``, ``K_states``,
+  ``k_max``, ``max_cps``, ...); the function sets every one a detector has,
+  from a count or from state labels (``n_segments`` receives ``n_cps + 1``),
+  and raises ``ValueError`` when the detector takes none of the given counts.
+  The names are listed in ``tsseg.algorithms.utils.SUPERVISION_PARAMS``.
+  Parameter names are unchanged.
+* ``DynpDetector``: the ``semi_supervised`` parameter, which never had an
+  effect, is deprecated (``FutureWarning`` when passed; default now
+  ``None``) and will be removed in a future release.
 * ``ClaSSDetector`` learns its subsequence width on the first 1,000 points
   (``n_warmup=1_000``) instead of the whole sliding window (10,000 points),
   during which a stream fed by ``update`` emitted nothing: it missed every

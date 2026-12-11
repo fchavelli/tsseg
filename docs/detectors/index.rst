@@ -180,7 +180,18 @@ Conventions
    Parameters that used to be inferred from ``y`` (such as ``n_segments`` or
    ``n_states``) must now be passed explicitly to the constructor. Their name
    depends on the detector (``n_cps``, ``n_change_points``, ``n_segments``,
-   ``n_states``, ...): see each detector's page.
+   ``n_states``, ...): see each detector's page, or let
+   ``tsseg.algorithms.utils.set_supervision`` set the ones a detector takes,
+   from a count or from state labels:
+
+   .. code-block:: python
+
+      from tsseg.algorithms import ClaspDetector
+      from tsseg.algorithms.utils import set_supervision
+
+      clasp = set_supervision(ClaspDetector(), n_cps=3)
+      clasp.n_change_points, clasp.n_segments  # (3, 4)
+      set_supervision(ClaspDetector(), y)  # the counts of the labels y
 
 See :doc:`../guides/contributing` for the full detector-side contract (tags,
 output shapes and the estimator-check test suite that every algorithm in
