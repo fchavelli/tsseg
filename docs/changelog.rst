@@ -15,6 +15,13 @@ calibrate their threshold on the start of the stream (``n_calibration=0``
 gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
 1,000 points (``n_warmup=None`` gives the 0.5.1 outputs).
 
+* Change-point metrics validate explicit lengths, coordinates, and scored
+  intervals. Metrics that consume dense labels require aligned sequences.
+  The length-dependent metrics still warn when they infer the series length.
+  See the :doc:`evaluation guide <evaluation>` for which scores to recompute.
+* ``HausdorffDistance`` now computes exact distances for unsigned integer
+  coordinates, including mixed signed and unsigned inputs. Recompute older
+  raw Hausdorff scores obtained from unsigned arrays.
 * New detector ``MOSUMDetector`` (MOSUM, Eichinger and Kirch, Bernoulli
   2018; Cho and Kirch, AISM 2022): changes in the mean of a univariate
   series where the moving sum statistic (difference of the means of the

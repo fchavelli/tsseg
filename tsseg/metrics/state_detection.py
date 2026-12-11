@@ -17,6 +17,7 @@ from sklearn.metrics import (
 )
 
 from ._support import (
+    _aligned_labels,
     _boundary_distances,
     _check_intervals,
     _covers_all,
@@ -252,10 +253,8 @@ def _state_matching_score(
     points.
     """
     n = len(labels_true)
-    if n == 0:
-        return None  # Return None for empty input
     if islands is None:
-        islands = [(0, n)]
+        islands = [(0, n)] if n else []
         mapped_pred = _map_predicted_labels(labels_true, labels_pred)
     else:
         mapped_pred = _map_predicted_labels(
@@ -285,7 +284,7 @@ def _state_matching_score(
     # Calculate the final score
     # The total error is the length of incorrect points plus the weighted penalty
     total_weighted_error = total_error_length + total_penalty
-    score = 1.0 - total_weighted_error / n_scored
+    score = 1.0 - total_weighted_error / n_scored if n_scored else 1.0
 
     # Return based on flags
     if return_mapped and return_errors:
@@ -465,20 +464,16 @@ class StateMatchingScore(BaseMetric):
         Raises
         ------
         ValueError
-            If ``scored_intervals`` holds no scored point, or if ``y_true``
-            and ``y_pred`` differ in length when it is given.
+            If the label sequences differ in shape or length, or if
+            ``scored_intervals`` holds no scored point.
         """
-        labels_true = y_true
-        labels_pred = y_pred
+        labels_true, labels_pred = _aligned_labels(y_true, y_pred)
 
         return_mapped = kwargs.get("return_mapped", False)
         return_errors = kwargs.get("return_errors", False)
 
         islands = None
         if scored_intervals is not None:
-            labels_true = np.asarray(labels_true)
-            labels_pred = np.asarray(labels_pred)
-            _check_same_length(labels_true, labels_pred)
             islands = _check_intervals(scored_intervals, len(labels_true))
 
         result = _state_matching_score(
@@ -504,32 +499,18 @@ class StateMatchingScore(BaseMetric):
         else:
             score = result
 
-        if score is None:
-            score = 1.0
-        else:
-            score = float(score)
-
-        output["score"] = score
+        output["score"] = float(score)
         if islands is not None:
             output["n_scored"] = sum(b - a for a, b in islands)
             output["n_total"] = len(labels_true)
         return output
 
 
-def _check_same_length(labels_true: np.ndarray, labels_pred: np.ndarray) -> None:
-    if labels_true.ndim != 1 or labels_true.shape != labels_pred.shape:
-        raise ValueError(
-            "y_true and y_pred must be one-dimensional and of the same length, "
-            f"got shapes {labels_true.shape} and {labels_pred.shape}"
-        )
-
-
 def _restrict(y_true, y_pred, scored_intervals):
     """The scored points of ``y_true`` and ``y_pred``, and their mask."""
-    y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
+    y_true, y_pred = _aligned_labels(y_true, y_pred)
     if scored_intervals is None:
         return y_true, y_pred, None
-    _check_same_length(y_true, y_pred)
     islands = _check_intervals(scored_intervals, len(y_true))
     mask = _mask(islands, len(y_true))
     return y_true[mask], y_pred[mask], islands
@@ -666,10 +647,9 @@ def _distance_weights(metric, y_true, y_pred, scored_intervals):
     coordinates, to the true changes inside each interval and to its edges,
     before the unscored points are left out.
     """
+    y_true, y_pred = _aligned_labels(y_true, y_pred)
     if scored_intervals is None:
         return y_true, y_pred, metric.distance_func(_compute_boundary_distances(y_true))
-    y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
-    _check_same_length(y_true, y_pred)
     islands = _check_intervals(scored_intervals, len(y_true))
     if _covers_all(islands, len(y_true)):
         return y_true, y_pred, metric.distance_func(_compute_boundary_distances(y_true))
