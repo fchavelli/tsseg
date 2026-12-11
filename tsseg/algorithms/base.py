@@ -238,6 +238,10 @@ class BaseAeonEstimator(BaseEstimator, ABC):
         else:
             keep_set = set(keep)
 
+        # scikit-learn pipelines attach this context for the duration of fit
+        # and remove it themselves when fit exits.
+        keep_set.add("_parent_callback_ctx")
+
         for attr in attrs:
             if attr not in keep_set:
                 delattr(self, attr)

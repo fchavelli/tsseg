@@ -209,7 +209,7 @@ class WindowDetector(BaseSegmenter):
         self.model = model
         self.min_size = int(min_size)
         self.jump = int(jump)
-        self.cost_params = cost_params or {}
+        self.cost_params = cost_params
         self.backend = backend
         self._estimator: Window | None = None
         self._train_signal: np.ndarray | None = None

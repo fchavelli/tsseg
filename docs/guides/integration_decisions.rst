@@ -144,6 +144,14 @@ Online semantics and calibration
 Shared follow-ups
 -----------------
 
+**Ruptures wrapper cloning:** normalizing ``cost_params`` in the constructor
+violated scikit-learn's clone contract for PELT, BinSeg, BottomUp, DynP and
+Window. The constructors retain the supplied object and let the cost factory
+resolve defaults at fit time. This integration fix is covered by direct and
+nested-pipeline cloning, parameter updates, fitted serialization and parity
+with the vendored solver. Callers can use an explicit dictionary or
+``set_params`` to customize cost parameters.
+
 Shared tests now fail on supported serialization failures and require an
 intentional error for empty offline input. SNLDS/TS-CP2 fitted weights are
 serialized explicitly, and TIRE reapplies its seed for deterministic replay.
