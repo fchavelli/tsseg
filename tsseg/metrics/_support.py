@@ -15,10 +15,35 @@ change points ``a + 1, ..., b - 1``.
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from numbers import Real
 
 import numpy as np
 
 __all__ = ["scored_islands"]
+
+
+def _sample_index(value, name: str) -> int:
+    """Read a sample coordinate without rounding it."""
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, Real):
+        raise ValueError(f"{name} must be integer-valued")
+    try:
+        index = int(value)
+    except (ValueError, OverflowError) as exc:
+        raise ValueError(f"{name} must be integer-valued") from exc
+    if index != value:
+        raise ValueError(f"{name} must be integer-valued")
+    return index
+
+
+def _aligned_labels(y_true, y_pred) -> tuple[np.ndarray, np.ndarray]:
+    """Read one label per sample of the same series in both inputs."""
+    y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
+    if y_true.ndim != 1 or y_true.shape != y_pred.shape:
+        raise ValueError(
+            "y_true and y_pred must be one-dimensional and of the same length, "
+            f"got shapes {y_true.shape} and {y_pred.shape}"
+        )
+    return y_true, y_pred
 
 
 def scored_islands(
@@ -59,25 +84,42 @@ def _check_intervals(intervals, n_timepoints: int) -> list[tuple[int, int]]:
     Raises ``ValueError`` when an interval is empty, outside ``[0, n]``, when two
     intervals overlap or are not sorted, or when no sample is scored.
     """
-    arr = np.asarray(list(intervals), dtype=np.int64)
-    if arr.size == 0:
-        raise ValueError("scored_intervals holds no scored sample")
-    if arr.ndim != 2 or arr.shape[1] != 2:
-        raise ValueError("scored_intervals must be a sequence of (start, end) pairs")
-    start, end = arr[:, 0], arr[:, 1]
-    if (start < 0).any() or (end > n_timepoints).any() or (end <= start).any():
-        raise ValueError(
-            f"each scored interval [a, b) must satisfy 0 <= a < b <= {n_timepoints}"
-        )
-    if (start[1:] < end[:-1]).any():
-        raise ValueError("scored_intervals must be sorted and must not overlap")
     merged: list[tuple[int, int]] = []
-    for a, b in zip(start.tolist(), end.tolist(), strict=True):
+    for interval in intervals:
+        try:
+            start, end = interval
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                "scored_intervals must be a sequence of (start, end) pairs"
+            ) from exc
+        a = _sample_index(start, "scored_intervals endpoints")
+        b = _sample_index(end, "scored_intervals endpoints")
+        if not 0 <= a < b <= n_timepoints:
+            raise ValueError(
+                f"each scored interval [a, b) must satisfy 0 <= a < b <= {n_timepoints}"
+            )
+        if merged and a < merged[-1][1]:
+            raise ValueError("scored_intervals must be sorted and must not overlap")
         if merged and merged[-1][1] == a:
             merged[-1] = (merged[-1][0], b)
         else:
             merged.append((a, b))
+    if not merged:
+        raise ValueError("scored_intervals holds no scored sample")
     return merged
+
+
+def _check_change_point_intervals(
+    intervals, n_timepoints: int
+) -> tuple[list[tuple[int, int]], int]:
+    islands = _check_intervals(intervals, n_timepoints)
+    n_supported = sum(b - a - 1 for a, b in islands)
+    if n_supported == 0:
+        raise ValueError(
+            "scored_intervals supports no change-point position "
+            "(no interval of at least two points)"
+        )
+    return islands, n_supported
 
 
 def _mask(islands: list[tuple[int, int]], n_timepoints: int) -> np.ndarray:
@@ -177,14 +219,9 @@ def _masked_covering(true_points, pred_points, islands):
     points, weighted by the length of the interval.
 
     Returns the ground-truth covering, the prediction covering and the scored
-    duration. Raises ``ValueError`` when no interval holds two points.
+    duration. The islands must support at least one change-point position.
     """
     kept = [(a, b) for a, b in islands if b - a >= 2]
-    if not kept:
-        raise ValueError(
-            "scored_intervals supports no change-point position "
-            "(no interval of at least two points)"
-        )
     true_groups = _supported_points(true_points, kept)
     pred_groups = _supported_points(pred_points, kept)
     gt_sum = pred_sum = 0.0
@@ -200,8 +237,3 @@ def _masked_covering(true_points, pred_points, islands):
 
 def _segments(edges: list[int]) -> list[tuple[int, int]]:
     return [(a, b) for a, b in zip(edges[:-1], edges[1:], strict=True) if b > a]
-
-
-def _n_supported(islands: list[tuple[int, int]]) -> int:
-    """Number of change-point positions that the intervals can judge."""
-    return sum(max(0, b - a - 1) for a, b in islands)

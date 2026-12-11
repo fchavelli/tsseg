@@ -3,10 +3,11 @@ import warnings
 import numpy as np
 
 from ._support import (
-    _check_intervals,
+    _aligned_labels,
+    _check_change_point_intervals,
     _covers_all,
     _masked_covering,
-    _n_supported,
+    _sample_index,
     _supported_points,
 )
 from .base import BaseMetric
@@ -40,11 +41,10 @@ def labels_to_change_points(labels):
 def _warn_series_length_inferred(metric_name: str) -> None:
     """Warn that the series length is guessed from the change points."""
     warnings.warn(
-        f"{metric_name}: the series length is inferred from the change points, "
-        "so y_true must end with it; a y_true without it (e.g. the raw output "
-        "of a detector) silently loses its last change point. Pass "
-        "n_timepoints=<series length> to compute(), or label sequences with "
-        "convert_labels_to_segments=True.",
+        f"{metric_name}: the series length is inferred from the supplied change "
+        "points. An interior change point can be treated as an endpoint. Pass "
+        "n_timepoints=<observed series length> to compute(), or use equal-length "
+        "label sequences with convert_labels_to_segments=True.",
         UserWarning,
         stacklevel=4,
     )
@@ -56,10 +56,7 @@ def _with_series_bounds(change_points: list[int], n_timepoints: int) -> list[int
     The points may already include either boundary; the other points are kept
     as they are (duplicates included).
     """
-    n_timepoints = int(n_timepoints)
-    if n_timepoints < 1:
-        raise ValueError(f"n_timepoints must be >= 1, got {n_timepoints}")
-    points = sorted(int(cp) for cp in change_points)
+    points = sorted(_sample_index(cp, "change points") for cp in change_points)
     if points and (points[0] < 0 or points[-1] > n_timepoints):
         raise ValueError(
             f"Change points must lie in [0, n_timepoints={n_timepoints}], "
@@ -87,10 +84,11 @@ def _prepare_change_points(
     given, both lists get the boundaries ``0`` and ``n_timepoints``, and when
     it is not, the inputs are returned unchanged with a warning.
     """
+    if n_timepoints is not None:
+        n_timepoints = _sample_index(n_timepoints, "n_timepoints")
     if convert_labels_to_segments:
-        if n_timepoints is not None and (
-            len(y_true) != n_timepoints or len(y_pred) != n_timepoints
-        ):
+        y_true, y_pred = _aligned_labels(y_true, y_pred)
+        if n_timepoints is not None and len(y_true) != n_timepoints:
             raise ValueError(
                 f"n_timepoints={n_timepoints} differs from the length of the "
                 f"label sequences ({len(y_true)}, {len(y_pred)})"
@@ -99,6 +97,8 @@ def _prepare_change_points(
     if n_timepoints is None:
         _warn_series_length_inferred(metric_name)
         return y_true, y_pred
+    if n_timepoints < 1:
+        raise ValueError(f"n_timepoints must be >= 1, got {n_timepoints}")
     return (
         _with_series_bounds(y_true, n_timepoints),
         _with_series_bounds(y_pred, n_timepoints),
@@ -293,17 +293,14 @@ class F1Score(BaseMetric):
         support = {}
         groups = None
         if scored_intervals is not None:
-            islands = _check_intervals(scored_intervals, series_length)
+            islands, n_supported = _check_change_point_intervals(
+                scored_intervals, series_length
+            )
             support = {
-                "n_supported": _n_supported(islands),
+                "n_supported": n_supported,
                 "n_scored": sum(b - a for a, b in islands),
                 "n_total": series_length,
             }
-            if support["n_supported"] == 0:
-                raise ValueError(
-                    "scored_intervals supports no change-point position "
-                    "(no interval of at least two points)"
-                )
             groups = list(
                 zip(
                     _supported_points(filtered_true, islands),
@@ -396,8 +393,8 @@ class Covering(BaseMetric):
 
         Args:
             y_true: Array of true change points. Without ``n_timepoints``, the
-                    series length is the largest change point of ``y_true``
-                    and ``y_pred``, so ``y_true`` must end with it.
+                    legacy series length is the largest coordinate in
+                    ``y_true`` or ``y_pred``.
             y_pred: Array of predicted change points.
             n_timepoints: Length of the series. When given, the change points
                     may include or omit the boundaries ``0`` and
@@ -440,7 +437,7 @@ class Covering(BaseMetric):
         support = {}
         if scored_intervals is not None:
             n = y_true[-1]
-            islands = _check_intervals(scored_intervals, n)
+            islands, _ = _check_change_point_intervals(scored_intervals, n)
             if not _covers_all(islands, n):
                 covering, _, duration = _masked_covering(y_true, y_pred, islands)
                 return {"score": covering, "n_scored": duration, "n_total": n}
@@ -548,7 +545,18 @@ class HausdorffDistance(BaseMetric):
         if y_true.size == 0 or y_pred.size == 0:
             return {"score": np.inf, "hausdorff_distance": np.inf}
 
-        dist_matrix = np.abs(y_true[:, np.newaxis] - y_pred)
+        if {y_true.dtype.kind, y_pred.dtype.kind} == {"i", "u"}:
+            # Keep mixed integer coordinates out of floating-point arithmetic.
+            dtype = np.uint64 if y_true.min() >= 0 and y_pred.min() >= 0 else object
+            y_true = y_true.astype(dtype, copy=False)
+            y_pred = y_pred.astype(dtype, copy=False)
+        true_points = y_true[:, np.newaxis]
+        if y_true.dtype.kind == y_pred.dtype.kind == "u":
+            # Subtract in descending order to avoid unsigned wraparound.
+            dist_matrix = np.maximum(true_points, y_pred)
+            dist_matrix -= np.minimum(true_points, y_pred)
+        else:
+            dist_matrix = np.abs(true_points - y_pred)
 
         h1 = np.max(np.min(dist_matrix, axis=1))
         h2 = np.max(np.min(dist_matrix, axis=0))

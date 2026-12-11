@@ -117,3 +117,27 @@ class TestHausdorffDistance:
         # 90->50 (40).
         result = HausdorffDistance().compute([10, 50], [12, 40, 90])
         assert result["score"] == 40
+
+    @pytest.mark.parametrize(("dtype", "offset"), [(np.uint8, 0), (">u8", 2**63)])
+    def test_unsigned_change_points(self, dtype, offset):
+        y_true = np.array([offset + 2, 0, offset + 6, 0], dtype=dtype)[::2]
+        y_pred = np.array([offset + 3, 0, offset + 7, 0], dtype=dtype)[::2]
+        y_true.flags.writeable = False
+        y_pred.flags.writeable = False
+        metric = HausdorffDistance()
+        expected = {"score": 1, "hausdorff_distance": 1}
+        assert metric(y_true, y_pred) == expected
+        assert metric(y_pred, y_true) == expected
+
+    @pytest.mark.parametrize(
+        ("signed", "unsigned", "distance"),
+        [(2**53 + 1, 2**53, 1), (-2, 2**64 - 1, 2**64 + 1)],
+    )
+    def test_mixed_integer_change_points(self, signed, unsigned, distance):
+        y_true = np.array([signed], dtype=np.int64)
+        y_pred = np.array([unsigned], dtype=np.uint64)
+        metric = HausdorffDistance()
+        expected = {"score": distance, "hausdorff_distance": distance}
+        for result in (metric(y_true, y_pred), metric(y_pred, y_true)):
+            assert result == expected
+            assert int(result["score"]) == distance
