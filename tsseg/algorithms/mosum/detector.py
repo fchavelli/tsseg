@@ -30,15 +30,19 @@ class MOSUMDetector(BaseSegmenter):
     before and after each time point, scaled by a local variance estimate
     (Eichinger and Kirch, 2018). A change point is a local maximum of the
     statistic above an asymptotic critical value at level ``alpha``, kept by
-    the eta-criterion (maximum within ``eta * G`` points on each side) or the
-    epsilon-criterion (maximum of an exceedance interval of at least
-    ``epsilon * G`` points). Three procedures of the R package mosum are
+    the eta-criterion (maximum within ``eta * G_left`` points on the left and
+    ``eta * G_right`` on the right) or the epsilon-criterion (maximum of an
+    interval of at least ``epsilon * (G_left + G_right) / 2`` consecutive
+    exceedances, the package's rule; the JSS paper's eq. 8 asks for one point
+    more). Three procedures of the R package mosum are
     available:
 
     - ``"local_prune"`` (default): candidates of every bandwidth pair of a
-      multiscale grid, pruned by localised exhaustive searches that minimise
-      a Schwarz criterion (Cho and Kirch, 2022; JSS Algorithm 2);
-    - ``"bottom_up"``: candidates of symmetric bandwidths, from the smallest,
+      multiscale grid, pruned by localised searches that select the subset of
+      conflicting candidates with the smallest Schwarz criterion among those
+      the papers' rule examines (Cho and Kirch, 2022; JSS Algorithm 2);
+    - ``"bottom_up"``: candidates of symmetric bandwidths, from the smallest
+      (given bandwidths are sorted),
       kept if they are at least ``eta * G`` from those already accepted
       (Messer et al., 2014; JSS Algorithm 1);
     - ``"single"``: one bandwidth (or one asymmetric pair).
@@ -82,7 +86,9 @@ class MOSUMDetector(BaseSegmenter):
         (increasing p-value or decreasing jump size).
     penalty : {"log", "polynomial"}, default="log"
         ``"local_prune"`` only: penalty of the Schwarz criterion,
-        ``log(n)^pen_exp`` or ``n^pen_exp`` per change point.
+        ``log(n)^pen_exp`` or ``n^pen_exp`` per change point. With
+        ``"polynomial"``, the papers require ``pen_exp < 1`` (JSS Section
+        2.6); the default 1.01 is meant for ``"log"``.
     pen_exp : float, default=1.01
         ``"local_prune"`` only: exponent of the penalty.
     axis : int, default=0
@@ -119,14 +125,27 @@ class MOSUMDetector(BaseSegmenter):
       residual sums of squares are shift invariant), so that a constant
       series has no change point instead of rounding noise divided by a zero
       variance;
+    - mean differences and variances below the rounding error of the moving
+      sums are set to zero, so that a flat stretch of the series has a zero
+      variance (a step there is detected, the rest gives no exceedance)
+      instead of rounding noise divided by zero or a negative variance;
     - bandwidths of the default grid not smaller than ``n / 2`` are dropped
       (the package stops with an error); with none left, no change point is
-      returned;
+      returned; given bottom-up bandwidths are sorted (JSS Algorithm 1);
     - when the package would update its residual sum of squares with the
       local cost of a combination its exhaustive search did not evaluate
       (stored as infinite), the cost is computed;
     - custom thresholds, bootstrap confidence intervals and the multivariate
       procedures (``mosum.mv``, ``multiscale.localPrune.mv``) are not ported.
+
+    Rules of the package kept although the papers state them differently:
+    the epsilon-criterion length above; two candidates of the localised
+    pruning do not conflict when their distance is at least the larger of
+    the two facing bandwidths (``local.env``; the papers use their sum); ties
+    of the exhaustive search go to the first set visited, the larger one
+    (the papers take the smaller); with more than 24 conflicting candidates,
+    the closest are merged and the search then uses the residual sum of
+    squares before the merge.
 
     The asymptotic critical value assumes independent errors with a constant
     variance over each window; serial dependence or heavy tails give
@@ -309,7 +328,9 @@ class MOSUMDetector(BaseSegmenter):
                 grid = default_bandwidths(n, g_min=max(20, math.ceil(0.05 * n)))
                 grid = [g for g in grid if g < n / 2]
             else:
-                grid = self._given_bandwidths(n)
+                # Increasing order (JSS Algorithm 1; the package keeps the
+                # given order).
+                grid = sorted(set(self._given_bandwidths(n)))
                 if min(grid) < max(20, 0.05 * n):
                     warnings.warn(
                         "Smallest bandwidth is small compared with n: increase "

@@ -71,6 +71,14 @@ def test_jss_bottom_up_example():
     np.testing.assert_array_equal(det.candidates_, [50, 96, 100, 300])
 
 
+def test_jss_local_prune_user_grid_example():
+    # Section 3.4: multiscale.localPrune(x, G = c(30, 50, 80, 130))
+    x = r_test_data([50, 50, 200, 300], [0, 1, 3, 0], [1] * 4, seed=123)
+    det = MOSUMDetector(bandwidths=[30, 50, 80, 130])
+    np.testing.assert_array_equal(det.fit_predict(x), [50, 100, 300])
+    np.testing.assert_array_equal(det.candidates_, [48, 50, 86, 96, 100, 300])
+
+
 def test_jss_single_asymmetric_example():
     # Section 4.1: mosum(x1, G = 40, G.right = 60, var.est.method = "mosum.min")
     x = r_test_data([200, 400, 200], [0, 2, 1], np.sqrt([1, 0.8, 0.5]), seed=111)
@@ -341,6 +349,27 @@ def test_pure_noise_and_constant_series():
     assert MOSUMDetector().fit_predict(rng.normal(size=1000)).size == 0
     assert MOSUMDetector().fit_predict(np.full(500, 3.0)).size == 0
     assert MOSUMDetector(procedure="bottom_up").fit_predict(np.ones(400)).size == 0
+
+
+def test_flat_stretches_have_zero_variance():
+    # Steps between exactly flat stretches: the steps are found, not the
+    # rounding noise of the moving sums (the package gives [19, 200]).
+    x = np.repeat([0.0, 5.0, 0.0], [100, 100, 100])
+    for kwargs in ({}, {"procedure": "bottom_up"}, {"bandwidths": 20}):
+        np.testing.assert_array_equal(
+            MOSUMDetector(**kwargs).fit_predict(x), [100, 200]
+        )
+        np.testing.assert_array_equal(
+            MOSUMDetector(**kwargs).fit_predict(x + 1e6), [100, 200]
+        )
+
+
+def test_bottom_up_sorts_given_bandwidths():
+    rng = np.random.default_rng(0)
+    x = _steps() + rng.normal(0, 0.5, 800)
+    a = MOSUMDetector(procedure="bottom_up", bandwidths=[130, 80, 50, 40])
+    b = MOSUMDetector(procedure="bottom_up", bandwidths=[40, 50, 80, 130])
+    np.testing.assert_array_equal(a.fit_predict(x), b.fit_predict(x))
 
 
 def test_short_series_and_invalid_bandwidths():

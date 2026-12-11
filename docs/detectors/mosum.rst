@@ -28,10 +28,12 @@ CUSUM statistic on the first (last) :math:`G_l + G_r` points
 independent errors, :math:`\max_k T_G(k)` has a Gumbel limit, which gives
 the critical value :math:`C_{n,G}(\alpha)` and the p-value of each change
 point (JSS eq. 6). A change point is a local maximum of :math:`T_G` above
-:math:`C_{n,G}(\alpha)` that is the largest within :math:`\lfloor \eta G
-\rfloor` points on each side (eta-criterion), or the location of the maximum
-of an interval of at least :math:`\epsilon G` consecutive exceedances
-(epsilon-criterion).
+:math:`C_{n,G}(\alpha)` that is the largest within :math:`\lfloor \eta
+G_l \rfloor` points on the left and :math:`\lfloor \eta G_r \rfloor` on the
+right (eta-criterion), or the location of the maximum of an interval of at
+least :math:`\epsilon (G_l + G_r) / 2` consecutive exceedances
+(epsilon-criterion; the package's rule, one point less than the JSS paper's
+eq. 8).
 
 One bandwidth is a trade-off: a small one locates close changes, a large one
 detects small changes. The multiscale procedures run the single-bandwidth
@@ -42,13 +44,15 @@ procedure on a grid and combine the candidates:
   of the R package: 10, 20, 30, 50, 80, ... up to
   :math:`\min(n/2, n^{2/3})`, pairs with a ratio at most ``max_unbalance``)
   are taken in order of increasing p-value; for each one, the candidates of
-  its local environment that conflict with it are resolved by an exhaustive
-  search of the subset that minimises the Schwarz criterion
-  :math:`\frac{n}{2} \log(\mathrm{RSS}/n) + m \log(n)^{1.01}`, with *m*
-  the number of change points (JSS eq. 18);
+  its local environment that conflict with it are resolved by a search for
+  the subset with the smallest Schwarz criterion
+  :math:`\frac{n}{2} \log(\mathrm{RSS}/n) + m \log(n)^{1.01}` among those
+  the papers' rule examines (all subsets whose additions only increase the
+  criterion, and their neighbours), with *m* the number of change points
+  kept in the environment plus the candidates outside it (JSS eq. 18);
 - ``procedure="bottom_up"`` (Messer et al., 2014; JSS Algorithm 1): from the
-  smallest bandwidth, a candidate is kept if it is at least :math:`\eta G`
-  from those already kept;
+  smallest bandwidth (given bandwidths are sorted), a candidate is kept if
+  it is at least :math:`\eta G` from those already kept;
 - ``procedure="single"``: one bandwidth, or one asymmetric pair
   ``(G_left, G_right)``.
 
@@ -127,7 +131,8 @@ Parameters
      - str
      - ``"log"``
      - ``"local_prune"``: penalty :math:`\log(n)^{\mathrm{pen\_exp}}`
-       (``"log"``) or :math:`n^{\mathrm{pen\_exp}}` (``"polynomial"``).
+       (``"log"``) or :math:`n^{\mathrm{pen\_exp}}` (``"polynomial"``,
+       for which the papers require ``pen_exp < 1``).
    * - ``pen_exp``
      - float
      - ``1.01``
@@ -166,13 +171,22 @@ Differences from the R package: change points are returned as the index of
 the first point of each new segment counted from zero, which equals the
 package's ``cpts``; the series is centred before the moving sums (the
 statistic and the residual sums of squares are shift invariant), so a
-constant series has no change point; bandwidths of the default grid not
+constant series has no change point; mean differences and variances below
+the rounding error of the moving sums are zero, so a flat stretch of the
+series has a zero variance (a step there is detected, the rest gives no
+exceedance); given bottom-up bandwidths are sorted; bandwidths of the default grid not
 smaller than :math:`n/2` are dropped instead of stopping with an error;
 when the package would update its residual sum of squares with the local
 cost of a combination that its exhaustive search left unevaluated (stored
 as infinite), the cost is computed. Custom thresholds, bootstrap confidence
 intervals, relative bandwidths and the multivariate procedures are not
-ported.
+ported. Package rules kept although the papers state them differently: the
+epsilon-criterion length; two candidates of the localised pruning do not
+conflict when their distance is at least the larger of the two facing
+bandwidths (the papers use their sum); exact ties of the exhaustive search
+go to the larger set (the papers take the smaller); after thinning more
+than 24 conflicting candidates, the search uses the residual sum of squares
+before the merge.
 
 References
 ----------

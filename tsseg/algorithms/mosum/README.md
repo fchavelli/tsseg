@@ -20,17 +20,22 @@ For a bandwidth pair `(G_l, G_r)` the statistic at `k` is
 `sqrt(G_l G_r / (G_l + G_r)) |mean(x[k+1 .. k+G_r]) - mean(x[k-G_l+1 .. k])|`
 divided by the square root of a local variance estimate, extended to the
 boundaries with CUSUM statistics. Change points are local maxima above the
-critical value `C_{n,G}(alpha)` that are the largest within `eta * G` points
-(eta-criterion), or the maxima of exceedance intervals of at least
-`epsilon * G` points (epsilon-criterion).
+critical value `C_{n,G}(alpha)` that are the largest within `eta * G_l`
+points on the left and `eta * G_r` on the right (eta-criterion), or the
+maxima of intervals of at least `epsilon * (G_l + G_r) / 2` consecutive
+exceedances (epsilon-criterion; the package's rule, one point less than the
+JSS paper's eq. 8).
 
 - `procedure="local_prune"` (default): candidates of every pair of a
   Fibonacci-like grid (`bandwidths.default`, ratio at most `max_unbalance`),
-  then, from the candidate with the smallest p-value, an exhaustive search
-  over the conflicting candidates of its local environment that minimises the
-  Schwarz criterion `n/2 log(RSS/n) + |A| log(n)^1.01`.
+  then, from the candidate with the smallest p-value, a search over the
+  conflicting candidates of its local environment for the subset with the
+  smallest Schwarz criterion `n/2 log(RSS/n) + m log(n)^1.01` among those the
+  papers' rule examines (`m`: change points kept in the environment plus the
+  candidates outside it).
 - `procedure="bottom_up"`: candidates of symmetric bandwidths, from the
-  smallest, kept if at least `eta * G` from those already kept.
+  smallest (given bandwidths are sorted), kept if at least `eta * G` from
+  those already kept.
 - `procedure="single"`: one bandwidth or one asymmetric pair.
 
 ## Origin
@@ -57,14 +62,23 @@ critical value `C_{n,G}(alpha)` that are the largest within `eta * G` points
 - tsseg rules: change points are the package's `cpts` (the last point of a
   segment counted from one is the first point of the next counted from
   zero); the series is centred first (shift-invariant statistic), so a
-  constant series has no change point; bandwidths of the default grid not
+  constant series has no change point; mean differences and variances below
+  the rounding error of the moving sums are zero, so a flat stretch has a
+  zero variance; bandwidths of the default grid not
   smaller than `n / 2` are dropped (the package stops); a local cost that the
   package's exhaustive search left unevaluated (infinite) is computed when
-  the package reads it.
+  the package reads it; given bottom-up bandwidths are sorted.
+- Package rules kept although the papers state them differently: the
+  epsilon-criterion length; two candidates do not conflict when their
+  distance is at least the larger of the facing bandwidths (`local.env`; the
+  papers use their sum); exact ties of the exhaustive search go to the
+  larger set (the papers take the smaller); after thinning more than 24
+  conflicting candidates, the search uses the residual sum of squares
+  before the merge.
 - Checked against the JSS paper: the Nile example (`G = 20`,
   `alpha = 0.05`: change point 28, p-value 0.00308, jump 1.721) and the
-  three `testData` examples (bottom-up, single asymmetric bandwidth,
-  localised pruning on `blocks`) regenerated with R's random number
+  four `testData` examples (bottom-up and localised pruning on the same
+  series, single asymmetric bandwidth, localised pruning on `blocks`) regenerated with R's random number
   generator give the printed change points and candidate sets
   (`tests/reproduction/test_mosum_jss.py`).
 - License: mosum is GPL (>= 3) (see `LICENSE`); the rest of the directory is

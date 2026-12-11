@@ -160,6 +160,17 @@ def mosum_statistic(
                 unscaled[n - gr :] = cum * weights
             unscaled[n - 1] = 0.0
             var[n - gr :] = var[n - gr - 1]
+    # Moving sums from cumulative sums carry a rounding error of the order of
+    # eps * sum(|x|) (eps * sum(x^2) for the variances): below it, a mean
+    # difference or a variance is zero. A flat stretch then has a zero
+    # variance, so a step there gives an infinite statistic and no step a NaN
+    # (not an exceedance), instead of rounding noise divided by zero or the
+    # square root of a negative variance.
+    eps = np.finfo(float).eps
+    tol_sum = 16.0 * eps * float(np.abs(x).sum())
+    tol_var = 16.0 * eps * float((x * x).sum()) / g_min
+    unscaled[np.abs(unscaled) <= tol_sum] = 0.0
+    var[var <= tol_var] = 0.0
     with np.errstate(divide="ignore", invalid="ignore"):
         return np.abs(unscaled) / np.sqrt(var)
 
@@ -266,8 +277,8 @@ def mosum_single(
                 continue
             cpts.append(int(b + np.nanargmax(seg)))
     elif criterion == "eta":
-        d = np.diff(stat)
         with np.errstate(invalid="ignore"):
+            d = np.diff(stat)
             local_max = np.zeros(n, dtype=bool)
             local_max[1:-1] = (d[1:] < 0) & (d[:-1] > 0)
         if not boundary_extension and n - gr >= 1:
