@@ -85,6 +85,11 @@ gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
   ``get_params()["cost_params"]`` as ``None``. To customize the cost, pass a
   dictionary or use ``set_params(cost_params=...)``. Both ``None`` and an empty
   dictionary select the same cost defaults at fit time.
+* Scikit-learn's default ``check_is_fitted`` now uses the same completed-fit
+  flag as TSSEG. Fresh, reset, and unsuccessfully fitted detectors raise
+  ``NotFittedError`` even if they hold metadata or diagnostics. Detectors
+  with ``fit_is_empty=True`` can still predict or update before fitting.
+  Existing fitted pickles retain their fitted status and predictions.
 
 0.5.1 (2026-12-09)
 ------------------

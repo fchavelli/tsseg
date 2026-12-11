@@ -152,6 +152,16 @@ nested-pipeline cloning, parameter updates, fitted serialization and parity
 with the vendored solver. Callers can use an explicit dictionary or
 ``set_params`` to customize cost parameters.
 
+**Fitted-state checks** now use the existing ``is_fitted`` flag for both
+TSSEG's guard and scikit-learn's default ``check_is_fitted``. The hook fixes
+false positives caused by constructor metadata and retained diagnostics.
+It preserves that metadata, the ``fit_is_empty`` permission to predict or
+update, and explicit scikit-learn attribute queries. The detector maintainer
+owns this API contract. The common estimator checks and
+``tests/test_fitted_state.py`` cover both axes, failed fits, retained fields,
+cloning, pickle restoration, and calibrated and uncalibrated streams.
+Existing fitted pickles keep their status and predictions.
+
 Shared tests now fail on supported serialization failures and require an
 intentional error for empty offline input. SNLDS/TS-CP2 fitted weights are
 serialized explicitly, and TIRE reapplies its seed for deterministic replay.
