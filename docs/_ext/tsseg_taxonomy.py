@@ -10,7 +10,8 @@ The placement, complexity and reference of each method are declared below. The
 capabilities shown by the page (unsupervised or guided, multivariate, optional
 extra) are read from the estimator tags at build time, so they follow the code.
 The build warns, hence fails under ``-W``, when a public detector is missing
-from the taxonomy or when a detector page does not exist.
+from the taxonomy, when a detector page does not exist, or when an implemented
+method is still listed among the methods of the literature.
 
 The directive emits a static list of links (shown without JavaScript) and the
 data of the interactive page as JSON; ``_static/js/taxonomy.js`` renders it.
@@ -396,7 +397,6 @@ METHODS = [
 # on demand, with their reference only.
 LITERATURE = [
     ("subspace ID", "profile", "model", "Kawahara et al. (2007)"),
-    ("KL-CPD", "profile", "learned", "Chang et al. (2019)"),
     ("TGUH", "bottomup", "model", "Fryzlewicz (2018)"),
     ("MDL greedy", "bottomup", "model", "Wu et al. (2024)"),
     ("NOT", "binseg", "model", "Baranowski et al. (2019)"),
@@ -406,7 +406,6 @@ LITERATURE = [
     ("fast group LARS", "convex", "model", "Vert & Bleakley (2010)"),
     ("FPOP / SNIP", "optimal", "model", "Maidstone et al. (2017)"),
     ("SMUCE", "optimal", "model", "Frick et al. (2014)"),
-    ("BOCPDMS", "bayes", "model", "Knoblauch & Damoulas (2018)"),
     ("PPM (bcp)", "bayes", "model", "Barry & Hartigan (1993)"),
     ("change-point HMM", "bayes", "model", "Chib (1998)"),
     ("DPHMM", "bayes", "model", "Ko et al. (2015)"),
@@ -558,7 +557,16 @@ def build_data(env, docname: str) -> dict:
             }
         )
 
+    implemented = {spec["name"].casefold(): spec["cls"] for spec in METHODS}
     for i, (name, search, row, ref) in enumerate(LITERATURE):
+        if name.casefold() in implemented:
+            logger.warning(
+                "tsseg-taxonomy: %s is implemented (%s) but still listed in "
+                "LITERATURE, the methods tsseg does not implement",
+                name,
+                implemented[name.casefold()],
+                location=(docname, None),
+            )
         methods.append(
             {
                 "id": f"lit-{i}",
