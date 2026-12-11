@@ -54,6 +54,14 @@ gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
   apart (mean F1 0.73 on the four MoCap channels). NP-FOCuS pools the
   statistics of every channel and quantile in its sum and maximum (mean F1
   0.58 on the four channels; ``quantiles`` may give one row per channel).
+* Dependencies: ``pooch`` is no longer required (it moves to the ``dev``
+  extra, for the downloads of the reproduction tests), and ``import tsseg``
+  no longer imports it. ``tsseg.data.datasets.fetch_dataset`` and the module
+  constants ``GOODBOY``, ``CACHE_PATH`` and ``VERSION`` are deprecated
+  (``FutureWarning``) and will be removed in a future release: the remote
+  registry never held a dataset, so ``fetch_dataset`` always raised
+  ``ValueError`` and still does. ``GOODBOY`` and ``CACHE_PATH`` need
+  ``pooch``.
 
 0.5.1 (2026-12-09)
 ------------------
