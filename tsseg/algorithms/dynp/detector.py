@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 
 from ..base import BaseSegmenter
@@ -43,8 +45,10 @@ class DynpDetector(BaseSegmenter):
     cost_params : dict or None, default=None
         Extra keyword arguments forwarded to the cost (for instance
         ``{"gamma": 0.1}`` for ``"rbf"``).
-    semi_supervised : bool, default=True
-        Stored but not used: it has no effect on the result.
+    semi_supervised : None, default=None
+        Deprecated: it never had an effect on the result. Passing a value
+        emits a ``FutureWarning``; the parameter will be removed in a future
+        release.
     backend : {"auto", "numba", "python"}, default="auto"
         Backend of the costs ``l1``, ``l2``, ``rbf`` and ``cosine``: numba when
         it is installed under ``"auto"``, the kernel costs then without the
@@ -98,7 +102,7 @@ class DynpDetector(BaseSegmenter):
         ),
         "semi_supervised": ParamDef(
             constraint=None,
-            description="Tag hint for the supervision pipeline.",
+            description="Deprecated, no effect.",
             ui_hidden=True,
         ),
         "_cross_constraints": [
@@ -117,7 +121,7 @@ class DynpDetector(BaseSegmenter):
         min_size: int = 2,
         jump: int = 5,
         cost_params: dict | None = None,
-        semi_supervised: bool = True,
+        semi_supervised: bool | None = None,
         backend: str = "auto",
         axis: int = 0,
     ) -> None:
@@ -135,7 +139,15 @@ class DynpDetector(BaseSegmenter):
         self.backend = backend
         self._estimator: Dynp | None = None
         self._train_signal: np.ndarray | None = None
-        self.semi_supervised: bool = semi_supervised
+        if semi_supervised is not None:
+            warnings.warn(
+                "DynpDetector's semi_supervised parameter is deprecated and will "
+                "be removed in a future release: it has no effect. Pass n_cps "
+                "for the number of change points.",
+                FutureWarning,
+                stacklevel=2,
+            )
+        self.semi_supervised = semi_supervised
         super().__init__(axis=axis)
 
         # if self.n_cps is not None:
