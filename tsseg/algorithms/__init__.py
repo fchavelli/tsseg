@@ -26,6 +26,7 @@ from .igts.detector import InformationGainDetector
 from .kcpd.detector import KCPDDetector
 from .l1tf.detector import TrendFilteringDetector
 from .laplacian.detector import LaplacianDetector
+from .mosum.detector import MOSUMDetector
 from .mssa.detector import MSSADetector
 from .newma.detector import NEWMADetector
 from .ocd.detector import OCDDetector
@@ -109,6 +110,7 @@ __all__ = [
     "KCPDDetector",
     "TrendFilteringDetector",
     "LaplacianDetector",
+    "MOSUMDetector",
     "MSSADetector",
     "NEWMADetector",
     "NPFOCuSDetector",

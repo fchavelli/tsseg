@@ -15,6 +15,15 @@ calibrate their threshold on the start of the stream (``n_calibration=0``
 gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
 1,000 points (``n_warmup=None`` gives the 0.5.1 outputs).
 
+* New detector ``MOSUMDetector`` (MOSUM, Eichinger and Kirch, Bernoulli
+  2018; Cho and Kirch, AISM 2022): changes in the mean of a univariate
+  series where the moving sum statistic (difference of the means of the
+  windows before and after each point, scaled by a local variance estimate)
+  exceeds an asymptotic critical value. Port of the R package mosum 1.3.0
+  (GPL (>= 3)): multiscale procedure with localised pruning (default, on the
+  package's default bandwidth grid), bottom-up merging, or one bandwidth.
+  It gives the change points printed in the package's JSS paper on its four
+  examples.
 * ``FOCuSDetector``, ``NPFOCuSDetector``, ``GridCPDetector`` and
   ``BagelDetector`` gain ``n_calibration`` (default 300) and
   ``threshold_factor`` (default 1.5): no change is detected on the first

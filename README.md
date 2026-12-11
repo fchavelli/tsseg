@@ -246,6 +246,7 @@ homogeneous, with filters and search.
 | [iCID](https://fchavelli.github.io/tsseg/detectors/icid.html)<br>`ICIDDetector` | isolation distributional kernel | ✓ | | Cao et al. (2024), JAIR |
 | [IGTS](https://fchavelli.github.io/tsseg/detectors/igts.html)<br>`InformationGainDetector` | information gain, top-down | ✓ | ✓ | Sadri et al. (2017), PMC |
 | [l1 TF](https://fchavelli.github.io/tsseg/detectors/l1tf.html) 📦<br>`TrendFilteringDetector` | kinks of the l1-penalised piecewise-linear trend | ✓ | | Kim et al. (2009), SIAM Rev. |
+| [MOSUM](https://fchavelli.github.io/tsseg/detectors/mosum.html)<br>`MOSUMDetector` | moving sums of the mean difference at several bandwidths, asymptotic critical value, localised pruning | ✓ | | Eichinger & Kirch (2018), Bernoulli |
 | [mSSA-CPD](https://fchavelli.github.io/tsseg/detectors/mssa.html)<br>`MSSADetector` | online CUSUM of the distance to the subspace of a stacked Page matrix (`update` API) | ✓ | | Alanqary et al. (2021), NeurIPS |
 | [NEWMA](https://fchavelli.github.io/tsseg/detectors/newma.html)<br>`NEWMADetector` | online comparison of two EWMAs of random Fourier features, adaptive threshold (`update` API) | ✓ | | Keriven et al. (2020), IEEE TSP |
 | [NP-FOCuS](https://fchavelli.github.io/tsseg/detectors/npfocus.html)<br>`NPFOCuSDetector` | online non-parametric change in distribution, Bernoulli FOCuS at quantiles (`update` API) | ✓ | | Romano et al. (2024), IEEE TSP |
@@ -429,6 +430,7 @@ Several algorithms bundle adapted or vendored code under their own licenses.
 | `gridcp/` (grid, alarm rule and per-channel Gaussian scores of gridcp 0.1.0) | MIT | [peraugustmoen/gridcp](https://github.com/peraugustmoen/gridcp) |
 | `icid/` | GPLv3 | [IsolationKernel/iCID](https://github.com/IsolationKernel/iCID) |
 | `laplacian/` (recurrence and diagonal median filter from librosa; Louvain from NetworkX) | ISC; BSD-3 | [librosa/librosa](https://github.com/librosa/librosa); [networkx/networkx](https://github.com/networkx/networkx) |
+| `mosum/` (statistic, thresholds, bottom-up merging and localised pruning of the R package mosum 1.3.0) | GPL (>= 3) | [CRAN: mosum](https://CRAN.R-project.org/package=mosum) |
 | `ocd/` (online statistics, declaration rule and Monte Carlo thresholds of the R package ocd 1.1) | GPL-3 | [CRAN: ocd](https://CRAN.R-project.org/package=ocd) |
 | `patss/` | MIT | [KU Leuven DTAI](https://gitlab.kuleuven.be/u0143709/patss) |
 | `rulsif/` (port of the authors' MATLAB code) | MIT | [anewgithubname/change_detection](https://github.com/anewgithubname/change_detection) |
