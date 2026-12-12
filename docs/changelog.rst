@@ -70,6 +70,14 @@ gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
   during which a stream fed by ``update`` emitted nothing: it missed every
   change of a shorter stream (mean F1 0.08 to 0.66 on the first MoCap
   channel). ``n_warmup=None`` keeps the paper's warm-up.
+* Dependencies: ``pooch`` is no longer required (it moves to the ``dev``
+  extra, for the downloads of the reproduction tests), and ``import tsseg``
+  no longer imports it. ``tsseg.data.datasets.fetch_dataset`` and the module
+  constants ``GOODBOY``, ``CACHE_PATH`` and ``VERSION`` are deprecated
+  (``FutureWarning``) and will be removed in a future release: the remote
+  registry never held a dataset, so ``fetch_dataset`` always raised
+  ``ValueError`` and still does. ``GOODBOY`` and ``CACHE_PATH`` need
+  ``pooch``.
 * New detector ``KLCPDDetector`` (KL-CPD, Chang, Li, Yang and Póczos, ICLR
   2019, extra ``torch``): the squared MMD between the past and the future
   window, on the states of a GRU encoder (a deep kernel) learned on the

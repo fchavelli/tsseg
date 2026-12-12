@@ -1,27 +1,49 @@
+"""Dataset loaders of tsseg.
+
+``load_mocap`` loads the MoCap trials bundled with the package. The remote
+registry of ``fetch_dataset`` never held a dataset: it is deprecated, and pooch
+is no longer imported by ``import tsseg``.
+"""
+
 import os
+import warnings
 from importlib.resources import files
-from importlib.util import find_spec
 
 import pandas as pd
-import pooch
 
-# 1. Create a Pooch instance for remote data fetching.
-CACHE_PATH = pooch.os_cache("tsseg")
-VERSION = "v1"
-GOODBOY = pooch.create(
-    path=CACHE_PATH,
-    base_url="https://raw.githubusercontent.com/your_username/your_data_repo/main/",
-    version=VERSION,
-    version_dev="main",
-    env="TSSEG_DATA_DIR",
+_REMOTE_DEPRECATION = (
+    "is deprecated and will be removed in a future release: its remote "
+    "registry never held a dataset. Load your data as (X, y) arrays; "
+    "load_mocap loads the bundled MoCap trials."
 )
 
-# 2. Define a registry of files to download.
-GOODBOY.registry = {
-    # "UTSA.zip": "sha256:...",
-    # "TSSB.zip": "sha256:...",
-    # "has2023_master.csv.zip": "sha256:...",
-}
+
+def __getattr__(name):
+    # Module constants of the former pooch registry (PEP 562), built on access
+    # so that importing this module does not need pooch.
+    if name in ("CACHE_PATH", "VERSION", "GOODBOY"):
+        warnings.warn(
+            f"tsseg.data.datasets.{name} {_REMOTE_DEPRECATION}",
+            FutureWarning,
+            stacklevel=2,
+        )
+        if name == "VERSION":
+            return "v1"
+        import pooch
+
+        cache_path = pooch.os_cache("tsseg")
+        if name == "CACHE_PATH":
+            return cache_path
+        goodboy = pooch.create(
+            path=cache_path,
+            base_url="https://raw.githubusercontent.com/your_username/your_data_repo/main/",
+            version="v1",
+            version_dev="main",
+            env="TSSEG_DATA_DIR",
+        )
+        goodboy.registry = {}
+        return goodboy
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 # --- Internal utility functions ---
@@ -37,31 +59,27 @@ def _get_data_path():
 
 def fetch_dataset(filename, unzip=False):
     """
-    Downloads and caches a dataset from the remote repository using Pooch.
+    Download a dataset of the remote registry (deprecated).
+
+    The registry never held a dataset, so this function has always raised
+    ``ValueError``. It emits a ``FutureWarning`` and will be removed in a
+    future release. Load your data as ``(X, y)`` arrays; :func:`load_mocap`
+    loads the bundled MoCap trials.
 
     Parameters
     ----------
     filename : str
-        The name of the file to download (must be in the Pooch registry).
+        The name of the file to download.
     unzip : bool
-        If True, unzips the archive and returns the path to the directory.
+        Unused.
 
-    Returns
-    -------
-    path : str
-        Local path to the data file or the unzipped directory.
+    Raises
+    ------
+    ValueError
+        Always: no dataset is registered.
     """
-    if filename not in GOODBOY.registry:
-        raise ValueError(
-            f"Dataset '{filename}' is not known. "
-            f"Available files: {list(GOODBOY.registry.keys())}"
-        )
-
-    processor = pooch.Unzip() if unzip else None
-    # pooch draws its progress bar with tqdm, which tsseg does not require.
-    progressbar = find_spec("tqdm") is not None
-    fname = GOODBOY.fetch(filename, processor=processor, progressbar=progressbar)
-    return fname
+    warnings.warn(f"fetch_dataset {_REMOTE_DEPRECATION}", FutureWarning, stacklevel=2)
+    raise ValueError(f"Dataset '{filename}' is not known. Available files: []")
 
 
 def load_local_dataset(filename):
