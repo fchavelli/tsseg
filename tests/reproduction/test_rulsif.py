@@ -74,7 +74,11 @@ def _ar2(eps: np.ndarray) -> np.ndarray:
 
 
 def _paper_dataset(i: int, rng: np.random.Generator) -> np.ndarray:
-    """Datasets 1-4 of Section 4.1: 5,000 points, a change every 100."""
+    """Datasets 1-4 of Section 4.1: 5,000 points, a change every 100.
+
+    The paper defines the segments up to N = 49 only, but 5,000 points make
+    50 of them: the formulas are extended to N = 50.
+    """
     T, L = 5000, 100
     N = np.arange(T) // L + 1  # segment number, 1-based
     if i == 1:  # jumping mean
@@ -101,7 +105,13 @@ def _paper_dataset(i: int, rng: np.random.Generator) -> np.ndarray:
 def _auc(scores: np.ndarray, cps: np.ndarray, tol: int = 10, gap: int = 20) -> float:
     """ROC area of Section 4.1: alarms = peaks above a threshold, an alarm is
     correct within ``tol`` of a change, alarms closer than ``gap`` to the
-    previous one are dropped, TPR = n_cr / n_cp, FPR = (n_al - n_cr) / n_al."""
+    previous one are dropped, TPR = n_cr / n_cp, FPR = (n_al - n_cr) / n_al.
+
+    The paper says that both rates are non-decreasing as the threshold is
+    lowered. With these definitions they are not: one more correct alarm
+    lowers the FPR, and a new alarm can drop a correct one that follows it
+    closely. The points are therefore sorted by FPR.
+    """
     v = np.where(np.isnan(scores), -np.inf, scores)
     peaks = np.flatnonzero((v[1:-1] > v[:-2]) & (v[1:-1] >= v[2:])) + 1
     heights = v[peaks]
@@ -156,7 +166,7 @@ def test_rulsif_paper_table1_auc(dataset, paper_auc):
     dataset number, 2026-12-12): 0.667, 0.611, 0.503, 0.396. Not reproduced,
     hence ``xfail(strict=True)``: a pass would signal that the gap has closed.
 
-    Protocol: the datasets and the ROC of Section 4.1 as written, the
+    Protocol: the datasets and the rates of Section 4.1 (see ``_auc``), the
     paper's settings (alpha = 0.1, n = 50, k = 10, 5 folds). The estimator
     equals a line-by-line transcription of the authors' MATLAB code (unit
     tests) and reproduces their demo (first test). Checked on 2026-12-12:
@@ -171,14 +181,22 @@ def test_rulsif_paper_table1_auc(dataset, paper_auc):
       separate segments of rounding noise, whereas Figure 4(d) shows a peak
       of the score at each of the last ten.
     - Dataset 3: with k = 10 a subsequence has 20 coordinates and the score
-      does not follow the switches of correlation (AUC 0.503); with k = 1 it
-      does (0.886). Figure 6(h) gives about 0.97 at k = 10.
+      follows the switches of correlation only in part: at the last ten, its
+      maximum within 10 points is 0.6 to 5.2 (median 2.3, against 0.4 in the
+      middle of the segments), but the AUC over the 49 changes is 0.503; with
+      k = 1 it is 0.886. Figure 6(h) gives about 0.97 at k = 10.
     - Scale: on dataset 1 the peaks reach 7-8.5, near the bound
       ``1 / alpha - 1 = 9`` of the symmetrised estimate (the late changes
       separate the two sets of subsequences almost perfectly), against about
-      0.4 in Figure 4(a); in Figures 3 and 4 no peak exceeds 1.6. The
-      estimator of the experiments was therefore much smoother than the
-      published code with these settings, and nothing in the text says how.
+      0.4 in Figure 4(a), and on dataset 2 4.4-7.1 against 0.2-0.3 in Figure
+      4(b). On dataset 3 the scales are close (median 2.3 against peaks of
+      0.9 to 1.9 in Figure 4(c)). On datasets 1 and 2, the estimator of the
+      experiments was therefore much smoother than the published code with
+      these settings, and nothing in the text says how.
+    - The construction of the ROC is not the cause (2026-12-13): with both
+      rates made non-decreasing by a running maximum, as the paper describes
+      the curve, the AUC is 0.688, 0.610, 0.476 and 0.000 (on dataset 4 the
+      highest peak is a false alarm, so the FPR stays at 1).
     - On 2026-10-09: score offsets 0-5, duplicate removal before or after
       the threshold, and counting correct alarms instead of detected changes
       gave an AUC of at most 0.70.
