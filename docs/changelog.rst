@@ -92,6 +92,14 @@ gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
   ``get_params()["cost_params"]`` as ``None``. To customize the cost, pass a
   dictionary or use ``set_params(cost_params=...)``. Both ``None`` and an empty
   dictionary select the same cost defaults at fit time.
+* Fix scikit-learn cloning of ``TSCP2Detector``: ``sklearn.base.clone``
+  raised ``RuntimeError`` even with the default parameters, because the
+  constructor rebuilt ``dilations`` (and ``dense_units`` when given) as a new
+  tuple. Both are now stored as given (``get_params`` returns them
+  unchanged, ``dilations=None`` stays ``None``) and converted to tuples of
+  integers when the network is built, so lists and arrays are still
+  accepted. Outputs are unchanged. A generic test checks that every
+  non-deprecated detector survives ``sklearn.base.clone``.
 * Scikit-learn's default ``check_is_fitted`` now uses the same completed-fit
   flag as TSSEG. Fresh, reset, and unsuccessfully fitted detectors raise
   ``NotFittedError`` even if they hold metadata or diagnostics. Detectors
