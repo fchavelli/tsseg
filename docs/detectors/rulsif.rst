@@ -130,7 +130,13 @@ Usage
 **Implementation:** NumPy port of the authors' MATLAB code
 (`anewgithubname/change_detection <https://github.com/anewgithubname/change_detection>`_,
 MIT licence), checked against a line-by-line transcription of it; it
-reproduces the code's demo on well-log data (reproduction test).
+reproduces the code's demo on well-log data and the peak positions of
+Figure 4(a) of the paper (reproduction tests). The AUC values of the paper's
+Table 1 are not reproduced: its fourth dataset cannot be generated as
+printed, the switches of correlation of the third one are not detected with
+the paper's 10-point subsequences, and the paper's scores are about 20 times
+smaller than those of the published code with the same settings (details in
+``tests/reproduction/test_rulsif.py``).
 
 **Reference:** Liu, Yamada, Collier & Sugiyama (2013), *Change-point detection
 in time-series data by relative density-ratio estimation*, Neural Networks 43;
