@@ -96,7 +96,8 @@ class RuLSIFDetector(BaseSegmenter):
       subsequences is divided by its standard deviation over them (not
       centred), so channels on different scales weigh the same; a nearly
       constant channel is brought to unit variance too, which amplifies its
-      noise.
+      noise. A coordinate that is constant over them, up to rounding, has no
+      effect (the code does not treat this case).
     - The base kernel width is :math:`\sqrt{\operatorname{median}(d^2) /
       2}` over the non-zero pairwise distances (``comp_med.m``), i.e. the
       paper's "median distance" divided by :math:`\sqrt 2`.
@@ -169,7 +170,7 @@ class RuLSIFDetector(BaseSegmenter):
         ),
         "sigma_factors": ParamDef(
             constraint=HasType((tuple, list)),
-            description="Kernel widths, as multiples of the median distance.",
+            description="Kernel widths, as multiples of sqrt(median(d^2) / 2).",
         ),
         "lambdas": ParamDef(
             constraint=HasType((tuple, list)),

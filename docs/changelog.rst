@@ -15,6 +15,13 @@ calibrate their threshold on the start of the stream (``n_calibration=0``
 gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
 1,000 points (``n_warmup=None`` gives the 0.5.1 outputs).
 
+* ``RuLSIFDetector``: a channel with a constant value such as 0.1 no longer
+  hides the changes of the other channels. Its computed standard deviation
+  was a rounding residue, not 0, and dividing by it could bring the score to 0
+  everywhere; it now has no effect. Scores also no longer depend on the level
+  of a flat part or on a large offset. Recompute results on series with a
+  constant channel, with flat parts or with values around 1e7 and above; other
+  scores are unchanged up to rounding.
 * Documentation: the :doc:`RuLSIF page <detectors/rulsif>` states what its
   reproduction covers (the authors' demo and the peak positions of Figure
   4(a)) and why the AUC values of the paper's Table 1 are not reproduced.
