@@ -32,6 +32,9 @@ gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
 * ``HausdorffDistance`` now computes exact distances for unsigned integer
   coordinates, including mixed signed and unsigned inputs. Recompute older
   raw Hausdorff scores obtained from unsigned arrays.
+* ``ClaspDetector`` and ``ClapDetector`` work with NumPy 2.5 and later, where
+  they raised ``AttributeError: module 'numpy' has no attribute 'trapz'``.
+  Change points and states are unchanged.
 * New detector ``MOSUMDetector`` (MOSUM, Eichinger and Kirch, Bernoulli
   2018; Cho and Kirch, AISM 2022): changes in the mean of a univariate
   series where the moving sum statistic (difference of the means of the

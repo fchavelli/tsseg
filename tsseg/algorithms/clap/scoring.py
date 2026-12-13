@@ -134,7 +134,9 @@ def roc_auc_score(y_score, y_true):
         else:
             return -np.inf
 
-    area = direction * np.trapz(tpr, fpr)
+    # trapezoidal rule, written out: np.trapz is gone from NumPy 2.5, and its
+    # replacement np.trapezoid does not exist before NumPy 2.0
+    area = direction * 0.5 * np.sum(dx * (tpr[1:] + tpr[:-1]))
     return area
 
 
