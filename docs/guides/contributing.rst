@@ -139,6 +139,56 @@ fit status, while ``reset`` discards it. An explicit
 ``check_is_fitted(estimator, attributes=...)`` checks attribute presence, as
 specified by scikit-learn, rather than consulting the fit flag.
 
+.. _checking-third-party-segmenter:
+
+Checking a third-party segmenter
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Use :func:`tsseg.testing.check_segmenter` from an installed ``tsseg`` to
+exercise your estimator with small series that meet its input and warm-up
+requirements. Tests that need training labels can pass ``y``. Configure any
+guided counts on the estimator before calling the checker.
+
+Save this example as a Python script so pickle can resolve the estimator
+class by its module and name.
+
+.. code-block:: python
+
+    import numpy as np
+
+    from tsseg.algorithms.base import BaseSegmenter
+    from tsseg.testing import check_segmenter
+
+
+    class JumpSegmenter(BaseSegmenter):
+        """Report the first point after each large jump in a univariate series."""
+
+        def __init__(self, *, threshold=2.0, axis=0):
+            self.threshold = threshold
+            super().__init__(axis=axis)
+
+        def _predict(self, X):
+            jumps = np.abs(np.diff(X[:, 0]))
+            return np.flatnonzero(jumps > self.threshold) + 1
+
+
+    X = np.array([0.0, 0.5, 4.0, 3.5, 0.0, 0.0])
+    X_predict = np.array([0.0, 4.0, 4.5, 5.0])
+    check_segmenter(JumpSegmenter(), X, X_predict=X_predict)
+
+The checker uses scikit-learn's cloning and fitted-state APIs with TSSEG's
+series conventions. Change points are sorted internal indices. State labels
+have one entry per time point. Some checks in
+`scikit-learn's estimator suite <https://scikit-learn.org/stable/modules/generated/sklearn.utils.estimator_checks.check_estimator.html>`_
+assume a table of independent samples, a ``n_features_in_`` attribute or a
+prediction for each input row. For numerical and detection quality checks
+see :doc:`integration_policy`.
+
+.. autofunction:: tsseg.testing.check_segmenter
+
+In-repository checks
+^^^^^^^^^^^^^^^^^^^^
+
 The generic checks are organised into six modules:
 
 ``test_common.py`` – **Estimator contract** (scikit-learn style)
