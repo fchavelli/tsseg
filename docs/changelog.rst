@@ -15,6 +15,9 @@ calibrate their threshold on the start of the stream (``n_calibration=0``
 gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
 1,000 points (``n_warmup=None`` gives the 0.5.1 outputs).
 
+* ``ClaspDetector`` and ``ClapDetector`` work with NumPy 2.5 and later, where
+  they raised ``AttributeError: module 'numpy' has no attribute 'trapz'``.
+  Change points and states are unchanged.
 * Documentation: the :doc:`RuLSIF page <detectors/rulsif>` states what its
   reproduction covers (the authors' demo and the peak positions of Figure
   4(a)) and why the AUC values of the paper's Table 1 are not reproduced.
