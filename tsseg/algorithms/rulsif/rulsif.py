@@ -18,6 +18,7 @@ from __future__ import annotations
 from contextlib import nullcontext
 
 import numpy as np
+from scipy.spatial.distance import pdist, squareform
 
 try:  # installed with scikit-learn
     from threadpoolctl import threadpool_limits
@@ -59,12 +60,13 @@ def subsequences(X: np.ndarray, k: int) -> np.ndarray:
 
 
 def _squared_distances(U: np.ndarray) -> np.ndarray:
-    """Pairwise squared Euclidean distances between the rows of ``U``."""
-    sq = np.einsum("ij,ij->i", U, U)
-    G = sq[:, None] + sq[None, :] - 2.0 * (U @ U.T)
-    np.maximum(G, 0.0, out=G)
-    np.fill_diagonal(G, 0.0)
-    return G
+    """Pairwise squared Euclidean distances between the rows of ``U``.
+
+    Computed from the differences, not from ``|u|^2 + |v|^2 - 2 u.v`` as in
+    ``comp_dist.m``: identical rows are at distance exactly 0 (the median
+    scale skips the zero distances) and a large offset cancels out.
+    """
+    return squareform(pdist(U, "sqeuclidean"))
 
 
 def cv_folds(
@@ -233,12 +235,18 @@ def split_kernels(U: np.ndarray, sigma_factors: np.ndarray) -> np.ndarray | None
     r"""Gaussian kernel matrices between the ``2n`` samples of one split.
 
     As ``change_detection.m`` and ``RelULSIF.m``: every coordinate is divided
-    by its standard deviation over the ``2n`` samples (``ddof=1``, no
-    centring; constant coordinates are left as they are), then the kernel
-    widths are ``sigma_factors`` times :math:`\sqrt{\operatorname{median}(d^2)
-    / 2}`, the median running over the non-zero squared pairwise distances
+    by its standard deviation over the ``2n`` samples (``ddof=1``; centring
+    would not change the distances), then the kernel widths are
+    ``sigma_factors`` times :math:`\sqrt{\operatorname{median}(d^2) / 2}`,
+    the median running over the non-zero squared pairwise distances
     (``lib/comp_med.m``), and :math:`K(Y, Y') = \exp(-\lVert Y - Y'
     \rVert^2 / (2 \sigma^2))` (``lib/kernel_gau.m``).
+
+    A coordinate that is constant over the ``2n`` samples, up to rounding,
+    is dropped, since it adds nothing to the distances. The code divides it
+    by its computed standard deviation like the others, but for most
+    constants this is a rounding residue instead of 0 (2e-16 for 0.1 over 100
+    samples), and the rescaled coordinate, about 1e15, then hides the others.
 
     Parameters
     ----------
@@ -252,8 +260,13 @@ def split_kernels(U: np.ndarray, sigma_factors: np.ndarray) -> np.ndarray | None
     np.ndarray of shape (n_kernels, 2n, 2n) or None
         Kernel matrices, ``None`` when all samples are identical.
     """
-    std = U.std(axis=0, ddof=1)
-    U = U / np.where(std > 0.0, std, 1.0)
+    low, high = U.min(axis=0), U.max(axis=0)
+    eps = np.finfo(float).eps
+    varying = high - low > 4.0 * eps * np.maximum(np.abs(low), np.abs(high))
+    if not varying.any():
+        return None
+    U = U[:, varying]
+    U = U / U.std(axis=0, ddof=1)
     G = _squared_distances(U)
     d2 = G[np.triu_indices(G.shape[0], k=1)]
     d2 = d2[d2 > 0.0]

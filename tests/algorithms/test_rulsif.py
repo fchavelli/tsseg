@@ -172,6 +172,42 @@ def test_scores_ignore_the_scale_of_each_channel():
     assert np.allclose(s, s_scaled, equal_nan=True, rtol=1e-7, atol=1e-9)
 
 
+# The computed standard deviation of a constant is a rounding residue, not 0,
+# for most values (0.1, 0.3), and exactly 0 for some (0.5).
+@pytest.mark.parametrize("value", [0.5, 0.1, 0.3, -1e6 / 3])
+def test_scores_ignore_a_constant_channel(value):
+    x = _mean_shift(0, n=60)
+    s = rulsif_scores(x, n=20, k=5)
+    s_const = rulsif_scores(np.column_stack([x, np.full(120, value)]), n=20, k=5)
+    assert np.nanmax(s) > 5.0
+    np.testing.assert_allclose(s_const, s, rtol=1e-7, atol=1e-9)
+
+
+def test_scores_ignore_a_channel_constant_up_to_rounding():
+    x = _mean_shift(0, n=60)
+    jitter = np.where(np.arange(120) % 3 == 0, np.nextafter(0.1, 1.0), 0.1)
+    s = rulsif_scores(x, n=20, k=5)
+    s_jitter = rulsif_scores(np.column_stack([x, jitter]), n=20, k=5)
+    np.testing.assert_allclose(s_jitter, s, rtol=1e-7, atol=1e-9)
+    assert np.nanmax(np.abs(rulsif_scores(jitter, n=20, k=5))) == 0.0
+
+
+@pytest.mark.parametrize("level", [0.1, 9.81, 1e3 / 3])
+def test_scores_ignore_the_level_of_a_flat_part(level):
+    """Identical subsequences are at distance 0, whatever the flat level."""
+    x = np.random.default_rng(6).normal(size=120)
+    x[:60] = 0.0
+    s = rulsif_scores(x, n=20, k=5)
+    s_level = rulsif_scores(x + level, n=20, k=5)
+    np.testing.assert_allclose(s_level, s, rtol=1e-6, atol=1e-6)
+
+
+def test_scores_ignore_a_large_offset():
+    x = _mean_shift(0, n=60)
+    s = rulsif_scores(x, n=20, k=5)
+    np.testing.assert_allclose(rulsif_scores(x + 1e8, n=20, k=5), s, atol=1e-4)
+
+
 def test_scores_are_aligned_and_undefined_at_the_ends():
     X = _mean_shift(0)
     k, n = 10, 50
@@ -218,6 +254,13 @@ def test_unsupervised_mean_shift_and_noise():
     # score on change-free series
     assert len(RuLSIFDetector().fit_predict(noise)) <= 1
     assert len(RuLSIFDetector(threshold=3.0).fit_predict(noise)) == 0
+
+
+@pytest.mark.parametrize("n_cps", [1, None])
+def test_constant_channel_does_not_hide_the_change(n_cps):
+    X = np.column_stack([_mean_shift(0, n=130), np.full(260, 0.1)])
+    cps = RuLSIFDetector(n_cps=n_cps).fit_predict(X)
+    assert len(cps) == 1 and abs(int(cps[0]) - 130) <= 10
 
 
 def test_multivariate_change_in_one_channel():
