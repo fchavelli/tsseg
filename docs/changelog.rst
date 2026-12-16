@@ -9,11 +9,22 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
-Upgrading from 0.5.1: default outputs change for ``FOCuSDetector``,
-``NPFOCuSDetector``, ``GridCPDetector`` and ``BagelDetector``, which now
-calibrate their threshold on the start of the stream (``n_calibration=0``
-gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
-1,000 points (``n_warmup=None`` gives the 0.5.1 outputs).
+0.5.2 (2026-12-16)
+------------------
+
+Upgrading from 0.5.1: ``ClaspDetector`` and ``ClapDetector`` work with
+NumPy 2.5 and later, where 0.5.1 raises ``AttributeError``; their outputs are
+unchanged. Default outputs change for ``FOCuSDetector``, ``NPFOCuSDetector``,
+``GridCPDetector`` and ``BagelDetector``, which now calibrate their threshold
+on the start of the stream (``n_calibration=0`` gives the 0.5.1 outputs), and
+for ``ClaSSDetector`` on series longer than 1,000 points (``n_warmup=None``
+gives the 0.5.1 outputs). Outputs change for ``RuLSIFDetector`` on series with
+a constant channel, flat parts or values around 1e7 and above, and for
+``HausdorffDistance`` on unsigned integer coordinates; change point metrics
+validate their inputs. ``pooch`` is no longer installed with tsseg. The other
+detectors keep their outputs with their defaults. New: ``MOSUMDetector``,
+``KLCPDDetector``, ``set_supervision`` for guided mode, and multivariate
+``ClaSSDetector`` and ``NPFOCuSDetector``.
 
 * ``RuLSIFDetector``: a channel with a constant value such as 0.1 no longer
   hides the changes of the other channels. Its computed standard deviation
