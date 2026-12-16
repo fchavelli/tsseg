@@ -63,6 +63,8 @@ print(np.unique(states, return_counts=True))
 
 Most detectors expose the `fit`, `predict`, and `fit_predict` methods and share
 metadata tags (see [Detectors](../detectors/index)).
+[Choosing a detector](../detectors/choosing) compares them by task, input,
+supervision and dependencies.
 
 ## Guided (semi-supervised) usage
 

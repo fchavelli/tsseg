@@ -25,6 +25,13 @@ gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
 * Documentation: the :doc:`RuLSIF page <detectors/rulsif>` states what its
   reproduction covers (the authors' demo and the peak positions of Figure
   4(a)) and why the AUC values of the paper's Table 1 are not reproduced.
+* Documentation: new :doc:`selection guide <detectors/choosing>`. Tables
+  generated from the tags and constructors give, for every detector, the
+  channels it takes, its unsupervised and guided modes (with the parameter
+  that guides it), the extra to install, its time complexity and whether
+  TSB-SEG evaluated it; the page sums up the recommendations of TSB-SEG.
+  The taxonomy now shows the complexity of BOCPDMS with the bars of
+  :math:`|M|` (number of models), which it dropped.
 * Change-point metrics validate explicit lengths, coordinates, and scored
   intervals. Metrics that consume dense labels require aligned sequences.
   The length-dependent metrics still warn when they infer the series length.
