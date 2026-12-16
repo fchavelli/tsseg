@@ -26,6 +26,7 @@ extensions = [
     "sphinx_copybutton",
     "tsseg_taxonomy",  # docs/_ext: the interactive taxonomy page
     "tsseg_metric_figures",  # docs/_ext: the figures of the evaluation page
+    "tsseg_capabilities",  # docs/_ext: the tables of the selection guide
 ]
 
 autosummary_generate = True

@@ -1,0 +1,110 @@
+Choosing a detector
+===================
+
+Four questions narrow the choice. The tables at the end of this page answer
+them for every detector; they are generated from the tags and constructors of
+the code when this documentation is built.
+
+1. **Change points or states?** A change point detector returns where the
+   behaviour of the series changes (sorted indices). A state detector returns
+   one label per time point, the same label for segments in the same regime.
+   A state detector also gives change points, where its labels change
+   (``tsseg.algorithms.utils.extract_cps``); the reverse needs a clustering of
+   the segments.
+2. **A whole series or a stream?** Offline detectors segment a complete
+   series. Online detectors take the points as they arrive and report each
+   change once, after a delay (see :ref:`online-detectors`).
+3. **Do you know how many change points or states there are?**
+   *Unsupervised* detectors find this number themselves. *Guided* ones take it
+   through the constructor parameter named in the column *Guided by*, or
+   through ``tsseg.algorithms.utils.set_supervision`` (see
+   :doc:`index`). A detector with *no* under *Unsupervised* needs it.
+4. **What can you install?** *core* detectors run with ``pip install tsseg``;
+   the others name the extra they need, as in ``pip install "tsseg[torch]"``
+   (see :doc:`../guides/installation`).
+
+The column *Channels* tells whether a detector takes univariate series (one
+channel), multivariate ones or both. *Time* is the time complexity of one run
+as implemented, with the default settings: *n* points, *d* channels, *ℓ*
+window length, :math:`n_{\mathrm{CP}}` change points, :math:`n_{\mathrm{S}}`
+states (other letters are defined on the page of the detector); epoch and
+iteration counts are left out. A term in :math:`n^2` or :math:`n^3` makes long
+series expensive. The :doc:`taxonomy <../taxonomy>` places the same detectors
+by how they search for a segmentation and what makes a segment homogeneous.
+
+What TSB-SEG recommends
+-----------------------
+
+`TSB-SEG <https://github.com/fchavelli/TSB-SEG>`_ (NeurIPS 2026) evaluates 26
+of these detectors on 592 labelled series from 8 datasets (human activity,
+industrial monitoring, general purpose), with their default configuration and
+with a parameter grid, with and without the true number of change points or
+states. Its findings:
+
+* **No detector dominates.** The best one depends on the task, on whether the
+  number of change points or states is given, and on the dataset. Tuning per
+  dataset is decisive: for several change point detectors, the best and the
+  worst configurations of the grid differ by 0.35 to 0.50 Bidirectional
+  Covering. Tuning a single window, penalty or threshold captures most of the
+  gain.
+* **Change points: start with the fast penalised detectors.**
+  :doc:`PELT <pelt>`, :doc:`BinSeg <binseg>` and :doc:`BottomUp <bottomup>`,
+  or :doc:`DynP <dynp>` when the number of change points is known, are the
+  safest choice and scale to long series. :doc:`ClaSP <clasp>` is preferable
+  on univariate series with few events.
+* **States:** :doc:`CLaP <clap>` leads on simple series,
+  :doc:`Time2State <time2state>` and :doc:`E2USD <e2usd>` on complex
+  multivariate and long ones.
+* **Give the number when you know it.** Knowing the number of change points
+  or states helps most detectors.
+
+A starting point along these lines, on a motion capture recording bundled
+with tsseg (``load_mocap``, see :doc:`../datasets`; 4,579 points, 4
+channels, 6 change points, 4 states):
+
+.. code-block:: python
+
+   from tsseg import load_mocap
+   from tsseg.algorithms import ClapDetector, DynpDetector, PeltDetector
+
+   X, y = load_mocap(trial=0)
+
+   PeltDetector(pen_scale="bic").fit_predict(X)  # 13 change points
+   DynpDetector(n_cps=6).fit_predict(X)  # the number is known: 6
+   ClapDetector().fit_predict(X)  # 3 states; needs tsseg[accelerators,aeon]
+
+The penalty of PELT, BinSeg and BottomUp needs care: its default
+(``penalty=10``) is an absolute value on the cost, and ``PeltDetector()``
+returns 826 change points on this recording.
+``pen_scale="bic"`` makes it a coefficient on :math:`\log(n)` times the cost
+of one point, which carries across lengths and numbers of channels (see the
+:doc:`PELT page <pelt>`); tune it from there.
+
+The benchmark ran tsseg 0.3.1. Since then, the default outputs of BOCD,
+ChangeFinder, FLUSS, TICC and TIRE have changed and those of ESPRESSO may
+have (fixes and new defaults, see the :doc:`changelog <../changelog>`), so
+their TSB-SEG scores describe the 0.3.1 versions. Detectors marked *–* in the
+column *TSB-SEG* were not evaluated by the benchmark. In that column, *main*
+marks the main pool, run on every series and ranked, and *extended* the
+methods that cannot run on every series. Every run of the benchmark is
+published (CC BY 4.0) in its repository.
+
+Offline change point detectors
+------------------------------
+
+.. tsseg-capabilities:: cpd
+
+Online detectors
+----------------
+
+All online detectors are change point detectors without a guided mode.
+*Memory* (tag ``online:memory``) tells how their state grows with the stream:
+*constant*, bounded by a *window*, or *growing* with the number of points
+seen. *Time* is the total over a stream of *n* points.
+
+.. tsseg-capabilities:: online
+
+State detectors
+---------------
+
+.. tsseg-capabilities:: sd

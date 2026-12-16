@@ -430,7 +430,8 @@ TASKS = {"change_point_detection": "cpd", "state_detection": "sd"}
 # --------------------------------------------------------------------------
 # Helpers
 # --------------------------------------------------------------------------
-_CX_TOKEN = re.compile(r"n_CP|n_S|log|\^\d|[a-zA-Z]|\d|[()+]|\s+")
+# Every character of a complexity must match a token: findall skips the others
+_CX_TOKEN = re.compile(r"n_CP|n_S|log|\^\d|[a-zA-Z]|\d|[()+|]|\s+")
 
 
 def complexity_html(expr: str) -> str:

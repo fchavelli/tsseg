@@ -7,6 +7,17 @@ Detectors
 `aeon <https://github.com/aeon-toolkit/aeon>`_ (a copy of it: ``tsseg`` does
 not depend on aeon for the base class).
 
+.. tip::
+
+   To pick a detector, see :doc:`choosing`: what each one accepts (channels,
+   guided mode, online use, optional extra) and what the TSB-SEG benchmark
+   recommends.
+
+.. toctree::
+   :hidden:
+
+   choosing
+
 Each detector declares its capabilities through tags, read with
 ``detector.get_tag(name)``:
 
