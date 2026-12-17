@@ -36,6 +36,18 @@ detectors):
 
    change_points = extract_cps(y)
 
+The installed dataset includes CMU's recording terms and requested acknowledgement
+in ``tsseg/data/mocap/NOTICE.txt``. CMU permits redistribution, including use in
+sold products, and prohibits direct resale of the recordings, including
+converted versions. Eight trials' labels match the Time2State evaluation
+table. In trial ``03``, the end index for label ``4`` is ``5455`` in the
+bundled CSV and ``5372`` in the upstream table. The original annotation rights
+are under review. See the `Time2State label table
+<https://github.com/Lab-ANT/Time2State/blob/fccb11cd00d7f427e673c5237b19fce6adeee103/experiments/exp_of_Time2State.py#L25-L33>`_,
+`CMU terms
+<https://mocap.cs.cmu.edu/>`_ and `redistribution FAQ
+<https://mocap.cs.cmu.edu/faqs.php>`_.
+
 Your own data
 -------------
 
