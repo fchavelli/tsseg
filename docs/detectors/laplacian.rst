@@ -98,9 +98,10 @@ there is no cap on the number of frames.
 | **Supervision:** unsupervised or guided (``n_states``)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(N^2 d w + N^3)` for :math:`N \approx n / s` frames
-  of :math:`w` points and :math:`d` channels, :math:`O(N^2)` memory (dense
-  graph); about 16 s and 0.9 GB for 56,000 points (3,500 frames,
-  unsupervised, two threads)
+  of :math:`w` points and :math:`d` channels. The dense graph, frame
+  features and output take :math:`O(N^2 + Nwd + n)` memory in addition
+  to the input. See :doc:`../guides/detector-resources` for measured peaks
+  and the effect of changing the step.
 | **Requires:** nothing beyond the core dependencies
 
 Parameters

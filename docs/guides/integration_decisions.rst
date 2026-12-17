@@ -66,8 +66,9 @@ Accepted scope and evidence follow-ups
   an unsupervised selector is a separate decision, not an assumed fix.
 * **Laplacian:** retain the named cosine/spectral-feature recipe and TSSEG count
   selector. Amplitude blindness is kernel-specific. Paper Euclidean/selector
-  modes are extensions; dense resource preflight remains open without silent
-  input coarsening.
+  modes are extensions. :doc:`detector-resources` records measured dense
+  costs and proposes advisory preflight checks. A runtime warning policy
+  remains an open interface decision.
 * **TrendFiltering:** independent-channel slope-kink union is the supported
   target. A shared/group kink penalty is another model.
 * **Cachalot:** candidate-conditional DP and independent-channel union are named

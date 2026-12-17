@@ -152,7 +152,9 @@ An online detector (tag ``capability:online``, base class
 
 Online detectors take no number of change points (``capability:semi_supervised``
 is ``False``), and the tag ``online:memory`` (``"constant"``, ``"window"`` or
-``"growing"``) states how their state grows with the stream.
+``"growing"``) describes how their stream state grows, excluding the
+``events_`` log. For measured costs and how to budget for retained data, see
+:doc:`../guides/detector-resources`.
 
 .. _online-calibration:
 
