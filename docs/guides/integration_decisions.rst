@@ -114,6 +114,10 @@ Online semantics and calibration
 * **BOCDOnline:** separated MAP-run-start acceptance and accepted-run posterior
   mass are the adapter, not constant-hazard reset mass. State Gaussian/channel
   assumptions, raw-unit priors and pruning limits; distinguish offline MAP.
+* **Finite-horizon evidence:** :doc:`online_calibration` records explicit
+  FOCuS, GridCP and NEWMA settings for held-out synthetic streams, including
+  unmatched regimes and transfer to stress nulls. The settings are opt-in
+  candidates. Calibration for deployment on recorded streams remains open.
 * **FOCuS / MD-FOCuS:** known-noise Gaussian mean-shift target; distinguish exact
   and projected lower-bound hull modes. Projected pruning is not paper disjoint
   blocks. Dimension-aware thresholds and retained-history costs remain open.

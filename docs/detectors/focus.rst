@@ -82,9 +82,9 @@ Parameters
        :math:`\mathrm{LR}_n` of the stream divided by ``sigma``, the scale
        of the authors' package: twice the paper's :math:`\lambda`, which
        thresholds half of it (Algorithm 1). The value of the first example
-       of the package. On :math:`p` channels the statistic has about
-       :math:`p` degrees of freedom: raise it (the package's three-channel
-       example uses 30).
+       of the package. The package's three-channel example uses 30. See
+       :ref:`online-alarm-calibration` for measured sensitivity to the
+       number of channels, noise scale and horizon.
    * - ``sigma``
      - float
      - ``1.0``
