@@ -310,7 +310,7 @@ Usage
 
 .. code-block:: python
 
-   from tsseg.algorithms import DynpDetector
+   from tsseg.algorithms import PeltDetector
    from tsseg.algorithms.utils import extract_cps
    from tsseg.data.datasets import load_mocap
    from tsseg.metrics import F1Score, StateMatchingScore
@@ -318,7 +318,7 @@ Usage
    X, y = load_mocap(trial=0)
 
    # Change point evaluation: indices without 0 and n on both sides
-   y_pred_cps = DynpDetector(n_cps=len(extract_cps(y))).fit_predict(X)
+   y_pred_cps = PeltDetector(pen_scale="bic").fit_predict(X)
    f1 = F1Score(margin=0.01)  # a float margin is a fraction of n_timepoints
    result = f1.compute(extract_cps(y), y_pred_cps, n_timepoints=len(y))
    print(result["score"], result["precision"], result["recall"])
@@ -330,3 +330,8 @@ Usage
 
 See :doc:`guides/getting-started` for end-to-end examples that combine
 detectors and metrics.
+
+.. toctree::
+   :maxdepth: 1
+
+   guides/recording-evaluation

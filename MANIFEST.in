@@ -1,6 +1,7 @@
 include LICENSE
 include README.md
 recursive-include docs *.rst *.md *.png *.svg
+include examples/recording_evaluation.py
 recursive-include tsseg *.py *.c *.h *.json *.yaml
 prune docs/_build
 prune build
