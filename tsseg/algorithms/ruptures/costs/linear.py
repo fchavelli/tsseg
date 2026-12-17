@@ -34,5 +34,10 @@ class CostLinear(BaseCost):
             raise NotEnoughPoints
         y = self.signal[start:end]
         X = self.covar[start:end]
-        _, residuals, _, _ = lstsq(X, y, rcond=None)
-        return float(residuals.sum() if residuals.size else 0.0)
+        coefficients, residuals, rank, _ = lstsq(X, y, rcond=None)
+        if residuals.size:
+            return float(residuals.sum())
+        # An empty residual array also occurs when the design cannot interpolate y.
+        if rank == len(y):
+            return 0.0
+        return float(np.square(y - X @ coefficients).sum())
