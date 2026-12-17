@@ -42,10 +42,10 @@ Parameters
    * - ``classifier``
      - str
      - ``"rocket"``
-     - aeon time series classifier: ``"rocket"``, ``"mrhydra"``
-       (MultiRocket-Hydra), ``"weasel"`` (WEASEL 2.0), ``"quant"``, ``"rdst"``,
-       ``"proximityforest"``, ``"freshprince"`` or ``"inception"`` (needs
-       ``aeon[dl]``).
+     - aeon time series classifier. Options are ``"rocket"``, ``"mrhydra"``
+       (MultiRocket-Hydra, requires ``tsseg[torch]``), ``"weasel"``
+       (WEASEL 2.0), ``"quant"``, ``"rdst"``, ``"proximityforest"``,
+       ``"freshprince"`` and ``"inception"`` (requires ``aeon[dl]``).
    * - ``merge_score``
      - str
      - ``"cgain"``

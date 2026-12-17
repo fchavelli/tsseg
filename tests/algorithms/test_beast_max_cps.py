@@ -127,8 +127,6 @@ def test_seasonal_series_keeps_the_strongest_seasonal_change():
         env=env,
         timeout=600,
     )
-    if result.returncode < 0:  # killed by a signal: a Rbeast crash, not a result
-        pytest.skip(f"Rbeast killed the child process (signal {-result.returncode})")
-    assert result.returncode == 0, result.stderr
+    assert result.returncode == 0, (result.returncode, result.stderr[-3000:])
     (cp,) = json.loads(result.stdout.strip().splitlines()[-1])
     assert abs(cp - 360) <= 5
