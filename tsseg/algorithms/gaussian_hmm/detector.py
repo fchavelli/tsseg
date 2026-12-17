@@ -232,12 +232,25 @@ class GaussianHMMDetector(BaseSegmenter):
 
     # ------------------------------------------------------------------ helpers
 
-    def _prepare(self, X):
+    def _prepare(self, X, *, fitting=False):
         X = np.asarray(X, dtype=float)
         if X.ndim == 1:
             X = X[:, None]
+        d = X.shape[1]
+        if not fitting and d != self.means_.shape[1]:
+            raise ValueError(
+                f"X has {d} channels, but GaussianHMMDetector was fitted on "
+                f"{self.means_.shape[1]}"
+            )
+        if not np.isfinite(X).all():
+            raise ValueError("GaussianHMMDetector requires finite values in X")
         if self.normalize:
-            X = (X - self._mean) / self._scale
+            with np.errstate(over="raise", invalid="raise"):
+                if fitting:
+                    self._mean = X.mean(axis=0)
+                    scale = X.std(axis=0)
+                    self._scale = np.where(scale > 0, scale, 1.0)
+                X = (X - self._mean) / self._scale
         return np.ascontiguousarray(X)
 
     def _init_params(self, X, K, seed):
@@ -297,13 +310,7 @@ class GaussianHMMDetector(BaseSegmenter):
                 RuntimeWarning,
                 stacklevel=2,
             )
-        X = np.asarray(X, dtype=float)
-        if X.ndim == 1:
-            X = X[:, None]
-        self._mean = X.mean(axis=0)
-        scale = X.std(axis=0)
-        self._scale = np.where(scale > 0, scale, 1.0)
-        X = self._prepare(X)
+        X = self._prepare(X, fitting=True)
         n, d = X.shape
         rng = np.random.default_rng(self.random_state)
 
@@ -337,13 +344,6 @@ class GaussianHMMDetector(BaseSegmenter):
         return self
 
     def _predict(self, X):
-        X = np.asarray(X, dtype=float)
-        d = 1 if X.ndim == 1 else X.shape[1]
-        if d != self.means_.shape[1]:
-            raise ValueError(
-                f"X has {d} channels, but GaussianHMMDetector was fitted on "
-                f"{self.means_.shape[1]}"
-            )
         X = self._prepare(X)
         log_b = _diag_log_density(X, self.means_, self.variances_)
         path = viterbi(log_b, _log(self.startprob_), _log(self.transmat_))

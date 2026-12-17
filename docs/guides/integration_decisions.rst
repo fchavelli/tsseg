@@ -56,7 +56,11 @@ Correctness and compatibility
 Accepted scope and evidence follow-ups
 --------------------------------------
 
-* **GaussianHMM:** plain diagonal-emission HMM without durations. Flicker and
+* **GaussianHMM:** infinite observations and nonfinite path scores could
+  silently produce labels. Finite input checks and likelihood and Viterbi
+  regressions in ``test_gaussian_hmm.py`` cover this inference defect. Rerun
+  affected fits and predictions at a representable scale. Retain the plain
+  diagonal-emission HMM without durations. Flicker and
   cap saturation are suitability limits; sticky/duration models are extensions.
 * **RuLSIF:** retain the upstream-equivalent estimator; freeze protocol,
   alignment, alpha and calibration before investigating the paper AUC gap.
