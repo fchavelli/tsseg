@@ -126,9 +126,16 @@ Online semantics and calibration
 * **NEWMA:** retain formula-derived forgetting rates and excursion-start alarm
   positions. Resolve event-rate versus flagged-point calibration and scope
   random-feature/bandwidth/warm-up choices.
-* **mSSA-CPD:** keep experimental/unverified-reproduction scope; freeze noise/CV/
-  rank/base/restart interpretations and investigate several datasets/seeds.
-  Alarm times are not retrospective boundaries; do not relax tolerances.
+* **mSSA-CPD:** evidence gap. The :ref:`mssa-mixed-evidence` freezes the
+  generator, rank rule, noise estimate, cross-validation folds, base size and
+  restart convention for a seeded experiment. Independent numerical checks
+  agree on calibration, CUSUM and alarm times. Mean F1 on the five changed
+  series is 0.361 / 0.333 for fixed / moving, versus 0.740 / 0.856 in Table 3.
+  The fixed base also alarms on all five paired controls. Keep the detector
+  experimental and interpret its positions as alarm times. The detector
+  maintainer should revisit the reproduction when the original generator and
+  calibration protocol are available, and evaluate quality on held-out
+  recorded data before changing defaults.
 * **OCD:** Gaussian mean/diagonal assumptions remain. Document estimated-baseline
   and multi-change restart adaptations; measure run length/localization
   separately. Baseline modes and calibration persistence remain open.
