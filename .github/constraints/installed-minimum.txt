@@ -1,0 +1,14 @@
+# Older core stacks for the installed-package smoke tests.
+# The markers reflect the wheel cohorts for newer Python versions.
+# These CI constraints are separate from the published requirements.
+numpy==1.26.4 ; python_version < "3.13"
+numpy==2.3.5 ; python_version >= "3.13"
+pandas==2.1.4 ; python_version < "3.13"
+pandas==2.3.3 ; python_version >= "3.13"
+scipy==1.15.1 ; python_version < "3.13"
+scipy==1.16.3 ; python_version >= "3.13"
+scikit-learn==1.6.1 ; python_version < "3.13"
+scikit-learn==1.7.2 ; python_version == "3.13"
+scikit-learn==1.8.0 ; python_version >= "3.14"
+statsmodels==0.14.5 ; python_version < "3.14"
+statsmodels==0.14.6 ; python_version >= "3.14"

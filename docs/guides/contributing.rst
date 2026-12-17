@@ -101,6 +101,11 @@ with its base branch, a push to ``main`` with the last commit whose CI run
 succeeded; tags always run the tests. Lint and the documentation build always
 run.
 
+The installed-package jobs also run when the getting-started guide changes,
+because they execute its Python examples. The
+:doc:`installation guide <installation>` lists the platform and dependency
+profiles those jobs cover.
+
 When adding a new feature, please include relevant tests in ``tests/``.
 If adding a new algorithm, ensure it passes the common estimator checks (see :doc:`../detectors/index`).
 
@@ -252,17 +257,31 @@ directory reports the warnings of unchanged files, as the fresh CI build does.
 Packaging
 ---------
 
-The packages published on PyPI are built by the CI, from a fresh checkout,
-when a ``v*`` tag is pushed. A build from a working copy can ship more:
-setuptools packages every ``tsseg*`` package it finds on disk, git-ignored
-folders included. To see what a release of a commit contains, build it from
-an export of that commit (``build`` is in the ``dev`` extra):
+CI builds a source distribution and its wheel from one Git export. The
+installed-package jobs download the pair and install each file in a separate
+virtual environment outside the checkout. They verify the import location and
+artifact digest, run ``pip check``, check the base imports and bundled MoCap
+trials, and execute the getting-started examples. On a ``v*`` tag, the PyPI
+job still builds its own distributions in a separate checkout.
+
+Setuptools can include git-ignored folders it finds under ``tsseg*`` in
+a working copy. Build from an export of the intended commit. Run the
+following commands in that commit's checkout with ``build`` installed.
 
 .. code-block:: bash
 
-    src=$(mktemp -d)
-    git archive HEAD | tar -x -C "$src"
-    python -m build "$src" --outdir dist
+    scratch=$(mktemp -d)
+    mkdir "$scratch/source"
+    git archive HEAD | tar -x -C "$scratch/source"
+    python -m build --outdir "$scratch/dist" "$scratch/source"
+    python .github/scripts/smoke_install.py "$scratch/dist" --dependencies current
+    python .github/scripts/smoke_install.py "$scratch/dist" --dependencies minimum
+
+The script uses the invoking Python version for both virtual environments.
+The minimum profile pins the five direct dependencies in
+``.github/constraints/installed-minimum.txt`` for CPython 3.10 through 3.14.
+Use the current profile to test pip's unconstrained resolution for that
+interpreter.
 
 Besides the code, the wheel carries the data files that
 ``[tool.setuptools.package-data]`` selects in ``pyproject.toml``: the MoCap
