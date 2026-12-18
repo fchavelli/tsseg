@@ -407,11 +407,14 @@ Each detector also cites its original paper on its
 
 ## License
 
-tsseg is released under the [AGPL-3.0](https://github.com/fchavelli/tsseg/blob/main/LICENSE).
+TSSEG's own code is released under the [AGPL-3.0](https://github.com/fchavelli/tsseg/blob/main/LICENSE).
 
 ### Third-party components
 
-Several algorithms bundle adapted or vendored code under their own licenses.
+Several algorithms and metrics bundle adapted or vendored code. uGLAD has
+non-commercial terms. Redistribution permission is unverified for AutoPlait,
+the E2USD-specific code, ESPRESSO, TIRE and TS-CP². Their files ship in the wheel
+with every installation, including installations without optional dependencies.
 
 <details>
 <summary>Components, licenses and sources</summary>
@@ -445,6 +448,7 @@ Several algorithms bundle adapted or vendored code under their own licenses.
 | `time2state/` | MIT; parts Apache-2.0 and MIT | [Lab-ANT/Time2State](https://github.com/Lab-ANT/Time2State); parts from [White-Link/UnsupervisedScalableRepresentationLearningTimeSeries](https://github.com/White-Link/UnsupervisedScalableRepresentationLearningTimeSeries) and [locuslab/TCN](https://github.com/locuslab/TCN) |
 | `tire/` | not specified | [De Ryck, De Vos & Bertrand (KU Leuven)](https://github.com/deryckt/TIRE) |
 | `tscp2/` | not specified | [Cruise Research Group](https://github.com/cruiseresearchgroup/TSCP2) |
+| `metrics/` (weighted state scores, change point F1 and Covering) | BSD-3-Clause and MIT | [scikit-learn, TSSB and TCPDBench notices](tsseg/metrics/LICENSE) |
 
 Each directory above that bundles code under a published license contains a
 copy of it (`LICENSE`, or `LICENCE` in `patss/`). The aeon license is copied in

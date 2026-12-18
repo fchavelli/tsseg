@@ -17,7 +17,11 @@ As labeled data does not seem to be available on the website, this project uses 
 
 ## Labeling
 
-The labels for this subset were hard-coded in the source code of Time2State (Wang et al., 2023). An attempt was made to label the remaining time series from this subject, but they appeared to contain errors, with some variables not behaving as expected. This is likely the reason they were originally excluded.
+Eight trials match the hard-coded label table in Time2State (Wang et al., 2023).
+In trial `03`, the end index for label `4` is `5455` in the bundled CSV and
+`5372` in that table. [Time2State label table](https://github.com/Lab-ANT/Time2State/blob/fccb11cd00d7f427e673c5237b19fce6adeee103/experiments/exp_of_Time2State.py#L25-L33).
+
+An attempt was made to label the remaining time series from this subject, but they appeared to contain errors, with some variables not behaving as expected. This is likely the reason they were originally excluded.
 
 ## Preprocessing
 
@@ -25,15 +29,11 @@ For each body part, the original data provides 3 axes of rotation. In this subse
 
 ## License and Terms of Use
 
-The data is provided under a custom permissive license with an attribution requirement. The specific terms are as follows:
-
--   This data is free for use in research projects.
--   You may include this data in commercially-sold products, but you may not resell this data directly, even in converted form.
--   If you publish results obtained using this data, the creators request that you send the citation of your published paper to `jkh+mocap@cs.cmu.edu` and add the following text to your acknowledgments section:
-    > The data used in this project was obtained from mocap.cs.cmu.edu.
-    > The database was created with funding from NSF EIA-0196217.
-
-**Source:** Carnegie Mellon University - CMU Graphics Lab - motion capture library.
+The [recording terms and requested acknowledgement](mocap/NOTICE.txt) ship
+alongside the CSVs. CMU permits redistribution and prohibits direct resale of
+the motion data, including converted versions. The original state annotation
+rights are under review. [CMU database](https://mocap.cs.cmu.edu/)
+and [CMU redistribution FAQ](https://mocap.cs.cmu.edu/faqs.php).
 
 ## Usage in previous work
 
