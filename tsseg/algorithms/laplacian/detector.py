@@ -73,6 +73,11 @@ class LaplacianDetector(BaseSegmenter):
 
     Notes
     -----
+    Input must contain at least one time point and one channel of finite real
+    values. Standardisation uses the whole recording and ignores constant
+    channels. Points through the first frame centre share its label, and
+    points from the last frame centre share that frame's label.
+
     Steps (librosa example "Laplacian segmentation" [2]_, msaf ``scluster``
     defaults [3]_): per-channel standardisation; frames of ``window_size``
     points every ``step`` points; mutual k-NN recurrence affinity between
@@ -128,9 +133,9 @@ class LaplacianDetector(BaseSegmenter):
       ``k``. The rule above was selected on held-out TSB-SEG series (Louvain
       graph with ``2 ceil(sqrt(N))`` neighbours, no diagonal filter, no path
       edges; silhouette with cosine distance, on at most 2000 frames);
-    - degenerate inputs: a single state when there are fewer than 6 frames
-      or all frames are identical (constant series); the path graph alone
-      when no pair of frames is a recurrence link.
+    - degenerate inputs: a single state when there are fewer than 6 complete
+      frames or all frame features are identical, including in guided mode;
+      the path graph alone when no pair of frames is a recurrence link.
 
     Defaults ``feature="spec"``, ``window_size=128``, ``step=16`` were
     declared before an evaluation on the 592 series of TSB-SEG; with them,
@@ -241,8 +246,18 @@ class LaplacianDetector(BaseSegmenter):
         X = np.asarray(X, dtype=float)
         if X.ndim == 1:
             X = X[:, None]
-        sd = X.std(axis=0)
-        X = (X - X.mean(axis=0)) / np.where(sd > 0, sd, 1.0)
+        low, high = X.min(axis=0), X.max(axis=0)
+        if not (np.isfinite(low).all() and np.isfinite(high).all()):
+            raise ValueError("LaplacianDetector requires finite input values.")
+        varying = low != high
+        if not varying.all():
+            # Keep constant columns out of the distances, including the
+            # nonzero placeholder used for entirely zero feature vectors.
+            X = X[:, varying] if varying.any() else np.zeros_like(X[:, :1])
+        # An infinite scale would turn a varying channel into all zeros.
+        with np.errstate(over="raise", invalid="raise"):
+            sd = X.std(axis=0)
+            X = (X - X.mean(axis=0)) / np.where(sd > 0, sd, 1.0)
         n_eig = max(int(self.max_states), int(self.n_states or 0)) + 1
         emb = laplacian_embedding(
             X,

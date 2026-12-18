@@ -20,6 +20,14 @@ Correctness and compatibility
   window estimation unless all channels are constant. Recompute results on
   such inputs; this does not resolve the known mean-shift quality limitation
   of z-normalized subsequences.
+* **Laplacian input handling:** drop constant channels before standardisation
+  and frame construction. Rounded standard deviations and extra coordinates
+  in zero-feature placeholders previously changed graph weights and labels.
+  Zero complete frames now take the existing single-state fallback, and
+  infinite samples raise before frame construction. Standardisation overflow
+  now raises instead of erasing variation. Recompute guided and
+  inferred results for series with constant channels. The nearest-frame
+  edge support and cosine affinity remain the accepted model choices.
 * **E-Agglo selection (PR 216):** accepted departure from ``ecp``: exact ties
   in the objective select the later merge step, with fewer change points.
   A final single circular cluster has no boundary. Constant-series and

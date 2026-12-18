@@ -93,15 +93,15 @@ def frame_features(W: np.ndarray, feature: str) -> np.ndarray:
     and the signed ``log(1 + |DC|)`` (phase-invariant, the role the
     constant-Q spectrum plays for audio); ``"raw"``: the window itself.
     """
-    N = W.shape[0]
+    N, w, d = W.shape
     if feature == "raw":
-        return W.reshape(N, -1)
+        return W.reshape(N, w * d)
     if feature == "spec":
         S = np.fft.rfft(W, axis=1)  # (N, w // 2 + 1, d)
         mag = np.log1p(np.abs(S[:, 1:, :]))
         dc = S[:, :1, :].real
         dc = np.sign(dc) * np.log1p(np.abs(dc))
-        return np.concatenate([dc, mag], axis=1).reshape(N, -1)
+        return np.concatenate([dc, mag], axis=1).reshape(N, (w // 2 + 1) * d)
     raise ValueError(f"Unknown feature {feature!r}: expected 'spec' or 'raw'.")
 
 
