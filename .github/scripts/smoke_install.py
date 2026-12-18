@@ -1,6 +1,7 @@
 """Install and test each package archive in its own external virtualenv."""
 
 import argparse
+import hashlib
 import os
 import subprocess
 import tempfile
@@ -23,6 +24,9 @@ def smoke_install(artifact: Path, constraints: list[str]) -> None:
         venv.create(environment, with_pip=True)
         executable = "Scripts/python.exe" if os.name == "nt" else "bin/python"
         python = [str(environment / executable), "-I"]
+        # Older pip versions only record a hash in direct_url.json when the
+        # archive URL specifies one. Make pip verify the digest during install.
+        digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
         subprocess.run(
             [
                 *python,
@@ -32,7 +36,7 @@ def smoke_install(artifact: Path, constraints: list[str]) -> None:
                 "install",
                 "--only-binary=:all:",
                 *constraints,
-                str(artifact),
+                f"{artifact.as_uri()}#sha256={digest}",
             ],
             cwd=work,
             check=True,
