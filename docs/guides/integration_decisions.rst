@@ -20,7 +20,7 @@ Correctness and compatibility
   window estimation unless all channels are constant. Recompute results on
   such inputs; this does not resolve the known mean-shift quality limitation
   of z-normalized subsequences.
-* **Laplacian input handling:** drop constant channels before standardisation
+* **Laplacian input handling (PR 242):** drop constant channels before standardisation
   and frame construction. Rounded standard deviations and extra coordinates
   in zero-feature placeholders previously changed graph weights and labels.
   Zero complete frames now take the existing single-state fallback, and
@@ -64,7 +64,7 @@ Correctness and compatibility
 Accepted scope and evidence follow-ups
 --------------------------------------
 
-* **GaussianHMM:** infinite observations and nonfinite path scores could
+* **GaussianHMM (PR 240):** infinite observations and nonfinite path scores could
   silently produce labels. Finite input checks and likelihood and Viterbi
   regressions in ``test_gaussian_hmm.py`` cover this inference defect. Rerun
   affected fits and predictions at a representable scale. Retain the plain
@@ -127,7 +127,7 @@ Online semantics and calibration
 * **BOCDOnline:** separated MAP-run-start acceptance and accepted-run posterior
   mass are the adapter, not constant-hazard reset mass. State Gaussian/channel
   assumptions, raw-unit priors and pruning limits; distinguish offline MAP.
-* **Finite-horizon evidence:** :doc:`online_calibration` records explicit
+* **Finite-horizon evidence (PR 248):** :doc:`online_calibration` records explicit
   FOCuS, GridCP and NEWMA settings for held-out synthetic streams, including
   unmatched regimes and transfer to stress nulls. The settings are opt-in
   candidates. Calibration for deployment on recorded streams remains open.
@@ -143,7 +143,7 @@ Online semantics and calibration
 * **NEWMA:** retain formula-derived forgetting rates and excursion-start alarm
   positions. Resolve event-rate versus flagged-point calibration and scope
   random-feature/bandwidth/warm-up choices.
-* **mSSA-CPD:** evidence gap. The :ref:`mssa-mixed-evidence` freezes the
+* **mSSA-CPD (PR 247):** evidence gap. The :ref:`mssa-mixed-evidence` freezes the
   generator, rank rule, noise estimate, cross-validation folds, base size and
   restart convention for a seeded experiment. Independent numerical checks
   agree on calibration, CUSUM and alarm times. Mean F1 on the five changed
@@ -168,7 +168,7 @@ Online semantics and calibration
 Shared follow-ups
 -----------------
 
-**Linear segment costs:** an empty least-squares residual summary could hide
+**Linear segment costs (PR 241):** an empty least-squares residual summary could hide
 a change when regressors were redundant. The explicit residual calculation
 preserves the least-squares objective. The duplicate-intercept regression in
 ``test_linear_cost.py`` checks both PELT and DynP. Rerun affected linear

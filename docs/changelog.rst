@@ -9,9 +9,56 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
-* ``tsseg.testing.check_segmenter`` checks estimator and stream contracts on
+Detector corrections
+~~~~~~~~~~~~~~~~~~~~
+
+* ``GaussianHMMDetector`` rejects infinite observations and raises if
+  normalization overflows or inference yields no finite likelihood or
+  Viterbi path score. Older versions could return plausible labels in
+  these cases. Discard affected labels and scores and rerun with finite
+  observations at a representable scale (PR 240).
+* PELT, DynP, BinSeg, BottomUp and Window now compute the residual sum of
+  squares for ``model="linear"`` even when NumPy omits the residual summary.
+  Earlier versions could report zero cost for segments with redundant
+  regressors. Recompute affected segmentations and their scores (PR 241).
+* ``LaplacianDetector`` ignores constant channels and returns one state when
+  a nonempty series is too short to form a frame. Infinite input raises
+  ``ValueError``. Standardisation overflow raises ``FloatingPointError``.
+  Recompute guided and inferred results on series with constant channels,
+  retry failed short series and rescale inputs that overflow (PR 242).
+
+Tools and data
+~~~~~~~~~~~~~~
+
+* ``tsseg.testing.check_segmenter`` checks estimator and streaming contracts on
   user-supplied series. See the :ref:`third-party example
-  <checking-third-party-segmenter>` for usage.
+  <checking-third-party-segmenter>` for usage (PR 239).
+* The package includes the scikit-learn, TSSB and TCPDBench notices for
+  adapted metrics and CMU's recording terms for the MoCap trials. Metric
+  scores and data values are unchanged (PR 243).
+* :func:`tsseg.data.synthetic.make_synthetic_series` generates seeded
+  examples for five kinds of change, A–B–A recurrence and stationary
+  noise. It returns ``(X, y)`` in the same layout as ``load_mocap`` (PR 244).
+
+Guides and verification
+~~~~~~~~~~~~~~~~~~~~~~~
+
+* The :doc:`recording evaluation guide <guides/recording-evaluation>` shows
+  grouped selection, scoring with multiple raters and missing annotations,
+  fixed guidance budgets and causal alarm replay. Label results that use
+  counts derived from evaluation annotations as oracle results (PR 245).
+* :doc:`guides/detector-resources` reports measured runtime and peak memory
+  and explains retained inputs, histories and event logs (PR 246).
+* The :doc:`mSSA-CPD page <detectors/mssa>` reports a seeded Mixed recreation,
+  paired no-change controls and the remaining gap to Table 3 (PR 247).
+* The :doc:`online alarm guide <guides/online_calibration>` gives opt-in
+  FOCuS, GridCP and NEWMA settings for specific synthetic horizons with
+  held-out alarm risk, missed changes and timing (PR 248).
+* :doc:`guides/segmentation-questions` compares offline changes, recurring
+  states and timely alarms on one synthetic series (PR 249).
+* CI checks wheel and source installs on Linux, Windows and macOS. A separate
+  workflow tests optional numerical backends and core-only imports. Skips
+  in these backend checks fail the job (PRs 250 and 251).
 
 0.5.2 (2026-12-16)
 ------------------
