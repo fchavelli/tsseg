@@ -89,6 +89,10 @@ segmentation. For unsupervised use, choose a detector with the
 uses a specified count (`n_cps=1` by default); omitting it does not make the
 detector unsupervised.
 
+Supply a count from a protocol or other information available at prediction
+time. See [Comparing detectors across recordings](recording-evaluation) for
+an example with a fixed review budget and held-out evaluation.
+
 ## Running the test suite
 
 To ensure your environment is healthy (the full suite takes a long time; select
