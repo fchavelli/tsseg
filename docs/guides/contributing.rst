@@ -90,11 +90,30 @@ in ``PYTEST_ARGS``:
 
     make test PYTEST_ARGS="tests/algorithms -k PeltDetector"
 
-Tests whose optional dependency is not installed are skipped. The CI installs
-``pip install -e .[dev,aeon,prophet,tglad,beast,changeforest,fluss,l1tf]``, so it
-skips the TensorFlow-based detectors among others.
+The general suite can skip tests for missing optional dependencies.
+A separate workflow runs on pull requests that touch the package, tests,
+dependency declarations or the workflow itself. It also runs on manual
+request. Each numerical extra has a Linux job on Python 3.12 with its
+own installation and test selection. These jobs cover the separate TS-CP² and
+SNLDS TensorFlow stacks, PyTorch and tGLAD, Numba, Rbeast, changeforest, stumpy,
+OSQP, aeon and Prophet. The aeon job also installs CPU PyTorch for CLaP's
+MultiRocket-Hydra classifier. A skipped or expected-failure test fails the job.
+The Rbeast seasonal and CPU-affinity checks run in child processes and report
+child failures.
 
-The CI skips the test job when only documentation changed: files under
+Use the same runner locally with the extra and the selected test files or
+node IDs from ``.github/workflows/optional-backends.yml``.
+
+.. code-block:: bash
+
+    python -m pip install -e ".[snlds]" "pytest>=8.0"
+    python .github/scripts/run_required_tests.py tests/algorithms/test_snlds_numerics.py
+
+A separate job installs the core package and pytest in a fresh environment.
+It sets ``TSSEG_TEST_NO_EXTRAS=1`` for ``tests/test_optional_dependencies.py``
+to check actual dependency absence, detector imports and installation hints.
+
+The main workflow skips the test job when only documentation changed: files under
 ``docs/`` (except ``docs/examples/``, whose data the tests check) or
 ``assets/``, Markdown files and ``CITATION.cff``. A pull request is compared
 with its base branch, a push to ``main`` with the last commit whose CI run

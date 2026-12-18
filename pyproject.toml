@@ -64,6 +64,8 @@ tscp2 = [
     "keras-tcn>=3.5.0,<3.6,!=3.5.7",
 ]
 snlds = [
+    # TensorFlow Probability imports distutils.version, removed in Python 3.12.
+    "setuptools>=68; python_version >= '3.12'",
     "tensorflow>=2.16",
     "tensorflow-probability>=0.24",
     "tf-keras>=2.16",
