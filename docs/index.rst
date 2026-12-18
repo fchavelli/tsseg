@@ -344,6 +344,7 @@ tsseg: time series segmentation in Python
    taxonomy
    guides/detector-resources
    evaluation
+   guides/online_calibration
    datasets
    changelog
    guides/contributing
