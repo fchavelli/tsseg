@@ -12,5 +12,10 @@ numba is installed) for the ``l1``, ``l2``, ``rbf`` and ``cosine`` costs: the
 kernel costs never build the :math:`n \times n` Gram matrix, and both backends
 return the same segmentation.
 
+With ``model="linear"``, the first channel is the response and the other
+channels are the regressors. Include a column of ones to fit an intercept.
+The segment cost is the residual sum of squares, including for rank-deficient
+designs and segments with no more observations than regressors.
+
 **Implementation:** Vendored from `ruptures <https://github.com/deepcharles/ruptures>`_.
 BSD 2-Clause.

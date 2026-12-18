@@ -148,6 +148,12 @@ Online semantics and calibration
 Shared follow-ups
 -----------------
 
+**Linear segment costs:** an empty least-squares residual summary could hide
+a change when regressors were redundant. The explicit residual calculation
+preserves the least-squares objective. The duplicate-intercept regression in
+``test_linear_cost.py`` checks both PELT and DynP. Rerun affected linear
+segmentations and derived scores. No other cost model changes.
+
 **Ruptures wrapper cloning:** normalizing ``cost_params`` in the constructor
 violated scikit-learn's clone contract for PELT, BinSeg, BottomUp, DynP and
 Window. The constructors retain the supplied object and let the cost factory
