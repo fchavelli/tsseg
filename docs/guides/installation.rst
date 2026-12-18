@@ -11,6 +11,32 @@ Most detectors work with this alone. Those built on heavier libraries need an
 extra, for instance ``pip install "tsseg[torch]"``, or all of them at once with
 ``pip install "tsseg[all]"``.
 
+Platform coverage
+-----------------
+
+The wheel contains platform-independent Python code and data. Installing it
+also requires compatible builds of NumPy, pandas, SciPy, scikit-learn
+and statsmodels. The installed-package CI matrix exercises the wheel and
+source distribution with the following CPython versions and core dependencies.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Runner
+     - CPython
+     - Dependencies
+   * - Linux
+     - 3.10 through 3.14
+     - Current and minimum CI profiles
+   * - Windows and macOS
+     - 3.10 and 3.14
+     - Current profile
+
+The current profile uses pip's compatible releases. The minimum profile
+selects older core versions for each Python range through CI constraints.
+The published core requirements are unversioned.
+Optional extras have their own Python and platform availability.
+
 Optional extras
 ---------------
 

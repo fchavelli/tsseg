@@ -38,6 +38,7 @@ jobs:
       actions: read
     outputs:
       code: ${{ steps.filter.outputs.code }}
+      installed: ${{ steps.filter.outputs.installed }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -61,20 +62,27 @@ jobs:
           if [ -z "$base" ]; then
             echo "No base to compare with: the tests run."
             echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "installed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           files=$(git diff --no-renames --name-only "$base" HEAD)
           code=false
+          installed=false
           while IFS= read -r file; do
             case "$file" in
               "") ;;
+              docs/guides/getting-started.md) installed=true ;;  # executed from the installed package
               docs/examples/*) code=true ;;  # example data, checked by the tests
               docs/* | assets/* | *.md | CITATION.cff) ;;
               *) code=true ;;
             esac
           done <<< "$files"
-          printf 'Changed since %s:\n%s\n\ncode=%s\n' "$base" "$files" "$code"
+          if [ "$code" = true ]; then
+            installed=true
+          fi
+          printf 'Changed since %s:\n%s\n\ncode=%s\ninstalled=%s\n' "$base" "$files" "$code" "$installed"
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "installed=$installed" >> "$GITHUB_OUTPUT"
 
   # ── Tests ─────────────────────────────────────────────────────────
   test:
@@ -100,6 +108,82 @@ jobs:
 
       - name: Run tests
         run: pytest --tb=short -q
+
+  # ── Build one wheel and one source distribution ────────────────────
+  package:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.installed != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - run: python -m pip install build
+
+      - name: Build distributions from the Git archive
+        shell: bash
+        run: |
+          source_dir=$(mktemp -d)
+          source_tar="$RUNNER_TEMP/tsseg-source.tar"
+          dist="$RUNNER_TEMP/tsseg-dist"
+          git archive --format=tar HEAD > "$source_tar"
+          tar -xf "$source_tar" -C "$source_dir"
+          SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
+          export SOURCE_DATE_EPOCH
+          python -m build --outdir "$dist" "$source_dir"
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: tsseg-distributions
+          path: ${{ runner.temp }}/tsseg-dist
+          if-no-files-found: error
+
+  installed:
+    name: Installed distributions (${{ matrix.os }}, ${{ matrix.python-version }}, ${{ matrix.dependencies }})
+    needs: [changes, package]
+    if: >-
+      ${{ !cancelled() && needs.package.result == 'success' &&
+      needs.changes.outputs.installed != 'false' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        dependencies: [minimum, current]
+        include:
+          - os: windows-latest
+            python-version: "3.10"
+            dependencies: current
+          - os: windows-latest
+            python-version: "3.14"
+            dependencies: current
+          - os: macos-latest
+            python-version: "3.10"
+            dependencies: current
+          - os: macos-latest
+            python-version: "3.14"
+            dependencies: current
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tsseg-distributions
+          path: ${{ runner.temp }}/tsseg-dist
+
+      - name: Install and exercise both distributions
+        run: python .github/scripts/smoke_install.py "${{ runner.temp }}/tsseg-dist" --dependencies ${{ matrix.dependencies }}
 
   # ── Build docs ────────────────────────────────────────────────────
   docs:
