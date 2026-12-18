@@ -67,6 +67,8 @@ def forward_backward(log_b, log_pi, log_a):
                 tmp[i] = la[t - 1, i] + log_a[i, j]
             la[t, j] = _logsumexp(tmp) + log_b[t, j]
     loglik = _logsumexp(la[n - 1])
+    if not np.isfinite(loglik):
+        raise FloatingPointError("Gaussian HMM has no finite log-likelihood")
     for k in range(K):
         lb[n - 1, k] = 0.0
     for t in range(n - 2, -1, -1):
@@ -110,13 +112,15 @@ def viterbi(log_b, log_pi, log_a):
             psi[t, j] = arg
         for k in range(K):
             delta[k] = new[k]
-    path = np.empty(n, dtype=np.int64)
     best = -np.inf
     arg = 0
     for k in range(K):
         if delta[k] > best:
             best = delta[k]
             arg = k
+    if not np.isfinite(best):
+        raise FloatingPointError("Gaussian HMM has no finite Viterbi path score")
+    path = np.empty(n, dtype=np.int64)
     path[n - 1] = arg
     for t in range(n - 1, 0, -1):
         path[t - 1] = psi[t, path[t]]
