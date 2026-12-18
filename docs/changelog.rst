@@ -9,6 +9,10 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+* ``tsseg.testing.check_segmenter`` checks estimator and stream contracts on
+  user-supplied series. See the :ref:`third-party example
+  <checking-third-party-segmenter>` for usage.
+
 0.5.2 (2026-12-16)
 ------------------
 

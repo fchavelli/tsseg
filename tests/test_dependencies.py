@@ -14,6 +14,7 @@ import subprocess
 import sys
 import warnings
 from functools import cache
+from importlib.metadata import requires
 from pathlib import Path
 
 import pytest
@@ -41,7 +42,7 @@ MODULE_OF_DISTRIBUTION = {"scikit-learn": "sklearn"}
 # Libraries that are not on PyPI, hence in no extra.
 NOT_ON_PYPI = {"npbad"}  # PatssDetector
 # Import name -> the declared distribution that installs it as a dependency.
-INSTALLED_WITH = {"threadpoolctl": "scikit-learn"}
+INSTALLED_WITH = {"joblib": "scikit-learn", "threadpoolctl": "scikit-learn"}
 
 _PROJECT = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]
 _EXTRAS = _PROJECT["optional-dependencies"]
@@ -113,6 +114,13 @@ def _tracked_sources() -> list[Path]:
     except (OSError, subprocess.CalledProcessError):
         pytest.skip("git cannot list the tracked files (not a git checkout)")
     return [ROOT / name for name in listing.split("\0") if name]
+
+
+@pytest.mark.parametrize(("module", "parent"), INSTALLED_WITH.items())
+def test_transitive_import_is_required_by_parent(module, parent):
+    """A transitive import needs an unconditional dependency of its parent."""
+    required = {_distribution(req) for req in requires(parent) or () if ";" not in req}
+    assert _normalise(module) in required
 
 
 def test_every_imported_library_is_installable():
