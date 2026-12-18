@@ -146,8 +146,8 @@ Implementation notes
 - Reimplemented from the paper and its supplementary material; the authors
   published no code for the change point detector. Tests compare the
   statistic, at every point, with a direct implementation of Algorithms 1
-  and 2, and the data-driven values with a direct implementation of
-  Appendix D.1.
+  and 2 using TSSEG's calibration and restart choices, and check the
+  data-driven values against the interpretation of Appendix D.1 below.
 - The position and the detection time of an event are both the stopping
   time :math:`\hat\tau`, the paper's estimate (its F1 scores compare it with
   the labelled changes); the event score is :math:`y(\hat\tau)`.
@@ -181,8 +181,39 @@ Implementation notes
   The gap comes mostly from missed changes: on the re-created series, rule
   (57) keeps one dimension, which leaves the slope of the slow harmonics in
   the complement and raises the data-driven threshold; with the paper's
-  alternative ``rank=3``, Energy reaches 0.744 / 0.757. On the multivariate
-  Mixed dataset (100 channels), 0.40 / 0.33 against 0.740 / 0.856.
+  alternative ``rank=3``, Energy reaches 0.744 / 0.757.
+
+.. _mssa-mixed-evidence:
+
+Multivariate Mixed recreation
+-----------------------------
+
+The same test module recreates five 1,000-sample, 100-channel series from
+Appendix D.3 with seeds 0–4. It uses the linear trend as written, holds the
+channel mixtures fixed within each series and redraws the harmonic parameters
+at four equally spaced changes. The experiment sets ``base_size=120`` from
+the known spacing, follows TSSEG's data-driven calibration and scores alarm
+times with the paper's 10-sample matching margin and initial true positive.
+
+The mean F1 is **0.361** for mSSA and **0.333** for mSSA-MW. Table 3 reports
+0.740 and 0.856 for the paper's runs. The fixed base matches three of 20
+labeled changes and emits 11 unmatched alarms. The moving base emits zero
+alarms. In paired controls with the first segment's harmonic parameters held
+throughout, mSSA raises alarms in all five series and mSSA-MW raises none.
+These values describe the seeded recreation with its fixed horizon and
+noise variance of 49. The realized input series and calibration split of
+the published scores remain open questions.
+
+The numerical check builds the subspace using a QR factorization of the
+transposed Page matrix and an SVD of the resulting triangular matrix. It
+computes the projection residual and CUSUM independently and agrees with
+TSSEG's parameters, statistic, alarm times and scores on the recreated
+series and their controls, including the paper's alternative ``rank=3``.
+Run the check from the repository root with the following command.
+
+.. code-block:: console
+
+   python -m pytest -m reproduction -s tests/reproduction/test_mssa_synthetic.py -k mixed
 
 References
 ----------

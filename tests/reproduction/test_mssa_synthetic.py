@@ -42,16 +42,19 @@ for lagged vectors of 24), rule (57) keeps one dimension (the local level),
 so the slope of the harmonics stays in the complement, the cross-validated
 distance and the data-driven threshold are large, and small changes are
 missed. With the paper's alternative fixed order ``rank = 3``
-(Appendix D.1), Energy reaches 0.744 / 0.757. Not run here: the Mixed
-dataset (100 channels, linear trend, noise variance 49): 0.40 / 0.33 on five
-re-created series against 0.740 / 0.856, again with one dimension kept and a
-threshold that hides the changes of the harmonics under the trend.
+(Appendix D.1), Energy reaches 0.744 / 0.757. The Mixed check below uses a
+fixed set of five 100-channel recreations and paired no-change controls.
+It compares replay with an independent numerical oracle and reports F1
+alongside the paper's Mixed values (0.740 / 0.856).
 """
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pytest
+from scipy.linalg import svd
 
 from tsseg.algorithms import MSSADetector
 
@@ -65,6 +68,8 @@ PAPER_F1 = {
 }
 TOLERANCE = 0.2
 N_SERIES, LENGTH, EVERY, NOISE_SD, MARGIN = 20, 5000, 1000, 0.1, 10
+MIXED_LENGTH, MIXED_EVERY, MIXED_CHANNELS = 1000, 200, 100
+MIXED_BASE_SIZE, MIXED_LAG = 120, 10
 
 
 def _series(kind: str, rng: np.random.Generator) -> np.ndarray:
@@ -116,3 +121,149 @@ def test_default_f1_on_the_synthetic_datasets(kind):
     for score, paper in zip(scores, PAPER_F1[kind], strict=True):
         assert score > 0.5, "well above a detector that finds nothing (0.333)"
         assert abs(score - paper) <= TOLERANCE
+
+
+def _mixed_latent(t, frequency, amplitude):
+    phase = t[:, None, None] * frequency / MIXED_LENGTH
+    return t[:, None] + np.sum(amplitude * np.sin(phase), axis=2)
+
+
+def _mixed_series(seed):
+    """Appendix D.3 Mixed recreation and a paired no-change control."""
+    rng = np.random.default_rng(seed)
+    t = np.arange(1, MIXED_LENGTH + 1, dtype=np.float64)
+    weights = rng.uniform(0, 1, (10, MIXED_CHANNELS))
+    noise = rng.normal(0, 7, (MIXED_LENGTH, MIXED_CHANNELS))
+    frequencies = np.array(
+        [rng.uniform(5, upper, (10, 3)) for upper in (35, 75, 35, 75, 35)]
+    )
+    amplitudes = rng.uniform(0, 7, frequencies.shape)
+    latent = np.empty((MIXED_LENGTH, 10))
+    for s, (frequency, amplitude) in enumerate(
+        zip(frequencies, amplitudes, strict=True)
+    ):
+        part = slice(s * MIXED_EVERY, (s + 1) * MIXED_EVERY)
+        latent[part] = _mixed_latent(t[part], frequency, amplitude)
+    control = _mixed_latent(t, frequencies[0], amplitudes[0])
+    return latent @ weights + noise, control @ weights + noise
+
+
+def _mixed_spectrum(pages):
+    """Left spectrum via QR of the transposed Page matrix."""
+    vectors = pages.transpose(0, 2, 1).reshape(-1, MIXED_LAG)
+    triangular = np.linalg.qr(vectors, mode="r")
+    # The transpose of R has the same left singular vectors as the Page
+    # matrix. Reducing by QR preserves weak directions under the linear trend.
+    axes, singular, _ = svd(triangular.T, lapack_driver="gesvd")
+    return singular**2, axes
+
+
+def _mixed_residual_energy(window, basis):
+    residual = window - basis @ (basis.T @ window)
+    return float(np.vdot(residual, residual))
+
+
+def _mixed_calibration(base, rank, folds):
+    pages = base.reshape(-1, MIXED_LAG, MIXED_CHANNELS)
+    squared_singular, vectors = _mixed_spectrum(pages)
+    total_energy = float(squared_singular.sum())
+    if rank is None:
+        rank = 1 + np.count_nonzero(np.cumsum(squared_singular) < 0.95 * total_energy)
+    basis = vectors[:, :rank]
+    variance = float(squared_singular[rank:].sum()) / base.size
+
+    distances = []
+    for held in folds:
+        train = np.delete(pages, held, axis=0)
+        _, axes = _mixed_spectrum(train)
+        distances.extend(
+            _mixed_residual_energy(page, axes[:, :rank]) for page in pages[held]
+        )
+    max_distance = max(max(distances), 1e-12 * total_energy / len(pages))
+    shift = math.nextafter(
+        MIXED_CHANNELS * (MIXED_LAG - rank) * variance + max_distance, math.inf
+    )
+    return basis, shift, 5.0 * max_distance, float(squared_singular[0]) / total_energy
+
+
+def _mixed_reference(data, moving, rank, folds):
+    """Algorithms 1 and 2 with TSSEG's calibration and restart convention."""
+    start = 0
+    trace = np.zeros(len(data))
+    alarms, calibrations = [], []
+    while (end := start + MIXED_BASE_SIZE) <= len(data):
+        basis, shift, threshold, fraction = _mixed_calibration(
+            data[start:end], rank, folds
+        )
+        count = basis.shape[1]
+        calibrations.append((end - 1, count, shift, threshold, fraction))
+        statistic = 0.0
+        first = end + MIXED_LAG - 1 if moving else end
+        for t in range(first, len(data)):
+            window_start = t - MIXED_LAG + 1
+            if moving:
+                base = data[window_start - MIXED_BASE_SIZE : window_start]
+                _, vectors = _mixed_spectrum(
+                    base.reshape(-1, MIXED_LAG, MIXED_CHANNELS)
+                )
+                basis = vectors[:, :count]
+            distance = _mixed_residual_energy(data[window_start : t + 1], basis)
+            statistic = max(statistic + (distance - shift), 0.0)
+            if statistic >= threshold:
+                alarms.append((t, statistic))
+                start = t
+                break
+            trace[t] = statistic
+        else:
+            break
+    return alarms, trace, calibrations
+
+
+@pytest.mark.parametrize("moving", [False, True], ids=["fixed", "moving"])
+@pytest.mark.parametrize("fixed_rank", [None, 3], ids=["energy-rule", "rank-3"])
+def test_mixed_recreation_matches_independent_cusum(moving, fixed_rank):
+    """Compare parameters, CUSUM statistics and alarm times on Mixed streams."""
+    truth = np.arange(MIXED_EVERY, MIXED_LENGTH, MIXED_EVERY)
+    folds = np.array_split(np.arange(MIXED_BASE_SIZE // MIXED_LAG), 10)
+    scores, control_alarms = [], []
+    for seed in range(5):
+        changed, control = _mixed_series(seed)
+        for data in (changed, control):
+            alarms, trace, calibrations = _mixed_reference(
+                data, moving, fixed_rank, folds
+            )
+            checkpoints = {t: (rank, c, h) for t, rank, c, h, _ in calibrations}
+            det = MSSADetector(
+                base_size=MIXED_BASE_SIZE, moving_window=moving, rank=fixed_rank
+            )
+            observed = []
+            for t, point in enumerate(data):
+                det.update(point[None, :])
+                observed.append(det.statistic_)
+                if t in checkpoints:
+                    rank, shift, threshold = checkpoints[t]
+                    np.testing.assert_allclose(
+                        [det.shift_, det.threshold_], [shift, threshold]
+                    )
+                    assert det.rank_ == rank
+
+            # The projectors use distinct factorizations. Compare numerically
+            # after cancellation in the squared residuals.
+            np.testing.assert_allclose(observed, trace, rtol=1e-8, atol=1e-5)
+            events = det.events_
+            times = [t for t, _ in alarms]
+            np.testing.assert_array_equal(events["detection_time"], times)
+            np.testing.assert_array_equal(events["position"], times)
+            np.testing.assert_allclose(
+                events["score"], [score for _, score in alarms], rtol=1e-8
+            )
+            if data is changed:
+                scores.append(_f1(truth, events["position"]))
+            else:
+                control_alarms.append(len(events))
+
+    rank_choice = "energy rule" if fixed_rank is None else f"rank {fixed_rank}"
+    print(
+        f"Mixed seeds 0–4, {rank_choice}: mean F1 {np.mean(scores):.3f}, "
+        f"control alarm counts {control_alarms}"
+    )
