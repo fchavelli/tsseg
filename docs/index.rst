@@ -339,6 +339,7 @@ tsseg: time series segmentation in Python
 
    guides/installation
    guides/getting-started
+   guides/segmentation-questions
    examples/index
    detectors/index
    taxonomy
