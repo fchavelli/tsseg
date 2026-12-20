@@ -111,8 +111,9 @@ there is no cap on the number of frames.
 | **Complexity:** :math:`O(N^2 d w + N^3)` for :math:`N \approx n / s` frames
   of :math:`w` points and :math:`d` channels. The dense graph, frame
   features and output take :math:`O(N^2 + Nwd + n)` memory in addition
-  to the input. See :doc:`../guides/detector-resources` for measured peaks
-  and the effect of changing the step.
+  to the input. Doubling ``step`` halves *N*: on 16,384 points and 16
+  channels, the peak memory went from about 560 MiB with ``step=8`` to
+  380 MiB with ``step=16``, and the boundaries fall on a coarser grid.
 | **Requires:** nothing beyond the core dependencies
 
 Parameters

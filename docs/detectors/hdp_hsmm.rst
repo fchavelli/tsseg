@@ -32,9 +32,11 @@ The generative model (Johnson & Willsky, 2013):
   per Gibbs sweep, plus full-covariance emission work. Here *T* is the number
   of points after any block aggregation, *K* is ``n_max_states``, and *D*
   is the largest duration considered in modelled points (*T* when
-  ``trunc=None``). Fitted state includes a copy of all original observations
-  and the expanded label sequence. See :doc:`../guides/detector-resources`
-  for measured costs and how to compute the effective length.
+  ``trunc=None``). With the default ``max_len=2000``, a longer series is
+  averaged in blocks of :math:`\lceil n/2000 \rceil` points, so that
+  :math:`T \leq 2000`, and the labels are expanded back to length *n*;
+  ``trunc`` caps *D* in original samples. Fitted state includes a copy of
+  all original observations and the expanded label sequence.
 
 Parameters
 ----------

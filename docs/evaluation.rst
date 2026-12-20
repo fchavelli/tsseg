@@ -126,6 +126,8 @@ and combines the two directions (harmonic mean by default).
    GaussianF1Score
    BidirectionalCovering
 
+.. _online-metrics:
+
 Online detection metrics
 ------------------------
 
@@ -164,6 +166,25 @@ whole observed length, including warm-up.
    # The third event misses its deadline at 35.
    # score=2/3, mean_delay=2.5, median_delay=2.5,
    # false_alarms_per_10000=100, mean_localization_error=1.
+
+The offline and online scores reward different things. Below, the first
+log places both changes exactly but raises each alarm 15 points late; the
+second places them two points off and raises the alarm three points after
+the change. With a one-point margin, ``F1Score`` prefers the first; with a
+five-point deadline, ``OnlineF1Score`` prefers the second:
+
+.. code-block:: python
+
+   from tsseg.metrics import F1Score
+
+   exact_late = make_events([40, 80], [55, 95])
+   near_prompt = make_events([42, 82], [43, 83])
+   for log in (exact_late, near_prompt):
+       offline = F1Score(margin=1).compute([40, 80], log["position"], n_timepoints=120)
+       online = OnlineF1Score(max_delay=5).compute([40, 80], log, n_timepoints=120)
+       print(offline["score"], online["score"])
+   # 1.0 0.0
+   # 0.0 1.0
 
 After streaming with ``detector.update(X)``, the same call accepts
 ``detector.events_`` and ``n_timepoints=detector.n_seen_``. A batch

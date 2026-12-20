@@ -78,9 +78,10 @@ Accepted scope and evidence follow-ups
   an unsupervised selector is a separate decision, not an assumed fix.
 * **Laplacian:** retain the named cosine/spectral-feature recipe and TSSEG count
   selector. Amplitude blindness is kernel-specific. Paper Euclidean/selector
-  modes are extensions. :doc:`detector-resources` records measured dense
-  costs and proposes advisory preflight checks. A runtime warning policy
-  remains an open interface decision.
+  modes are extensions. `PR 246 <https://github.com/fchavelli/tsseg/pull/246>`_
+  measured dense costs and proposed advisory preflight checks; the detector
+  page keeps the effect of ``step``. A runtime warning policy remains an
+  open interface decision.
 * **TrendFiltering:** independent-channel slope-kink union is the supported
   target. A shared/group kink penalty is another model.
 * **Cachalot:** candidate-conditional DP and independent-channel union are named
@@ -127,10 +128,12 @@ Online semantics and calibration
 * **BOCDOnline:** separated MAP-run-start acceptance and accepted-run posterior
   mass are the adapter, not constant-hazard reset mass. State Gaussian/channel
   assumptions, raw-unit priors and pruning limits; distinguish offline MAP.
-* **Finite-horizon evidence (PR 248):** :doc:`online_calibration` records explicit
-  FOCuS, GridCP and NEWMA settings for held-out synthetic streams, including
-  unmatched regimes and transfer to stress nulls. The settings are opt-in
-  candidates. Calibration for deployment on recorded streams remains open.
+* **Finite-horizon evidence:** `PR 248 <https://github.com/fchavelli/tsseg/pull/248>`_
+  measured FOCuS, GridCP and NEWMA settings on held-out synthetic streams,
+  including unmatched regimes and transfer to stress nulls. They hold for
+  white noise only and are not published as settings; :ref:`online-threshold`
+  keeps the procedure and the transfer failure. Calibration for deployment on
+  recorded streams remains open.
 * **FOCuS / MD-FOCuS:** known-noise Gaussian mean-shift target; distinguish exact
   and projected lower-bound hull modes. Projected pruning is not paper disjoint
   blocks. Dimension-aware thresholds and retained-history costs remain open.

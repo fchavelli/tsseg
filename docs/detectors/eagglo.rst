@@ -93,7 +93,9 @@ The distance matrix has shape ``(2*m, 2*m)`` and the boundary history has shape
 ``(m, m+1)``. Together their float64 storage is approximately
 :math:`40m^2` bytes, excluding temporary arrays and other fitted attributes:
 about 4 GB for 10,000 singleton blocks and 400 GB for 100,000. The exact method
-is consequently unsuitable for long series with the singleton default.
+is consequently unsuitable for long series with the singleton default; initial
+blocks of 16 samples (``member``) bring these two arrays from 640 MiB to
+2.5 MiB on 4,096 points.
 
 The distance initialisation and complete candidate-merge scans run in Numba.
 Earlier versions called a small compiled kernel from Python for every pair and
