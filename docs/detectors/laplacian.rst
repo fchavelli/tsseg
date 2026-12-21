@@ -10,8 +10,9 @@ McFee & Ellis (2014) find the repeated sections of a song (verse, chorus) with
 a graph whose nodes are short frames of the recording. ``LaplacianDetector``
 applies their structural decomposition to windows of a time series:
 
-1. The series, standardised per channel, is cut into frames of
-   ``window_size`` points every ``step`` points. Each frame is described by
+1. Constant channels are dropped. The series is standardised per channel
+   and cut into frames of ``window_size`` points every ``step`` points.
+   Each frame is described by
    the log-magnitude spectrum of each channel (``feature="spec"``,
    :math:`\log(1 + |\mathrm{FFT}|)` with the signed log of the window sum,
    the DC term),
@@ -39,7 +40,8 @@ applies their structural decomposition to windows of a time series:
 A state is thus a set of frames that look alike wherever they occur in the
 series (recurrence edges) and that stay together in time (path edges).
 
-**Number of states.** Guided, :math:`k` is ``n_states``. Unsupervised, the
+**Number of states.** Guided, :math:`k` is ``n_states``, capped by the
+number of available eigenvectors. Unsupervised, the
 paper keeps, among :math:`m = 2, \dots, 10`, the partition of largest label
 entropy whose mean segment lasts at least 10 s (Sec. 3.3), a threshold in
 seconds without a counterpart for an arbitrary series; msaf and the librosa
@@ -52,6 +54,15 @@ without path edges, which tends to over-segment, and :math:`k_S`, the
 :math:`k \le` ``max_states`` whose k-means labels have the best cosine
 silhouette in the space of the frame features, which tends to under-segment.
 Both are kept in ``k_louvain_`` and ``k_silhouette_``.
+
+**Input and edge support.** Provide at least one time point and one channel
+of finite real values. If standardisation overflows, the detector raises
+``FloatingPointError``. Rescale the observations before retrying.
+The detector returns a single state for fewer than
+six complete frames or identical frame features, including in guided mode.
+Points through the first frame centre share its label, and points from the
+last frame centre share that frame's label. A change within either of
+these intervals cannot be localized at its original sample.
 
 **Symmetric recurrence.** The diagonal median filter of librosa does not keep
 the recurrence matrix symmetric (its zero padding enters near the ends of the
@@ -98,9 +109,11 @@ there is no cap on the number of frames.
 | **Supervision:** unsupervised or guided (``n_states``)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(N^2 d w + N^3)` for :math:`N \approx n / s` frames
-  of :math:`w` points and :math:`d` channels, :math:`O(N^2)` memory (dense
-  graph); about 16 s and 0.9 GB for 56,000 points (3,500 frames,
-  unsupervised, two threads)
+  of :math:`w` points and :math:`d` channels. The dense graph, frame
+  features and output take :math:`O(N^2 + Nwd + n)` memory in addition
+  to the input. Doubling ``step`` halves *N*: on 16,384 points and 16
+  channels, the peak memory went from about 560 MiB with ``step=8`` to
+  380 MiB with ``step=16``, and the boundaries fall on a coarser grid.
 | **Requires:** nothing beyond the core dependencies
 
 Parameters

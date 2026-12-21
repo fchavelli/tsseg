@@ -209,3 +209,33 @@ def test_guided_mode_returns_n_cps_change_points_when_too_few_are_spaced():
     cps = _with_score(detector, _two_bumps()).predict(_mean_shift())
     assert cps.size == n_cps
     assert {151, 231} <= set(cps.tolist())
+
+
+@pytest.mark.parametrize("dense_units", [None, (8, 4), [8, 4], np.array([8, 4])])
+@pytest.mark.parametrize("dilations", [None, (1, 2), [1, 2], np.array([1, 2])])
+def test_sklearn_clone_keeps_architecture_parameters(dilations, dense_units):
+    """``dilations`` and ``dense_units`` are stored as given, so they clone."""
+    from sklearn.base import clone
+
+    detector = TSCP2Detector(dilations=dilations, dense_units=dense_units, **FAST)
+    assert detector.get_params()["dilations"] is dilations
+    assert detector.get_params()["dense_units"] is dense_units
+    clone(detector)
+
+
+def test_architecture_parameters_reach_the_encoder(monkeypatch):
+    """The encoder receives tuples of ints, ``None`` dilations as the default."""
+    from tsseg.algorithms.tscp2 import detector as module
+
+    built = []
+    monkeypatch.setattr(module, "TemporalEncoder", lambda **kw: built.append(kw))
+    TSCP2Detector(dilations=[1, 2], dense_units=np.array([8, 4]))._new_encoder(1, 16)
+    TSCP2Detector(dilations=None)._new_encoder(1, 16)
+    assert (built[0]["dilations"], built[0]["dense_units"]) == ((1, 2), (8, 4))
+    assert (built[1]["dilations"], built[1]["dense_units"]) == ((1, 2, 4, 8), None)
+
+
+@pytest.mark.parametrize("name", ["dilations", "dense_units"])
+def test_non_integer_architecture_parameters_are_rejected(name):
+    with pytest.raises((TypeError, ValueError)):
+        TSCP2Detector(**{name: ["a", "b"]})

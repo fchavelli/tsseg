@@ -51,8 +51,9 @@ chi-squared penalty
 
    \mathrm{pen}(t) = \log(tM) + \sqrt{\mathrm{df} \, \log(tM)},
 
-which grows with :math:`t`, so that a threshold calibrated on a finite
-horizon stays close to its false alarm probability beyond it.
+which grows with :math:`t`. Its effect on false-alarm risk depends on the
+score and the noise of the stream: see :ref:`online-threshold` to measure
+it on change-free data.
 
 At an alarm, the event position is the split of maximum score, and the
 detector is reset: every sum and split is discarded and monitoring restarts

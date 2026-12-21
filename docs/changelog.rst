@@ -9,12 +9,136 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
-Upgrading from 0.5.1: default outputs change for ``FOCuSDetector``,
-``NPFOCuSDetector``, ``GridCPDetector`` and ``BagelDetector``, which now
-calibrate their threshold on the start of the stream (``n_calibration=0``
-gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
-1,000 points (``n_warmup=None`` gives the 0.5.1 outputs).
+Detector corrections
+~~~~~~~~~~~~~~~~~~~~
 
+* ``GaussianHMMDetector`` rejects infinite observations and raises if
+  normalization overflows or inference yields no finite likelihood or
+  Viterbi path score. Older versions could return plausible labels in
+  these cases. Discard affected labels and scores and rerun with finite
+  observations at a representable scale (PR 240).
+* PELT, DynP, BinSeg, BottomUp and Window now compute the residual sum of
+  squares for ``model="linear"`` even when NumPy omits the residual summary.
+  Earlier versions could report zero cost for segments with redundant
+  regressors. Recompute affected segmentations and their scores (PR 241).
+* ``LaplacianDetector`` ignores constant channels and returns one state when
+  a nonempty series is too short to form a frame. Infinite input raises
+  ``ValueError``. Standardisation overflow raises ``FloatingPointError``.
+  Recompute guided and inferred results on series with constant channels,
+  retry failed short series and rescale inputs that overflow (PR 242).
+* ``ClaspDetector``, ``ClapDetector`` and ``ClaSSDetector`` no longer cache
+  on disk the numba functions that take the distance or the score as an
+  argument. The cache never served them to a new process, which compiled
+  them again and added one entry to the cache index: in batch runs, one
+  process per series on one ``NUMBA_CACHE_DIR``, every fit failed with
+  ``ReferenceError: underlying object has vanished`` after a few dozen
+  series. Outputs and compilation time are unchanged. Retry the fits that
+  failed this way (PR 254).
+* ``ClapDetector`` fits series with fewer than two windows between its change
+  points (``ValueError: Found array with 0 feature(s)`` before), for instance
+  a window longer than the series: each segment keeps its own state. Other
+  fits are unchanged (PR 254).
+* ``AutoPlaitDetector`` no longer raises ``ZeroDivisionError`` when every
+  sequence of a regime has a single point, as on short, smooth series: the
+  transition row of such a state keeps the value of the E step, where the C
+  code divides by zero. On the three series where this was seen, the
+  segments are then those of the C binary, which segments one of them and
+  fails on the two others; the detector now raises its ``RuntimeError`` on
+  them (PR 254).
+* ``BeastDetector`` reruns alone, with Rbeast's SSE routines, a channel of a
+  multivariate series whose every output is NaN. In long batch runs, the
+  default routines returned NaN for some channels of a series after earlier
+  calls in the same process, and the detector raised ``RuntimeError``; the
+  SSE rerun of every channel was only done when all of them failed. Runs
+  without a failed channel are unchanged. Retry the runs that failed with
+  ``BEAST inference failed for a channel (all NaN)`` (PR 254).
+
+Tools and data
+~~~~~~~~~~~~~~
+
+* ``tsseg.testing.check_segmenter`` checks estimator and streaming contracts on
+  user-supplied series. See the :ref:`third-party example
+  <checking-third-party-segmenter>` for usage (PR 239).
+* The package includes the scikit-learn, TSSB and TCPDBench notices for
+  adapted metrics and CMU's recording terms for the MoCap trials. Metric
+  scores and data values are unchanged (PR 243).
+* :func:`tsseg.data.synthetic.make_synthetic_series` generates seeded
+  examples for five kinds of change, A–B–A recurrence and stationary
+  noise. It returns ``(X, y)`` in the same layout as ``load_mocap`` (PR 244).
+
+Guides and verification
+~~~~~~~~~~~~~~~~~~~~~~~
+
+* The :doc:`recording evaluation guide <guides/recording-evaluation>` shows
+  grouped selection, scoring with multiple raters and missing annotations,
+  fixed guidance budgets and causal alarm replay. Label results that use
+  counts derived from evaluation annotations as oracle results (PR 245).
+* The :doc:`mSSA-CPD page <detectors/mssa>` reports a seeded Mixed recreation,
+  paired no-change controls and the remaining gap to Table 3 (PR 247).
+* :doc:`guides/getting-started` shows the three kinds of output (change
+  points, state labels, an online event log) on one series, and the
+  :ref:`online detection metrics <online-metrics>` contrast localisation with
+  timeliness. The detectors page explains :ref:`how to choose an alarm
+  threshold <online-threshold>`, and the BottomUp, E-Agglo, Laplacian,
+  HDP-HSMM and BOCPDMS pages give measured memory or runtime for their
+  costly settings (PRs 246, 248 and 249).
+* CI checks wheel and source installs on Linux, Windows and macOS. A separate
+  workflow tests optional numerical backends and core-only imports. Skips
+  in these backend checks fail the job (PRs 250 and 251).
+
+0.5.2 (2026-12-16)
+------------------
+
+Upgrading from 0.5.1: ``ClaspDetector`` and ``ClapDetector`` work with
+NumPy 2.5 and later, where 0.5.1 raises ``AttributeError``; their outputs are
+unchanged. Default outputs change for ``FOCuSDetector``, ``NPFOCuSDetector``,
+``GridCPDetector`` and ``BagelDetector``, which now calibrate their threshold
+on the start of the stream (``n_calibration=0`` gives the 0.5.1 outputs), and
+for ``ClaSSDetector`` on series longer than 1,000 points (``n_warmup=None``
+gives the 0.5.1 outputs). Outputs change for ``RuLSIFDetector`` on series with
+a constant channel, flat parts or values around 1e7 and above, and for
+``HausdorffDistance`` on unsigned integer coordinates; change point metrics
+validate their inputs. ``pooch`` is no longer installed with tsseg. The other
+detectors keep their outputs with their defaults. New: ``MOSUMDetector``,
+``KLCPDDetector``, ``set_supervision`` for guided mode, and multivariate
+``ClaSSDetector`` and ``NPFOCuSDetector``.
+
+* ``RuLSIFDetector``: a channel with a constant value such as 0.1 no longer
+  hides the changes of the other channels. Its computed standard deviation
+  was a rounding residue, not 0, and dividing by it could bring the score to 0
+  everywhere; it now has no effect. Scores also no longer depend on the level
+  of a flat part or on a large offset. Recompute results on series with a
+  constant channel, with flat parts or with values around 1e7 and above; other
+  scores are unchanged up to rounding.
+* Documentation: the :doc:`RuLSIF page <detectors/rulsif>` states what its
+  reproduction covers (the authors' demo and the peak positions of Figure
+  4(a)) and why the AUC values of the paper's Table 1 are not reproduced.
+* Documentation: new :doc:`selection guide <detectors/choosing>`. Tables
+  generated from the tags and constructors give, for every detector, the
+  channels it takes, its unsupervised and guided modes (with the parameter
+  that guides it), the extra to install, its time complexity and whether
+  TSB-SEG evaluated it; the page sums up the recommendations of TSB-SEG.
+  The taxonomy now shows the complexity of BOCPDMS with the bars of
+  :math:`|M|` (number of models), which it dropped.
+* Change-point metrics validate explicit lengths, coordinates, and scored
+  intervals. Metrics that consume dense labels require aligned sequences.
+  The length-dependent metrics still warn when they infer the series length.
+  See the :doc:`evaluation guide <evaluation>` for which scores to recompute.
+* ``HausdorffDistance`` now computes exact distances for unsigned integer
+  coordinates, including mixed signed and unsigned inputs. Recompute older
+  raw Hausdorff scores obtained from unsigned arrays.
+* ``ClaspDetector`` and ``ClapDetector`` work with NumPy 2.5 and later, where
+  they raised ``AttributeError: module 'numpy' has no attribute 'trapz'``.
+  Change points and states are unchanged.
+* New detector ``MOSUMDetector`` (MOSUM, Eichinger and Kirch, Bernoulli
+  2018; Cho and Kirch, AISM 2022): changes in the mean of a univariate
+  series where the moving sum statistic (difference of the means of the
+  windows before and after each point, scaled by a local variance estimate)
+  exceeds an asymptotic critical value. Port of the R package mosum 1.3.0
+  (GPL (>= 3)): multiscale procedure with localised pruning (default, on the
+  package's default bandwidth grid), bottom-up merging, or one bandwidth.
+  It gives the change points printed in the package's JSS paper on its four
+  examples.
 * ``FOCuSDetector``, ``NPFOCuSDetector``, ``GridCPDetector`` and
   ``BagelDetector`` gain ``n_calibration`` (default 300) and
   ``threshold_factor`` (default 1.5): no change is detected on the first
@@ -34,41 +158,69 @@ gives the 0.5.1 outputs), and for ``ClaSSDetector`` on series longer than
   synthetic data) can silence gridcp for the rest of the stream. The
   threshold in use is ``threshold_`` (``threshold_sum_`` and
   ``threshold_max_`` for NP-FOCuS).
+* New ``tsseg.algorithms.utils.set_supervision(estimator, y=None, *,
+  n_cps=None, n_states=None)``: guided mode for any detector. Detectors take
+  the number of change points or states under different names (``n_cps``,
+  ``n_change_points``, ``n_segments``, ``n_states``, ``K_states``,
+  ``k_max``, ``max_cps``, ...); the function sets every one a detector has,
+  from a count or from state labels (``n_segments`` receives ``n_cps + 1``),
+  and raises ``ValueError`` when the detector takes none of the given counts.
+  The names are listed in ``tsseg.algorithms.utils.SUPERVISION_PARAMS``.
+  Parameter names are unchanged.
+* ``DynpDetector``: the ``semi_supervised`` parameter, which never had an
+  effect, is deprecated (``FutureWarning`` when passed; default now
+  ``None``) and will be removed in a future release.
 * ``ClaSSDetector`` learns its subsequence width on the first 1,000 points
   (``n_warmup=1_000``) instead of the whole sliding window (10,000 points),
   during which a stream fed by ``update`` emitted nothing: it missed every
   change of a shorter stream (mean F1 0.08 to 0.66 on the first MoCap
   channel). ``n_warmup=None`` keeps the paper's warm-up.
+* Dependencies: ``pooch`` is no longer required (it moves to the ``dev``
+  extra, for the downloads of the reproduction tests), and ``import tsseg``
+  no longer imports it. ``tsseg.data.datasets.fetch_dataset`` and the module
+  constants ``GOODBOY``, ``CACHE_PATH`` and ``VERSION`` are deprecated
+  (``FutureWarning``) and will be removed in a future release: the remote
+  registry never held a dataset, so ``fetch_dataset`` always raised
+  ``ValueError`` and still does. ``GOODBOY`` and ``CACHE_PATH`` need
+  ``pooch``.
+* New detector ``KLCPDDetector`` (KL-CPD, Chang, Li, Yang and Póczos, ICLR
+  2019, extra ``torch``): the squared MMD between the past and the future
+  window, on the states of a GRU encoder (a deep kernel) learned on the
+  series against a GRU generator of surrogate future windows; change points
+  are the peaks of this score (``n_cps`` highest, or more than ``threshold``
+  robust standard deviations above its median). Port of the official code
+  (BSD 3-Clause) to current PyTorch, with the kernel MMD computed exactly
+  instead of by random features, and 100 training passes by default instead
+  of 2,000.
+* Documentation: the :doc:`taxonomy <taxonomy>` no longer shows KL-CPD and
+  BOCPDMS a second time, as methods tsseg does not implement, under
+  **Show → Literature**. The docs build now fails when an implemented method
+  is still listed among the methods of the literature.
 * ``ClaSSDetector`` and ``NPFOCuSDetector`` accept multivariate streams.
   ClaSS runs one stream per channel and merges their change points in order
   of detection, at least its minimum segment length (``5 * window_size``)
   apart (mean F1 0.73 on the four MoCap channels). NP-FOCuS pools the
   statistics of every channel and quantile in its sum and maximum (mean F1
   0.58 on the four channels; ``quantiles`` may give one row per channel).
-* ``ClaspDetector``, ``ClapDetector`` and ``ClaSSDetector`` no longer cache
-  on disk the numba functions that take the distance or the score as an
-  argument. The cache never served them to a new process, which compiled
-  them again and added one entry to the cache index: in batch runs, one
-  process per series on one ``NUMBA_CACHE_DIR``, every fit failed with
-  ``ReferenceError: underlying object has vanished`` after a few dozen
-  series. Compilation time does not change.
-* ``ClapDetector`` fits series with fewer than two windows between its change
-  points (``ValueError: Found array with 0 feature(s)`` before), for instance
-  a window longer than the series: each segment keeps its own state. Other
-  fits are unchanged.
-* ``AutoPlaitDetector`` no longer raises ``ZeroDivisionError`` when every
-  sequence of a regime has a single point, as on short, smooth series: the
-  transition row of such a state keeps the value of the E step, where the C
-  code divides by zero. On the three series where this was seen, the
-  segments are then those of the C binary, which segments one of them and
-  fails on the two others; the detector now raises its ``RuntimeError`` on
-  them.
-* ``BeastDetector`` reruns alone, with Rbeast's SSE routines, a channel of a
-  multivariate series whose every output is NaN. In long batch runs, the
-  default routines returned NaN for some channels of a series after earlier
-  calls in the same process, and the detector raised ``RuntimeError``; the
-  SSE rerun of every channel was only done when all of them failed. Runs
-  without a failed channel are unchanged.
+* Fix scikit-learn cloning of ``PeltDetector``, ``BinSegDetector``,
+  ``BottomUpDetector``, ``DynpDetector`` and ``WindowDetector``, including in
+  nested pipelines. Omitting ``cost_params`` now leaves
+  ``get_params()["cost_params"]`` as ``None``. To customize the cost, pass a
+  dictionary or use ``set_params(cost_params=...)``. Both ``None`` and an empty
+  dictionary select the same cost defaults at fit time.
+* Fix scikit-learn cloning of ``TSCP2Detector``: ``sklearn.base.clone``
+  raised ``RuntimeError`` even with the default parameters, because the
+  constructor rebuilt ``dilations`` (and ``dense_units`` when given) as a new
+  tuple. Both are now stored as given (``get_params`` returns them
+  unchanged, ``dilations=None`` stays ``None``) and converted to tuples of
+  integers when the network is built, so lists and arrays are still
+  accepted. Outputs are unchanged. A generic test checks that every
+  non-deprecated detector survives ``sklearn.base.clone``.
+* Scikit-learn's default ``check_is_fitted`` now uses the same completed-fit
+  flag as TSSEG. Fresh, reset, and unsuccessfully fitted detectors raise
+  ``NotFittedError`` even if they hold metadata or diagnostics. Detectors
+  with ``fit_is_empty=True`` can still predict or update before fitting.
+  Existing fitted pickles retain their fitted status and predictions.
 
 0.5.1 (2026-12-09)
 ------------------

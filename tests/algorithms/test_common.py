@@ -26,6 +26,7 @@ import joblib
 import numpy as np
 import pytest
 from sklearn.exceptions import NotFittedError
+from sklearn.utils.validation import check_is_fitted
 
 from tsseg.algorithms.base import BaseSegmenter
 
@@ -114,6 +115,8 @@ class TestBaseSegmenterContract:
         cloned = instance.clone()
         assert type(cloned) is type(instance)
         _assert_same_params(cloned, instance)
+        with pytest.raises(NotFittedError):
+            check_is_fitted(cloned)
 
     def test_clone_copies_mutable_parameters(self, algorithm):
         """A clone must not share a mutable parameter with the original."""
@@ -181,14 +184,15 @@ class TestBaseSegmenterContract:
         """
         _name, cls, ovr, _instance = algorithm
         instance = make_instance(cls, ovr)
-        # Before fit: is_fitted can be True if fit_is_empty, but for non-empty
-        # it must be False.
-        if not instance.get_tag("fit_is_empty"):
-            assert not instance.is_fitted
-            with pytest.raises(NotFittedError):
-                instance.get_fitted_params()
+        # Empty fit permits prediction, but does not mean fit has been called.
+        assert not instance.is_fitted
+        with pytest.raises(NotFittedError):
+            check_is_fitted(instance)
+        with pytest.raises(NotFittedError):
+            instance.get_fitted_params()
         _fit_instance(instance, ovr, synthetic_data)
         assert instance.is_fitted
+        assert check_is_fitted(instance) is None
         for deep in (True, False):
             params = instance.get_fitted_params(deep=deep)
             assert isinstance(params, dict)
@@ -221,8 +225,11 @@ class TestBaseSegmenterContract:
         instance = make_instance(cls, ovr)
         _fit_instance(instance, ovr, synthetic_data)
         instance.reset()
-        if not instance.get_tag("fit_is_empty"):
-            assert not instance.is_fitted
+        assert not instance.is_fitted
+        with pytest.raises(NotFittedError):
+            check_is_fitted(instance)
+        with pytest.raises(NotFittedError):
+            instance.get_fitted_params()
 
     def test_pickle_roundtrip(self, algorithm, synthetic_data):
         """Pickle must preserve parameters and deterministic predictions.
@@ -265,5 +272,6 @@ class TestBaseSegmenterContract:
             else:
                 assert a == b, f"Param {key!r} differs: {a!r} != {b!r}"
         assert loaded.is_fitted
+        assert check_is_fitted(loaded) is None
         if expected is not None:
             np.testing.assert_array_equal(loaded.predict(X), expected)

@@ -28,10 +28,15 @@ The generative model (Johnson & Willsky, 2013):
 | **Supervision:** unsupervised or semi-supervised (``n_change_points`` sets the
   prior mean duration; ``n_max_states`` caps the number of states)
 | **Scope:** univariate and multivariate
-| **Complexity:** :math:`O(d\,n)` for the block means, then
-  :math:`O(S\,\tilde{n}\,(\tilde{n} + S + d^{2}))` per Gibbs sweep, where *S*
-  is ``n_max_states`` and :math:`\tilde{n} = \min(n, 2000)` (``max_len``);
-  with ``trunc=None``, every segment duration is considered
+| **Complexity:** :math:`O(TK(D+K))` for the duration and transition messages
+  per Gibbs sweep, plus full-covariance emission work. Here *T* is the number
+  of points after any block aggregation, *K* is ``n_max_states``, and *D*
+  is the largest duration considered in modelled points (*T* when
+  ``trunc=None``). With the default ``max_len=2000``, a longer series is
+  averaged in blocks of :math:`\lceil n/2000 \rceil` points, so that
+  :math:`T \leq 2000`, and the labels are expanded back to length *n*;
+  ``trunc`` caps *D* in original samples. Fitted state includes a copy of
+  all original observations and the expanded label sequence.
 
 Parameters
 ----------
@@ -118,7 +123,10 @@ Parameters
    * - ``max_len``
      - int / None
      - ``2000``
-     - Longer series are reduced by block means before the fit.
+     - Longer series are aggregated into blocks of
+       :math:`\lceil n / \mathtt{max\_len} \rceil` points before inference.
+       Labels are expanded back to the input length. Set ``None`` for
+       original-resolution inference.
    * - ``block_features``
      - str
      - ``"mean"``

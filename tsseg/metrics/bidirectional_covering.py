@@ -9,11 +9,10 @@ from dataclasses import dataclass
 import numpy as np
 
 from ._support import (
-    _check_intervals,
+    _check_change_point_intervals,
     _covers_all,
     _directional_covering,
     _masked_covering,
-    _n_supported,
 )
 from .base import BaseMetric
 from .change_point_detection import (
@@ -115,8 +114,8 @@ class BidirectionalCovering(BaseMetric):
         y_true, y_pred:
             True and predicted change points (or label sequences with
             ``convert_labels_to_segments=True``). Without ``n_timepoints``,
-            the series length is the largest change point of both lists, so
-            ``y_true`` must end with it.
+            the legacy series length is the largest coordinate in either
+            input.
         n_timepoints:
             Length of the series. When given, the change points may include
             or omit the boundaries ``0`` and ``n_timepoints``. When omitted, a
@@ -169,7 +168,7 @@ class BidirectionalCovering(BaseMetric):
 
         if scored_intervals is not None:
             n = y_true[-1]
-            islands = _check_intervals(scored_intervals, n)
+            islands, n_supported = _check_change_point_intervals(scored_intervals, n)
             if not _covers_all(islands, n):
                 ground_truth_covering, prediction_covering, duration = _masked_covering(
                     y_true, y_pred, islands
@@ -181,7 +180,7 @@ class BidirectionalCovering(BaseMetric):
                     "ground_truth_covering": ground_truth_covering,
                     "prediction_covering": prediction_covering,
                     "n_scored": duration,
-                    "n_supported": _n_supported(islands),
+                    "n_supported": n_supported,
                     "n_total": n,
                 }
 
@@ -201,7 +200,7 @@ class BidirectionalCovering(BaseMetric):
             "prediction_covering": prediction_covering,
         }
         if scored_intervals is not None:
-            output.update(n_scored=n, n_supported=n - 1, n_total=n)
+            output.update(n_scored=n, n_supported=n_supported, n_total=n)
         return output
 
     @staticmethod

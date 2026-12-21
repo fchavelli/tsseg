@@ -15,10 +15,13 @@ F1Score(margin=5).compute([300, 700], [300], n_timepoints=1000)
 # {'score': 0.667, 'precision': 1.0, 'recall': 0.5}
 ```
 
-Alternatively, pass dense label sequences with `convert_labels_to_segments=True`.
-Without either, the length is read from the change points (`y_true` must end
-with it) and a `UserWarning` is emitted: `compute([300, 700], [300])` takes 700
-for the length and returns 1.0.
+Use the sample count of the original series, including any unscored samples.
+Alternatively, pass two one-dimensional label sequences of the same length
+with `convert_labels_to_segments=True`. For compatibility, the four
+length-dependent metrics still emit a `UserWarning` and infer the length from
+the supplied change points when it is omitted. An interior change can then be
+treated as the endpoint. See the evaluation guide for the legacy rules and
+which scores to recompute. [Evaluation guide](../../docs/evaluation.rst)
 
 ### F1 Score
 

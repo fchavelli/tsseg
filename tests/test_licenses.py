@@ -15,11 +15,13 @@ The ``LICENSE`` file of these detector directories carries them.
 
 from __future__ import annotations
 
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
 
 ALGORITHMS = Path(__file__).resolve().parents[1] / "tsseg" / "algorithms"
+METRICS_LICENSE = ALGORITHMS.parent / "metrics" / "LICENSE"
 AEON_HOLDER = "Copyright (c) The aeon developers."
 
 # Full text of the Apache License 2.0, as shipped with the vendored SNLDS code.
@@ -149,3 +151,29 @@ def test_borrowed_mit_code_keeps_its_notices(directory):
         assert holder in text
         assert MIT_PERMISSION in text.split(holder, 1)[1]
     assert text.count(MIT_PERMISSION) == len(holders)
+
+
+@pytest.mark.parametrize(
+    ("upstream", "digest"),
+    [
+        (
+            "scikit-learn",
+            "38fe3cfecdd5a52d3e01984d21492e38566139f982b516b824508e41a7c4d24b",
+        ),
+        ("TSSB", "f4da909e6c1eade83bba59138bdf6b52c5fab3ebc48ee029b66f1900a26e16f4"),
+        (
+            "TCPDBench",
+            "0a35df042bf51e870fb8eeb415bd1ccff3bdc04b92e26df49f66a61a96588496",
+        ),
+    ],
+    ids=["scikit-learn", "TSSB", "TCPDBench"],
+)
+def test_metrics_keep_complete_upstream_notices(upstream, digest):
+    """Keep the complete pinned texts while allowing whitespace cleanup."""
+    assert METRICS_LICENSE.is_file(), "metrics/LICENSE is missing"
+    sections = METRICS_LICENSE.read_text(encoding="utf-8").split("\n---\n")[1:]
+    for section in sections:
+        lines = [" ".join(line.split()) for line in section.strip().splitlines()]
+        if sha256("\n".join(lines).encode("utf-8")).hexdigest() == digest:
+            return
+    pytest.fail(f"metrics/LICENSE does not retain the full {upstream} notice")

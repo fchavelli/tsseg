@@ -98,9 +98,9 @@ Parameters
      - float
      - ``2.25``
      - Minimum peak score without ``n_cps``, calibrated for
-       :math:`\alpha = 0.1` (tsseg). The score lies in
-       :math:`[0, (1 - \alpha) / \alpha]`: scale the threshold with this
-       bound for another :math:`\alpha`.
+       :math:`\alpha = 0.1` (tsseg). The score is at most
+       :math:`(1 - \alpha) / \alpha` (its estimate can fall slightly below
+       0): scale the threshold with this bound for another :math:`\alpha`.
    * - ``min_distance``
      - int
      - ``20``
@@ -130,7 +130,14 @@ Usage
 **Implementation:** NumPy port of the authors' MATLAB code
 (`anewgithubname/change_detection <https://github.com/anewgithubname/change_detection>`_,
 MIT licence), checked against a line-by-line transcription of it; it
-reproduces the code's demo on well-log data (reproduction test).
+reproduces the code's demo on well-log data and the peak positions of
+Figure 4(a) of the paper (reproduction tests). The AUC values of the paper's
+Table 1 are not reproduced: its fourth dataset cannot be generated as
+printed, the switches of correlation of the third one are detected too
+unreliably with the paper's 10-point subsequences, and the published code with
+the same settings gives scores about 20 times larger than those of the paper's
+figures on the first two datasets (details in
+``tests/reproduction/test_rulsif.py``).
 
 **Reference:** Liu, Yamada, Collier & Sugiyama (2013), *Change-point detection
 in time-series data by relative density-ratio estimation*, Neural Networks 43;

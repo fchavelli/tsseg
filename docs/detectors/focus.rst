@@ -82,9 +82,8 @@ Parameters
        :math:`\mathrm{LR}_n` of the stream divided by ``sigma``, the scale
        of the authors' package: twice the paper's :math:`\lambda`, which
        thresholds half of it (Algorithm 1). The value of the first example
-       of the package. On :math:`p` channels the statistic has about
-       :math:`p` degrees of freedom: raise it (the package's three-channel
-       example uses 30).
+       of the package. The package's three-channel example uses 30. See
+       :ref:`online-threshold` to set it for a stream.
    * - ``sigma``
      - float
      - ``1.0``
@@ -145,6 +144,15 @@ of another scale, set ``sigma`` (for example, the standard deviation of a
 change-free stretch), or the threshold loses its meaning. The level of the
 stream does not matter: each run subtracts its first point before summing,
 which leaves the statistic unchanged and keeps it accurate far from zero.
+
+The statistic looks for a change in the mean only. When the noise level
+changes instead, it raises alarm after alarm: on three channels whose
+standard deviation doubles for a third of a 1,024-point stream, a threshold
+of 28 gave about 47 alarms per stream besides the true changes, against
+fewer than 0.1 for a mean shift. :doc:`gridcp` with
+``score="gaussian_mean_or_variance"`` detected 499 of 500 of these changes,
+and 429 of 500 returns to the first level, with 0.2 extra alarms per
+stream.
 
 On white noise of unit variance, the default threshold raises about one
 false alarm per 10,000 points (10.5 on average over ten series of 100,000

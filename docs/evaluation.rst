@@ -10,17 +10,62 @@ metric object directly is a shortcut for ``compute``).
 Change point metrics
 --------------------
 
-These metrics compare two sets of sparse change point indices.
-``F1Score``, ``Covering``, ``BidirectionalCovering`` and ``GaussianF1Score``
-also need the series length: pass it as ``compute(y_true, y_pred,
-n_timepoints=n)``, and the change points may then include or omit ``0`` and
-``n``. Without it, the length is read from the change points (``y_true`` must
-end with it) and a ``UserWarning`` is emitted; with dense labels and
-``convert_labels_to_segments=True``, it is the length of the labels.
-``HausdorffDistance`` takes the same ``n_timepoints`` and
-``convert_labels_to_segments`` arguments: it then compares only the change
-points inside the series, without ``0`` and ``n``. Without either, it
-compares the two lists as they are given, boundaries included.
+These metrics compare change point positions. Position ``i`` is the first
+sample of the new segment. Pass the observed sample count along the series'
+time axis as ``n_timepoints=n``, even when scoring only part of the series.
+Sparse inputs use integer-valued coordinates in ``[0, n]``. The optional
+markers ``0`` and ``n`` delimit the series, and positions ``1`` through
+``n - 1`` identify changes. Use an empty list for a series without an
+interior change. With a positive explicit length and two empty lists,
+``F1Score``, ``GaussianF1Score``, ``Covering`` and
+``BidirectionalCovering`` give 1.0. ``HausdorffDistance`` gives infinity
+whenever either set has no change point to compare.
+
+With ``convert_labels_to_segments=True``, pass two one-dimensional label
+sequences of the same length. Their transitions determine the change points.
+You can omit ``n_timepoints`` in this mode because the labels supply the
+length.
+
+Migrating older scores
+~~~~~~~~~~~~~~~~~~~~~~
+
+The length-dependent metrics still accept sparse inputs with an inferred
+length and emit a ``UserWarning`` so existing results can be reproduced.
+The legacy paths use the following coordinates.
+
+* ``F1Score`` reads the last element of ``y_true``.
+* ``GaussianF1Score`` reads the largest element of ``y_true``.
+* ``Covering`` and ``BidirectionalCovering`` read the largest value in either
+  input.
+
+Recompute scores from these calls if the inferred length differs from the
+observed length or is unknown. For example, on a 1,000-sample series with
+reference positions ``[300, 700]`` and predicted positions ``[300]``,
+all four inference paths return 1.0. With ``n_timepoints=1000``, F1
+(``margin=5``) and Gaussian F1 return about 0.667, Covering 0.657, and
+Bidirectional Covering 0.678. A smaller inferred length can also shrink a
+fractional F1 margin or the default Gaussian width and shorten the segments
+used for covering. Legacy Covering returns 0.0 for two empty lists without
+a length.
+
+``HausdorffDistance`` with sparse inputs and no length compares the supplied
+sets directly, including any endpoint markers. It issues no inference
+warning. If earlier inputs included markers, rescore with ``n_timepoints``
+to compare only interior positions. On the same series,
+``[0, 300, 700, 1000]`` versus ``[0, 300, 1000]`` gives 300 in the
+raw set comparison and 400 with the explicit length.
+
+Recompute older raw Hausdorff scores obtained from unsigned integer arrays.
+Unsigned subtraction could wrap, and mixed signed and unsigned 64-bit
+coordinates could lose precision before subtraction. For example, the
+distance between ``uint8`` arrays ``[2]`` and ``[3]`` is 1. The previous raw
+calculation returned 255 in that order.
+
+Repeated interior coordinates count toward precision and recall for both F1
+variants. ``F1Score`` can match each predicted coordinate once, so additional
+predictions at that coordinate count as false positives. Covering,
+Bidirectional Covering and Hausdorff give the same score with or without
+duplicates. Use one coordinate per true change when preparing references.
 
 The figures below score one prediction, on a series of 1,000 points with true
 change points at 300, 600 and 800 and predicted ones at 320, 450 and 790. The
@@ -81,6 +126,8 @@ and combines the two directions (harmonic mean by default).
    GaussianF1Score
    BidirectionalCovering
 
+.. _online-metrics:
+
 Online detection metrics
 ------------------------
 
@@ -88,6 +135,8 @@ Online detection metrics
 detector. Pass true change point indices without ``0`` or ``n``, the
 structured ``EVENT_DTYPE`` array (typically ``detector.events_``), and the
 observed length explicitly as ``n_timepoints=n``.
+True changes and estimated positions must each be strictly increasing.
+Distinct estimated positions may have the same detection time.
 
 For each true change :math:`c_i`, only the first event emitted at a time
 :math:`\tau` satisfying :math:`c_i \leq \tau < \min(c_i+D, c_{i+1})` counts
@@ -118,6 +167,25 @@ whole observed length, including warm-up.
    # score=2/3, mean_delay=2.5, median_delay=2.5,
    # false_alarms_per_10000=100, mean_localization_error=1.
 
+The offline and online scores reward different things. Below, the first
+log places both changes exactly but raises each alarm 15 points late; the
+second places them two points off and raises the alarm three points after
+the change. With a one-point margin, ``F1Score`` prefers the first; with a
+five-point deadline, ``OnlineF1Score`` prefers the second:
+
+.. code-block:: python
+
+   from tsseg.metrics import F1Score
+
+   exact_late = make_events([40, 80], [55, 95])
+   near_prompt = make_events([42, 82], [43, 83])
+   for log in (exact_late, near_prompt):
+       offline = F1Score(margin=1).compute([40, 80], log["position"], n_timepoints=120)
+       online = OnlineF1Score(max_delay=5).compute([40, 80], log, n_timepoints=120)
+       print(offline["score"], online["score"])
+   # 1.0 0.0
+   # 0.0 1.0
+
 After streaming with ``detector.update(X)``, the same call accepts
 ``detector.events_`` and ``n_timepoints=detector.n_seen_``. A batch
 ``predict(X)`` returns positions only: it can be scored with the offline
@@ -137,10 +205,10 @@ they are not estimated here from labelled series.
 State detection metrics
 -----------------------
 
-These metrics compare two dense label arrays of equal length. The label values
-carry no meaning: predicted states are compared with the true ones up to a
-renaming (by pairs of points, or after Hungarian matching for SMS). The figures
-use a series of 1,000 points in states A, B, A and C.
+These metrics compare two one-dimensional label arrays of equal length, with
+one label per sample. Repeated labels retain their state membership across
+disjoint segments. Predicted states are compared with the true ones up to a
+renaming. The figures use a series of 1,000 points in states A, B, A and C.
 
 ARI, AMI and NMI
 ~~~~~~~~~~~~~~~~
@@ -218,11 +286,14 @@ series keeps its length and the prediction is never cut.
   of at least two points and matched inside it; the coverings are weighted by
   the scored duration.
 
-Scores do not depend on the length of the unscored gaps, and an interval
-covering the whole series gives the plain score. A reference without any
-scored point, or without any position where a change point can be judged,
-raises a ``ValueError``. Gaussian F1 and the Hausdorff distance do not take
-``scored_intervals``.
+Interval endpoints must be integer-valued. A reference without a scored
+sample raises ``ValueError``. Masked change point metrics also require at
+least one interval with two samples, even when the mask covers the whole
+series. With enough support, a full-series mask gives the plain score.
+Distances and segment overlaps are computed within each scored interval.
+A fractional F1 margin still uses the full series length, so extending an
+unscored gap can change the tolerance. Gaussian F1, Hausdorff distance and
+Online F1 require unmasked evaluation.
 
 .. code-block:: python
 
@@ -260,7 +331,7 @@ Usage
 
 .. code-block:: python
 
-   from tsseg.algorithms import DynpDetector
+   from tsseg.algorithms import PeltDetector
    from tsseg.algorithms.utils import extract_cps
    from tsseg.data.datasets import load_mocap
    from tsseg.metrics import F1Score, StateMatchingScore
@@ -268,7 +339,7 @@ Usage
    X, y = load_mocap(trial=0)
 
    # Change point evaluation: indices without 0 and n on both sides
-   y_pred_cps = DynpDetector(n_cps=len(extract_cps(y))).fit_predict(X)
+   y_pred_cps = PeltDetector(pen_scale="bic").fit_predict(X)
    f1 = F1Score(margin=0.01)  # a float margin is a fraction of n_timepoints
    result = f1.compute(extract_cps(y), y_pred_cps, n_timepoints=len(y))
    print(result["score"], result["precision"], result["recall"])
@@ -280,3 +351,8 @@ Usage
 
 See :doc:`guides/getting-started` for end-to-end examples that combine
 detectors and metrics.
+
+.. toctree::
+   :maxdepth: 1
+
+   guides/recording-evaluation

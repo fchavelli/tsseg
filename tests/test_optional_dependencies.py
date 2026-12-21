@@ -5,8 +5,8 @@ dependencies, so that ``from tsseg.algorithms import *`` and ``hasattr`` work
 on a bare ``pip install tsseg``. A detector whose dependencies are missing
 fails at construction, with a message that names the extra to install.
 
-The missing dependencies are simulated in a subprocess, by a finder that
-refuses to import them.
+The general suite simulates missing dependencies in a subprocess. When
+TSSEG_TEST_NO_EXTRAS=1, the subprocess checks their actual absence.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ import numpy as np
 import pytest
 
 import tsseg
+import tsseg.algorithms as algorithms
 from tsseg.algorithms.base import BaseSegmenter
 
 #: Top-level modules of every optional dependency of a detector.
@@ -49,18 +50,23 @@ _PROBE = textwrap.dedent(
     """
     import json
     import sys
+    from importlib.util import find_spec
 
-    BLOCKED = set(sys.argv[1].split(","))
+    OPTIONAL = set(sys.argv[1].split(","))
 
 
     class _Blocker:
         def find_spec(self, name, path=None, target=None):
-            if name.split(".")[0] in BLOCKED:
+            if name.split(".")[0] in OPTIONAL:
                 raise ModuleNotFoundError(f"No module named {name!r}", name=name)
             return None
 
 
-    sys.meta_path.insert(0, _Blocker())
+    if sys.argv[2] == "installed":
+        present = sorted(module for module in OPTIONAL if find_spec(module) is not None)
+        assert not present, f"Optional dependencies in the core-only install: {present}"
+    else:
+        sys.meta_path.insert(0, _Blocker())
 
     import tsseg.algorithms as algorithms
 
@@ -72,7 +78,7 @@ _PROBE = textwrap.dedent(
         cls = getattr(algorithms, name)
         deps = cls.get_class_tag("python_dependencies") or []
         entry["deps"] = list(deps)
-        if set(deps) & BLOCKED:
+        if deps:
             try:
                 cls()
             except ModuleNotFoundError as exc:
@@ -93,8 +99,9 @@ def report():
         **os.environ,
         "PYTHONPATH": os.pathsep.join([root, os.environ.get("PYTHONPATH", "")]),
     }
+    mode = "installed" if os.environ.get("TSSEG_TEST_NO_EXTRAS") == "1" else "simulated"
     proc = subprocess.run(
-        [sys.executable, "-c", _PROBE, ",".join(OPTIONAL_MODULES)],
+        [sys.executable, "-c", _PROBE, ",".join(OPTIONAL_MODULES), mode],
         capture_output=True,
         text=True,
         timeout=600,
@@ -105,27 +112,26 @@ def report():
     return json.loads(proc.stdout.strip().splitlines()[-1])
 
 
-def _detectors():
-    import tsseg.algorithms as algorithms
-
-    return list(algorithms.__all__)
-
-
 def test_star_import_without_optional_dependencies(report):
-    assert report["star"] == sorted(_detectors())
+    assert report["star"] == sorted(algorithms.__all__)
 
 
-@pytest.mark.parametrize("name", _detectors())
+@pytest.mark.parametrize("name", algorithms.__all__)
 def test_detector_imports_without_optional_dependencies(report, name):
     assert report[name]["hasattr"]
 
 
-@pytest.mark.parametrize("name", _detectors())
+@pytest.mark.parametrize(
+    "name",
+    [
+        name
+        for name in algorithms.__all__
+        if getattr(algorithms, name).get_class_tag("python_dependencies")
+    ],
+)
 def test_construction_names_the_missing_extra(report, name):
     deps = set(report[name]["deps"])
-    if not deps:
-        pytest.skip(f"{name} has no optional dependency")
-    assert deps <= set(OPTIONAL_MODULES), "add the module to OPTIONAL_MODULES"
+    assert deps and deps <= set(OPTIONAL_MODULES), "check the declared optional modules"
     assert report[name]["error"] is not None, f"{name}() did not raise"
     kind, message, missing = report[name]["error"]
     assert kind == "ModuleNotFoundError"

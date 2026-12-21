@@ -69,13 +69,12 @@ def _run_in_child(code):
     )
 
 
-def _allowed_cpus():
-    if not hasattr(os, "sched_getaffinity"):
-        pytest.skip("os.sched_getaffinity is not available")
-    return os.sched_getaffinity(0)
-
-
 _NATIVE_ON_A_STEP = """
+import os
+
+# Leave at least one of the first two CPUs unavailable to the native library.
+os.sched_setaffinity(0, [max(os.sched_getaffinity(0))])
+
 import numpy as np
 from tsseg.algorithms import BeastDetector
 
@@ -90,17 +89,11 @@ for _ in range(20):  # churn the heap: a corruption shows here
 """
 
 
+@pytest.mark.skipif(not hasattr(os, "sched_setaffinity"), reason="needs CPU affinity")
 @pytest.mark.parametrize("n_channels", [2, 4])
 def test_native_where_the_process_may_not_use_the_first_cpus(n_channels):
-    """In a job limited to CPUs other than 0, 1, ...: no CP, wrong ones, or a crash.
-
-    Runs only where the process may not use one of the CPUs ``beast123``
-    would pin its threads to (e.g. a cluster job); elsewhere ``"native"``
-    worked before as after.
-    """
+    """Limit the child to one CPU so the old multichannel call would fail."""
     pytest.importorskip("Rbeast")
-    if set(range(n_channels)) <= _allowed_cpus():
-        pytest.skip(f"the process may use CPUs 0 to {n_channels - 1}")
     child = _run_in_child(_NATIVE_ON_A_STEP.format(n_channels=n_channels))
     assert child.returncode == 0, (child.returncode, child.stderr[-2000:])
     assert child.stdout.split() == ["[500]"], child.stdout

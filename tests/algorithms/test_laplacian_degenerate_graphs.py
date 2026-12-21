@@ -4,10 +4,80 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from sklearn.metrics import pairwise_distances
+from sklearn.metrics import adjusted_rand_score, pairwise_distances
 
 from tsseg.algorithms import LaplacianDetector
 from tsseg.algorithms.laplacian._recurrence import recurrence_affinity
+
+
+@pytest.mark.parametrize("length, axis", [(1, 0), (7, 1), (12, 0)])
+@pytest.mark.parametrize("feature", ["raw", "spec"])
+@pytest.mark.parametrize("n_states", [None, 3])
+def test_fewer_than_six_complete_frames_return_one_state(
+    length, axis, feature, n_states
+):
+    x = np.arange(length)
+    X = np.stack([x, -x]) if axis == 1 else x
+    detector = LaplacianDetector(
+        n_states=n_states, window_size=8, step=1, feature=feature, axis=axis
+    )
+
+    labels = detector.fit_predict(X)
+
+    np.testing.assert_array_equal(labels, np.zeros(length, dtype=np.int64))
+    assert labels.dtype == np.int64
+    assert detector.n_states_ == 1
+    assert detector.eigenvalues_ is None
+    assert detector.k_louvain_ is detector.k_silhouette_ is None
+
+
+@pytest.mark.parametrize("constant, axis", [(0.0, 1), (0.1, 0)])
+@pytest.mark.parametrize("feature", ["raw", "spec"])
+@pytest.mark.parametrize("n_states", [None, 2])
+def test_constant_channel_is_ignored_even_with_zero_feature_frames(
+    constant, axis, feature, n_states
+):
+    # The middle oscillation has zero mean, so frames in the quiet parts
+    # are exactly zero. A channel of 0.1 can also acquire a rounded std > 0.
+    x = np.zeros(385)
+    x[120:260] = np.tile([-1.0, 1.0, -2.0, 2.0], 35)
+    options = dict(
+        n_states=n_states,
+        feature=feature,
+        window_size=64,
+        step=8,
+        max_states=8,
+        random_state=17,
+    )
+    reference = LaplacianDetector(**options)
+    expected = reference.fit_predict(x)
+    data = np.column_stack([x, np.full_like(x, constant)])
+    if axis == 1:
+        X = np.empty((2, 2 * len(x)))[:, ::2]
+        X[:] = data.T
+    else:
+        X = data.copy()
+    X.flags.writeable = False
+    detector = LaplacianDetector(axis=axis, **options)
+
+    labels = detector.fit_predict(X)
+
+    assert adjusted_rand_score(labels, expected) == 1.0
+    np.testing.assert_allclose(
+        detector.eigenvalues_, reference.eigenvalues_, atol=1e-12
+    )
+    assert detector.n_states_ == reference.n_states_
+    assert detector.k_louvain_ == reference.k_louvain_
+    assert detector.k_silhouette_ == reference.k_silhouette_
+    np.testing.assert_array_equal(X.T if axis == 1 else X, data)
+
+
+@pytest.mark.parametrize("length", [12, 65])
+def test_infinite_input_fails_even_when_too_few_frames_could_mask_it(length):
+    x = np.arange(length, dtype=float)
+    x[0] = np.inf
+    with pytest.raises(ValueError, match="finite"):
+        LaplacianDetector(window_size=8, step=1).fit_predict(x)
 
 
 def _duplicate_affinity_oracle(features, metric):
@@ -142,3 +212,9 @@ def test_plateau_graphs_return_finite_labels(n_states, feature):
     assert np.issubdtype(labels.dtype, np.integer)
     assert 1 <= len(np.unique(labels)) <= (n_states or 5)
     assert np.isfinite(detector.eigenvalues_).all()
+
+
+def test_standardisation_overflow_cannot_look_like_a_constant_series():
+    x = np.repeat([-1e200, 1e200], 40)
+    with pytest.raises(FloatingPointError, match="overflow"):
+        LaplacianDetector(window_size=8, step=1).fit_predict(x)

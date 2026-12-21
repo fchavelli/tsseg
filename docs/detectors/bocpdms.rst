@@ -40,12 +40,15 @@ See :ref:`online-detectors` for the ``update`` API and the events it returns.
 | **Type:** change point detection, online
 | **Supervision:** unsupervised
 | **Scope:** univariate and multivariate (shared error variance)
-| **Complexity:** :math:`O(|M|\,R\,k^3)` time per point, where :math:`|M|` is
-  the number of models, :math:`R \le` ``max_run_lengths`` + 1 the runs kept
-  per model and *k* the number of regressors of a model (:math:`L + 1` for an
-  AR model, solved once per channel; :math:`L d + 1` for a VAR model); the MAP
-  recursion stores one value per point (memory grows with the stream; the
-  paper's constant memory would store it with each run)
+| **Complexity:** For *R* run lengths under consideration per model
+  (``max_run_lengths + 1`` at most), the linear solves per point take
+  :math:`O(Rdk^3)` for AR with *d* channels and :math:`k = L + 1`
+  regressors at lag *L*. For VAR they take :math:`O(R(k^3 + dk^2))`
+  with :math:`k = Ld + 1`. Sum over all lags and model types. The MAP
+  recursion stores one value per point in addition to the live statistics
+  and the event log. With 16 channels and the default lags, VAR is the
+  slower model: 4,096 points took about 15 s in VAR mode against 6 s in AR
+  mode on one laptop core.
 
 Parameters
 ----------

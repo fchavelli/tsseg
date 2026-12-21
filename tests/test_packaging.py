@@ -75,6 +75,10 @@ def test_every_license_file_is_shipped():
     assert not missing, f"license files left out of the wheel: {missing}"
 
 
+def test_mocap_terms_are_shipped_with_the_trials():
+    assert "data/mocap/NOTICE.txt" in _shipped(PACKAGE_DIR)
+
+
 @pytest.mark.parametrize("name", ["data.mat", "script.m", "live.mlx"])
 def test_matlab_files_are_not_shipped(tmp_path, name):
     """A MATLAB file left next to the code stays out of the wheel."""

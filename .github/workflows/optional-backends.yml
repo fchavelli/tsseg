@@ -1,0 +1,128 @@
+name: Optional numerical backends
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/optional-backends.yml"
+      - ".github/scripts/run_required_tests.py"
+      - "tsseg/**"
+      - "tests/**"
+      - "pyproject.toml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backends-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  optional-backends:
+    name: Optional backend (${{ matrix.extra }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - extra: tscp2
+            tests: >-
+              tests/algorithms/test_tscp2.py
+              tests/algorithms/test_tscp2_selection.py
+              tests/algorithms/test_inplace_prediction_inputs.py::test_tscp2_refit_notices_reused_buffer_edits
+              tests/algorithms/test_neural_pickle.py::test_fitted_neural_pickle_roundtrip[4-tscp2]
+              tests/algorithms/test_neural_pickle.py::test_fitted_neural_pickle_roundtrip[5-tscp2]
+          - extra: snlds
+            tests: >-
+              tests/algorithms/test_snlds.py
+              tests/algorithms/test_snlds_numerics.py
+              tests/algorithms/test_neural_pickle.py::test_fitted_neural_pickle_roundtrip[4-snlds]
+              tests/algorithms/test_neural_pickle.py::test_fitted_neural_pickle_roundtrip[5-snlds]
+          - extra: torch
+            tests: >-
+              tests/algorithms/test_e2usd.py
+              tests/algorithms/test_time2state.py
+              tests/algorithms/test_tire.py
+              tests/algorithms/test_tire_domains.py
+              tests/algorithms/test_tire_stride.py
+          - extra: accelerators
+            tests: >-
+              tests/test_ruptures_accel.py
+              tests/algorithms/test_autoplait.py
+              tests/algorithms/test_clasp_pickle.py
+              tests/algorithms/test_clasp_threads.py
+              tests/algorithms/test_class_streaming.py
+              tests/algorithms/test_eagglo.py
+          - extra: beast
+            tests: >-
+              tests/algorithms/test_beast.py
+              tests/algorithms/test_beast_isolation.py
+              tests/algorithms/test_beast_max_cps.py
+              tests/algorithms/test_beast_native_selection.py
+              tests/algorithms/test_beast_native_threads.py
+              tests/algorithms/test_beast_output.py
+          - extra: changeforest
+            tests: tests/algorithms/test_changeforest.py
+          - extra: fluss
+            tests: >-
+              tests/algorithms/test_fluss.py
+              tests/algorithms/test_floss.py
+          - extra: l1tf
+            tests: tests/algorithms/test_l1tf.py
+          - extra: aeon
+            tests: >-
+              tests/algorithms/test_clap.py
+              tests/algorithms/test_clasp_constant_channels.py
+          - extra: prophet
+            tests: tests/algorithms/test_prophet.py
+          - extra: tglad
+            tests: tests/algorithms/test_tglad.py
+    env:
+      CUDA_VISIBLE_DEVICES: "-1"
+      MKL_NUM_THREADS: "1"
+      NUMBA_NUM_THREADS: "2"
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      TF_NUM_INTEROP_THREADS: "1"
+      TF_NUM_INTRAOP_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install CPU PyTorch
+        # CLaP's MultiRocket-Hydra classifier uses aeon's torch soft dependency.
+        if: matrix.extra == 'torch' || matrix.extra == 'tglad' || matrix.extra == 'aeon'
+        run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Install the test extra
+        env:
+          TSSEG_EXTRA: ${{ matrix.extra }}
+        run: |
+          python -m pip install -e ".[${TSSEG_EXTRA}]" "pytest>=8.0"
+          python -m pip check
+      - name: Run required backend tests
+        env:
+          REQUIRED_TESTS: ${{ matrix.tests }}
+        run: |
+          read -r -a tests <<< "$REQUIRED_TESTS"
+          python .github/scripts/run_required_tests.py "${tests[@]}"
+
+  without-extras:
+    name: Installation without extras
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install core and pytest
+        run: |
+          python -m pip install -e . "pytest>=8.0"
+          python -m pip check
+      - name: Check imports and missing-extra diagnostics
+        env:
+          TSSEG_TEST_NO_EXTRAS: "1"
+        run: python .github/scripts/run_required_tests.py tests/test_optional_dependencies.py

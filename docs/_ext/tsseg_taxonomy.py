@@ -10,7 +10,8 @@ The placement, complexity and reference of each method are declared below. The
 capabilities shown by the page (unsupervised or guided, multivariate, optional
 extra) are read from the estimator tags at build time, so they follow the code.
 The build warns, hence fails under ``-W``, when a public detector is missing
-from the taxonomy or when a detector page does not exist.
+from the taxonomy, when a detector page does not exist, or when an implemented
+method is still listed among the methods of the literature.
 
 The directive emits a static list of links (shown without JavaScript) and the
 data of the interactive page as JSON; ``_static/js/taxonomy.js`` renders it.
@@ -255,6 +256,10 @@ METHODS = [
     _m("gridcp", "GridCPDetector", "gridcp", "profile", "model",
        "online: Gaussian likelihood ratio on a dynamic geometric grid of splits",
        "Moen et al. (2026), arXiv", "dn log n"),
+    _m("MOSUM", "MOSUMDetector", "mosum", "profile", "model",
+       "moving sums of the mean difference at several bandwidths, asymptotic "
+       "critical value, localised pruning",
+       "Eichinger & Kirch (2018), Bernoulli; Cho & Kirch (2022), AISM", "n log n"),
     _m("mSSA-CPD", "MSSADetector", "mssa", "profile", "model",
        "online: CUSUM of the distance to the subspace of a stacked Page matrix",
        "Alanqary et al. (2021), NeurIPS", "dnwl"),
@@ -290,6 +295,9 @@ METHODS = [
        "dnl", deep=True),
     _m("TS-CP2", "TSCP2Detector", "tscp2", "profile", "learned",
        "contrastive predictive coding", "Deldari et al. (2021), WWW", "dnl", deep=True),
+    _m("KL-CPD", "KLCPDDetector", "klcpd", "profile", "learned",
+       "MMD with a recurrent kernel learned against a generator of future windows",
+       "Chang et al. (2019), ICLR", "nl(d + l)", deep=True),
     # ---- bottom-up
     _m("BottomUp", "BottomUpDetector", "bottomup", "bottomup", BAR,
        "greedy bottom-up merging", "Keogh et al. (2001), ICDM", "dn log n"),
@@ -388,9 +396,7 @@ METHODS = [
 # Methods of the TSB-SEG taxonomy that tsseg does not implement (no page): shown
 # on demand, with their reference only.
 LITERATURE = [
-    ("MOSUM", "profile", "model", "Eichinger & Kirch (2018)"),
     ("subspace ID", "profile", "model", "Kawahara et al. (2007)"),
-    ("KL-CPD", "profile", "learned", "Chang et al. (2019)"),
     ("TGUH", "bottomup", "model", "Fryzlewicz (2018)"),
     ("MDL greedy", "bottomup", "model", "Wu et al. (2024)"),
     ("NOT", "binseg", "model", "Baranowski et al. (2019)"),
@@ -400,7 +406,6 @@ LITERATURE = [
     ("fast group LARS", "convex", "model", "Vert & Bleakley (2010)"),
     ("FPOP / SNIP", "optimal", "model", "Maidstone et al. (2017)"),
     ("SMUCE", "optimal", "model", "Frick et al. (2014)"),
-    ("BOCPDMS", "bayes", "model", "Knoblauch & Damoulas (2018)"),
     ("PPM (bcp)", "bayes", "model", "Barry & Hartigan (1993)"),
     ("change-point HMM", "bayes", "model", "Chib (1998)"),
     ("DPHMM", "bayes", "model", "Ko et al. (2015)"),
@@ -425,7 +430,8 @@ TASKS = {"change_point_detection": "cpd", "state_detection": "sd"}
 # --------------------------------------------------------------------------
 # Helpers
 # --------------------------------------------------------------------------
-_CX_TOKEN = re.compile(r"n_CP|n_S|log|\^\d|[a-zA-Z]|\d|[()+]|\s+")
+# Every character of a complexity must match a token: findall skips the others
+_CX_TOKEN = re.compile(r"n_CP|n_S|log|\^\d|[a-zA-Z]|\d|[()+|]|\s+")
 
 
 def complexity_html(expr: str) -> str:
@@ -552,7 +558,16 @@ def build_data(env, docname: str) -> dict:
             }
         )
 
+    implemented = {spec["name"].casefold(): spec["cls"] for spec in METHODS}
     for i, (name, search, row, ref) in enumerate(LITERATURE):
+        if name.casefold() in implemented:
+            logger.warning(
+                "tsseg-taxonomy: %s is implemented (%s) but still listed in "
+                "LITERATURE, the methods tsseg does not implement",
+                name,
+                implemented[name.casefold()],
+                location=(docname, None),
+            )
         methods.append(
             {
                 "id": f"lit-{i}",

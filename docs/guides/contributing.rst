@@ -90,16 +90,40 @@ in ``PYTEST_ARGS``:
 
     make test PYTEST_ARGS="tests/algorithms -k PeltDetector"
 
-Tests whose optional dependency is not installed are skipped. The CI installs
-``pip install -e .[dev,aeon,prophet,tglad,beast,changeforest,fluss,l1tf]``, so it
-skips the TensorFlow-based detectors among others.
+The general suite can skip tests for missing optional dependencies.
+A separate workflow runs on pull requests that touch the package, tests,
+dependency declarations or the workflow itself. It also runs on manual
+request. Each numerical extra has a Linux job on Python 3.12 with its
+own installation and test selection. These jobs cover the separate TS-CP² and
+SNLDS TensorFlow stacks, PyTorch and tGLAD, Numba, Rbeast, changeforest, stumpy,
+OSQP, aeon and Prophet. The aeon job also installs CPU PyTorch for CLaP's
+MultiRocket-Hydra classifier. A skipped or expected-failure test fails the job.
+The Rbeast seasonal and CPU-affinity checks run in child processes and report
+child failures.
 
-The CI skips the test job when only documentation changed: files under
+Use the same runner locally with the extra and the selected test files or
+node IDs from ``.github/workflows/optional-backends.yml``.
+
+.. code-block:: bash
+
+    python -m pip install -e ".[snlds]" "pytest>=8.0"
+    python .github/scripts/run_required_tests.py tests/algorithms/test_snlds_numerics.py
+
+A separate job installs the core package and pytest in a fresh environment.
+It sets ``TSSEG_TEST_NO_EXTRAS=1`` for ``tests/test_optional_dependencies.py``
+to check actual dependency absence, detector imports and installation hints.
+
+The main workflow skips the test job when only documentation changed: files under
 ``docs/`` (except ``docs/examples/``, whose data the tests check) or
 ``assets/``, Markdown files and ``CITATION.cff``. A pull request is compared
 with its base branch, a push to ``main`` with the last commit whose CI run
 succeeded; tags always run the tests. Lint and the documentation build always
 run.
+
+The installed-package jobs also run when the getting-started guide changes,
+because they execute its Python examples. The
+:doc:`installation guide <installation>` lists the platform and dependency
+profiles those jobs cover.
 
 When adding a new feature, please include relevant tests in ``tests/``.
 If adding a new algorithm, ensure it passes the common estimator checks (see :doc:`../detectors/index`).
@@ -122,6 +146,72 @@ that **automatically discovers** every algorithm listed in
 ``tsseg.algorithms.__all__``.  Adding a new detector to ``__all__`` is
 sufficient for it to be exercised by all generic checks – no manual test
 registration required.
+
+Fitted status is reported by ``is_fitted`` and ``__sklearn_is_fitted__``;
+scikit-learn's default ``check_is_fitted`` and TSSEG's ``_check_is_fitted``
+use that status. ``metadata_`` is available from construction for compatibility,
+and diagnostics left by a failed fit or explicitly kept by ``reset(keep=...)``
+do not establish fitted status. A completed ``fit`` sets it; ``reset`` and
+cloning clear it; pickling preserves it. If fitting fails after its initial
+reset, the estimator remains unfitted. The pre-reset ``requires_y`` rejection preserves
+an existing fit, since it changes no fitted state.
+
+``fit_is_empty=True`` allows prediction and online updates without calling
+``fit``. This capability is distinct from completed fitting: those operations
+do not set ``is_fitted``. For online detectors, ``reset_stream`` preserves the
+fit status, while ``reset`` discards it. An explicit
+``check_is_fitted(estimator, attributes=...)`` checks attribute presence, as
+specified by scikit-learn, rather than consulting the fit flag.
+
+.. _checking-third-party-segmenter:
+
+Checking a third-party segmenter
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Use :func:`tsseg.testing.check_segmenter` from an installed ``tsseg`` to
+exercise your estimator with small series that meet its input and warm-up
+requirements. Tests that need training labels can pass ``y``. Configure any
+guided counts on the estimator before calling the checker.
+
+Save this example as a Python script so pickle can resolve the estimator
+class by its module and name.
+
+.. code-block:: python
+
+    import numpy as np
+
+    from tsseg.algorithms.base import BaseSegmenter
+    from tsseg.testing import check_segmenter
+
+
+    class JumpSegmenter(BaseSegmenter):
+        """Report the first point after each large jump in a univariate series."""
+
+        def __init__(self, *, threshold=2.0, axis=0):
+            self.threshold = threshold
+            super().__init__(axis=axis)
+
+        def _predict(self, X):
+            jumps = np.abs(np.diff(X[:, 0]))
+            return np.flatnonzero(jumps > self.threshold) + 1
+
+
+    X = np.array([0.0, 0.5, 4.0, 3.5, 0.0, 0.0])
+    X_predict = np.array([0.0, 4.0, 4.5, 5.0])
+    check_segmenter(JumpSegmenter(), X, X_predict=X_predict)
+
+The checker uses scikit-learn's cloning and fitted-state APIs with TSSEG's
+series conventions. Change points are sorted internal indices. State labels
+have one entry per time point. Some checks in
+`scikit-learn's estimator suite <https://scikit-learn.org/stable/modules/generated/sklearn.utils.estimator_checks.check_estimator.html>`_
+assume a table of independent samples, a ``n_features_in_`` attribute or a
+prediction for each input row. For numerical and detection quality checks
+see :doc:`integration_policy`.
+
+.. autofunction:: tsseg.testing.check_segmenter
+
+In-repository checks
+^^^^^^^^^^^^^^^^^^^^
 
 The generic checks are organised into six modules:
 
@@ -189,8 +279,8 @@ If your algorithm requires non-default constructor arguments or optional
 dependencies, add an entry to ``ALGORITHM_OVERRIDES`` in
 ``tests/algorithms/conftest.py``. If it has a guided mode and takes the number
 of change points, segments or states under a new parameter name, add the name
-to ``SUPERVISION_PARAMS`` in the same file. ``tests/README.md`` describes these
-helpers.
+to ``SUPERVISION_PARAMS`` in ``tsseg/algorithms/utils.py`` (read by
+``set_supervision``). ``tests/README.md`` describes these helpers.
 
 A detector with optional dependencies lists their top-level modules in its
 ``python_dependencies`` tag; ``BaseSegmenter.__init__`` checks them at
@@ -236,17 +326,31 @@ directory reports the warnings of unchanged files, as the fresh CI build does.
 Packaging
 ---------
 
-The packages published on PyPI are built by the CI, from a fresh checkout,
-when a ``v*`` tag is pushed. A build from a working copy can ship more:
-setuptools packages every ``tsseg*`` package it finds on disk, git-ignored
-folders included. To see what a release of a commit contains, build it from
-an export of that commit (``build`` is in the ``dev`` extra):
+CI builds a source distribution and its wheel from one Git export. The
+installed-package jobs download the pair and install each file in a separate
+virtual environment outside the checkout. They verify the import location and
+artifact digest, run ``pip check``, check the base imports and bundled MoCap
+trials, and execute the getting-started examples. On a ``v*`` tag, the PyPI
+job still builds its own distributions in a separate checkout.
+
+Setuptools can include git-ignored folders it finds under ``tsseg*`` in
+a working copy. Build from an export of the intended commit. Run the
+following commands in that commit's checkout with ``build`` installed.
 
 .. code-block:: bash
 
-    src=$(mktemp -d)
-    git archive HEAD | tar -x -C "$src"
-    python -m build "$src" --outdir dist
+    scratch=$(mktemp -d)
+    mkdir "$scratch/source"
+    git archive HEAD | tar -x -C "$scratch/source"
+    python -m build --outdir "$scratch/dist" "$scratch/source"
+    python .github/scripts/smoke_install.py "$scratch/dist" --dependencies current
+    python .github/scripts/smoke_install.py "$scratch/dist" --dependencies minimum
+
+The script uses the invoking Python version for both virtual environments.
+The minimum profile pins the five direct dependencies in
+``.github/constraints/installed-minimum.txt`` for CPython 3.10 through 3.14.
+Use the current profile to test pip's unconstrained resolution for that
+interpreter.
 
 Besides the code, the wheel carries the data files that
 ``[tool.setuptools.package-data]`` selects in ``pyproject.toml``: the MoCap

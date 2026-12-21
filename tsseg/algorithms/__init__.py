@@ -26,6 +26,7 @@ from .igts.detector import InformationGainDetector
 from .kcpd.detector import KCPDDetector
 from .l1tf.detector import TrendFilteringDetector
 from .laplacian.detector import LaplacianDetector
+from .mosum.detector import MOSUMDetector
 from .mssa.detector import MSSADetector
 from .newma.detector import NEWMADetector
 from .ocd.detector import OCDDetector
@@ -52,6 +53,7 @@ _LAZY_IMPORTS = {
     "ChangeForestDetector": (".changeforest.detector", "ChangeForestDetector"),
     # PyTorch-based
     "E2USDDetector": (".e2usd.detector", "E2USDDetector"),
+    "KLCPDDetector": (".klcpd.detector", "KLCPDDetector"),
     "TGLADDetector": (".tglad.detector", "TGLADDetector"),
     "Time2StateDetector": (".time2state.detector", "Time2StateDetector"),
     "TireDetector": (".tire.detector", "TireDetector"),
@@ -107,8 +109,10 @@ __all__ = [
     "ICIDDetector",
     "InformationGainDetector",
     "KCPDDetector",
+    "KLCPDDetector",
     "TrendFilteringDetector",
     "LaplacianDetector",
+    "MOSUMDetector",
     "MSSADetector",
     "NEWMADetector",
     "NPFOCuSDetector",

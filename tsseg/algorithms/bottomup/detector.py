@@ -215,7 +215,7 @@ class BottomUpDetector(BaseSegmenter):
         self.penalty = penalty_value
         self.pen_scale = pen_scale
         self.epsilon = epsilon_value
-        self.cost_params = cost_params or {}
+        self.cost_params = cost_params
         self.backend = backend
         self._estimator: BottomUp | None = None
         self._train_signal: np.ndarray | None = None

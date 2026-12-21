@@ -239,7 +239,7 @@ class BinSegDetector(BaseSegmenter):
         self.pen_scale = pen_scale
         self.epsilon = epsilon_value
         self.custom_cost = custom_cost
-        self.cost_params = cost_params or {}
+        self.cost_params = cost_params
         self.backend = backend
         self._estimator: Binseg | None = None
         super().__init__(axis=axis)

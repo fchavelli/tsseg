@@ -211,6 +211,44 @@ def test_predict_rejects_other_channel_count():
         det.predict(X[:, 0])
 
 
+@pytest.mark.parametrize("normalize", [False, True])
+@pytest.mark.parametrize("value", [-np.inf, np.inf])
+@pytest.mark.parametrize("operation", ["fit", "predict"])
+def test_infinite_input_is_rejected(normalize, value, operation):
+    X = np.array([-1.0, 0.0, 1.0])
+    det = GaussianHMMDetector(n_states=1, n_init=1, normalize=normalize)
+    det.fit(X)
+    X[1] = value
+    with np.errstate(all="ignore"), pytest.raises(ValueError, match="finite values"):
+        getattr(det, operation)(X)
+
+
+def test_normalization_overflow_fails_fit():
+    det = GaussianHMMDetector(n_states=1, n_init=1, normalize=True)
+    X = np.array([-1e200, 1e200])
+    with np.errstate(all="ignore"), pytest.raises(FloatingPointError, match="overflow"):
+        det.fit(X)
+    assert not det.is_fitted
+
+
+def test_emission_overflow_fails_predict_without_invalidating_the_fit():
+    X = np.array([-1.0, 0.0, 1.0])
+    det = GaussianHMMDetector(n_states=1, n_init=1, normalize=False).fit(X)
+    with np.errstate(all="ignore"), pytest.raises(FloatingPointError, match="path"):
+        det.predict(np.array([1e200]))
+    np.testing.assert_array_equal(det.predict(X), [0, 0, 0])
+
+
+@pytest.mark.parametrize(
+    ("recursion", "message"),
+    [(_core.forward_backward, "log-likelihood"), (_core.viterbi, "path")],
+)
+def test_recursions_fail_when_no_finite_joint_score_exists(recursion, message):
+    log_b = np.full((2, 1), -1e308)
+    with np.errstate(all="ignore"), pytest.raises(FloatingPointError, match=message):
+        recursion(log_b, np.zeros(1), np.zeros((1, 1)))
+
+
 def test_predict_on_another_series():
     X, _ = _regimes(rng=0)
     X2, y2 = _regimes(rng=8)

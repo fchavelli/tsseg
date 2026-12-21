@@ -24,8 +24,8 @@ storing any point. Its norm :math:`S_t = \lVert z_t - z'_t \rVert` is,
 up to a constant factor, an approximation of the maximum mean discrepancy
 between recent and older points,
 so it grows after a change in the distribution of the stream: mean,
-variance or shape. A point is flagged when :math:`S_t` crosses a threshold,
-adaptive by default: :math:`S_t^2 \ge \mu_t + a \sigma_t`, where
+variance or shape. A point is flagged when :math:`S_t` meets or exceeds its
+threshold, adaptive by default: :math:`S_t^2 \ge \mu_t + a \sigma_t`, where
 :math:`\mu_t` and :math:`\sigma_t` are exponentially weighted estimates of
 the mean and standard deviation of :math:`S_t^2`.
 
@@ -119,10 +119,11 @@ on univariate white noise, about 8.5% are above it, and the defaults emit
 about 13 events per 1,000 points after the warm-up (``threshold_coef=3``:
 about 4). The threshold also learns from the changes of the stream: on a re-creation of
 the paper's synthetic stream, with a change every 2,000 points, it emits 0.1
-false alarm per change. Raise ``threshold_coef`` or set a fixed
-``threshold`` to report fewer changes. The early points after the warm-up
-also raise alarms on short series, while the moving averages and the
-threshold estimates settle.
+false alarm per change. Raising ``threshold_coef`` increases the adaptive
+cutoff. For an alarm budget, count the alarms at your warm-up length and
+horizon as described in :ref:`online-threshold`. The
+early points after the warm-up can produce alarms while the moving
+averages and threshold estimates settle.
 
 Implementation notes
 --------------------

@@ -40,7 +40,8 @@ tests/
   `python_dependencies` tag, see `test_tags.py`), guided mode
   (`semi_supervised`) or an unconditional skip (`skip_reason`). Detectors
   without an entry are built with their default constructor.
-- **`apply_supervision(instance, y)`**: guided mode. It sets the constructor
+- **`apply_supervision(instance, y)`**: guided mode, through the public
+  `tsseg.algorithms.utils.set_supervision`. It sets the constructor
   parameters listed in `SUPERVISION_PARAMS` (`n_cps`, `n_segments`,
   `n_states`, `k_max`, `max_cps`, …) to the number of change points, segments
   or states of the labels `y`. The generic tests call it, then `fit(X, y)`,
@@ -68,7 +69,8 @@ up as a failing test until its entry is removed.
    criterion, slow defaults, optional dependencies), add an entry to
    `ALGORITHM_OVERRIDES`.
 3. If it has a guided mode (`capability:semi_supervised`) and takes the count
-   under a name absent from `SUPERVISION_PARAMS`, add the name there;
+   under a name absent from `SUPERVISION_PARAMS`, add the name there (in
+   `tsseg/algorithms/utils.py`);
    `test_supervision_sets_a_constructor_parameter` fails otherwise.
 4. Put its own tests in `tests/algorithms/test_<detector>.py` and run
    `pytest tests/algorithms -k <DetectorClass>`.

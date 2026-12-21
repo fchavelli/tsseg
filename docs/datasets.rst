@@ -36,6 +36,18 @@ detectors):
 
    change_points = extract_cps(y)
 
+The installed dataset includes CMU's recording terms and requested acknowledgement
+in ``tsseg/data/mocap/NOTICE.txt``. CMU permits redistribution, including use in
+sold products, and prohibits direct resale of the recordings, including
+converted versions. Eight trials' labels match the Time2State evaluation
+table. In trial ``03``, the end index for label ``4`` is ``5455`` in the
+bundled CSV and ``5372`` in the upstream table. The original annotation rights
+are under review. See the `Time2State label table
+<https://github.com/Lab-ANT/Time2State/blob/fccb11cd00d7f427e673c5237b19fce6adeee103/experiments/exp_of_Time2State.py#L25-L33>`_,
+`CMU terms
+<https://mocap.cs.cmu.edu/>`_ and `redistribution FAQ
+<https://mocap.cs.cmu.edu/faqs.php>`_.
+
 Your own data
 -------------
 
@@ -57,6 +69,30 @@ evaluate state detectors:
 For large datasets, prefer storing them in an external location and provide a
 lazy loader to avoid shipping them inside the package.
 
+Synthetic series
+----------------
+
+:func:`tsseg.data.synthetic.make_synthetic_series` generates small, seeded
+series with a known change in level, variance, slope, waveform shape or
+cross-channel dependence. It can also generate an A-B-A recurrence or a
+stationary no-change series. Each call returns an ``(X, y)`` pair in the same
+layout as ``load_mocap`` and works offline.
+
+.. code-block:: python
+
+   from tsseg.algorithms.utils import extract_cps
+   from tsseg.data.synthetic import make_synthetic_series
+
+   X, y = make_synthetic_series(
+       "recurrence", segment_lengths=(60, 80, 55), n_channels=2, random_state=7
+   )
+   change_points = extract_cps(y)  # array([60, 140])
+   assert y[0] == y[-1] == 0  # the first and last segments share state A
+
+Lengths set the exact boundary spacing. The ground truth comes from the
+generating model, so a noisy or short segment can be hard to detect. Keep the
+seed, arguments and NumPy version when recording results on generated series.
+
 API reference
 -------------
 
@@ -64,3 +100,5 @@ API reference
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autofunction:: tsseg.data.synthetic.make_synthetic_series

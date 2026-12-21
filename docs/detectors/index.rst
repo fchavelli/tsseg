@@ -7,6 +7,17 @@ Detectors
 `aeon <https://github.com/aeon-toolkit/aeon>`_ (a copy of it: ``tsseg`` does
 not depend on aeon for the base class).
 
+.. tip::
+
+   To pick a detector, see :doc:`choosing`: what each one accepts (channels,
+   guided mode, online use, optional extra) and what the TSB-SEG benchmark
+   recommends.
+
+.. toctree::
+   :hidden:
+
+   choosing
+
 Each detector declares its capabilities through tags, read with
 ``detector.get_tag(name)``:
 
@@ -63,7 +74,9 @@ Change point detection
    icid
    igts
    kcpd
+   klcpd
    l1tf
+   mosum
    mssa
    newma
    npfocus
@@ -139,32 +152,61 @@ An online detector (tag ``capability:online``, base class
 
 Online detectors take no number of change points (``capability:semi_supervised``
 is ``False``), and the tag ``online:memory`` (``"constant"``, ``"window"`` or
-``"growing"``) states how their state grows with the stream.
+``"growing"``) describes how their stream state grows, excluding the
+``events_`` log, which takes 24 bytes per event and grows with every alarm.
 
 .. _online-calibration:
 
 Thresholds calibrated on the stream
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Most online detectors model the points of a segment as independent; their
-default thresholds are calibrated on white noise. A smooth or autocorrelated
-stream (motion capture, sensor data) breaks that model, and a fixed
-threshold then gives an alarm at almost every oscillation. FOCuS, NP-FOCuS,
-gridcp and Bagel therefore calibrate their threshold on the start of the
-stream, as the FOCuS paper does on a training period (Romano et al., 2023,
-Section 5): no change is detected on the first ``n_calibration`` points
-(300 by default), and the threshold is then ``threshold_factor`` (1.5) times
-the largest statistic they reach, never below the given threshold. On white
-noise the threshold stays (nearly) the given one; on the nine MoCap trials of
-``load_mocap``, gridcp goes from about 90 alarms per true change point to
-1.2. The first points of the stream must be free of changes: a change among
-them can raise the threshold, so that smaller later changes are missed.
+Many online detectors model the points of a segment as independent. A
+threshold chosen on independent noise can give many more alarms on smooth
+or autocorrelated streams. FOCuS, NP-FOCuS, gridcp and Bagel calibrate on
+the start of the stream, following the training-period rule in the FOCuS
+paper (Romano et al., 2023, Section 5). They suppress alarms on the first
+``n_calibration`` points (300 by default) and then set the threshold to
+``threshold_factor`` (1.5) times the largest statistic they reach, with
+the configured threshold as a floor.
+On the nine MoCap trials of ``load_mocap``, gridcp goes from about 90 alarms
+per true change point to 1.2. A change among the first points
+can raise the threshold, so that smaller later changes are missed.
 FOCuS, NP-FOCuS and Bagel still report that change once the calibration
 ends; gridcp may misplace it, and a large one (tens of standard deviations,
 as a step in noise-free synthetic data) can silence it for the rest of the
 stream. ``n_calibration=0`` restores the fixed threshold. ChangeFinder
 online, mSSA-CPD and NEWMA already set their thresholds on the stream they
 monitor.
+
+.. _online-threshold:
+
+Choosing an alarm threshold
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A threshold trades false alarms against delay. On three channels of white
+noise, with a fixed threshold (``n_calibration=0``), raising the threshold
+of FOCuS from 20 to 30 cut the streams with a false alarm within 1,000
+points from 305 to 5 out of 500. On a mean shift of half a standard
+deviation, it raised the median delay from 18 to 32 points, and the changes
+detected within 64 points went from 487 to 475 out of 500. To set a
+threshold for an application:
+
+#. Collect change-free stretches of the stream to monitor, with its own
+   autocorrelation, channel scales and preprocessing, and the same startup
+   period (``n_calibration`` or warm-up) as in use.
+#. Fix the horizon (the number of monitored points) and the false-alarm
+   budget as the probability of at least one alarm over that horizon. The
+   fraction of flagged points and the number of alarms per hour answer other
+   questions.
+#. Pick the smallest threshold within the budget on one set of stretches,
+   then check it on separate ones, as well as the delay and the missed
+   changes on the smallest changes that matter.
+
+Thresholds do not carry over from simulated white noise. For FOCuS on one
+channel, after a 512-point calibration, a threshold that raised an alarm on
+3.6% of white-noise streams of 1,024 points did so on 25% of the streams
+with AR(1) noise (coefficient 0.6) and on 51% with Student-t noise (3
+degrees of freedom).
 
 Conventions
 -----------
@@ -178,7 +220,18 @@ Conventions
    Parameters that used to be inferred from ``y`` (such as ``n_segments`` or
    ``n_states``) must now be passed explicitly to the constructor. Their name
    depends on the detector (``n_cps``, ``n_change_points``, ``n_segments``,
-   ``n_states``, ...): see each detector's page.
+   ``n_states``, ...): see each detector's page, or let
+   ``tsseg.algorithms.utils.set_supervision`` set the ones a detector takes,
+   from a count or from state labels:
+
+   .. code-block:: python
+
+      from tsseg.algorithms import ClaspDetector
+      from tsseg.algorithms.utils import set_supervision
+
+      clasp = set_supervision(ClaspDetector(), n_cps=3)
+      clasp.n_change_points, clasp.n_segments  # (3, 4)
+      set_supervision(ClaspDetector(), y)  # the counts of the labels y
 
 See :doc:`../guides/contributing` for the full detector-side contract (tags,
 output shapes and the estimator-check test suite that every algorithm in

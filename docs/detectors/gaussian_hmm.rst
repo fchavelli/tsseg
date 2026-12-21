@@ -34,6 +34,13 @@ within a regime. For the same reason BIC often selects ``max_states`` on long
 autocorrelated series (a warning says so), and the number of states is then
 better given.
 
+Inputs need at least one time point and one channel, with finite values and
+the same number of channels at fit and prediction. Normalization is computed
+in float64 using the training series. ``fit`` or ``predict`` raises
+``FloatingPointError`` if normalization overflows or the model cannot compute
+a finite likelihood or Viterbi path score. For inputs on extreme scales,
+rescale the data before fitting and use the same units when predicting.
+
 | **Type:** state detection
 | **Supervision:** unsupervised (BIC) or semi-supervised (``n_states``)
 | **Scope:** univariate and multivariate

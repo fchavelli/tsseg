@@ -167,8 +167,8 @@ class GaussianF1Score(BaseMetric):
 
     The metric operates in three conceptual steps:
 
-    1. **Preparation** – convert optional label sequences into change point
-        lists, remove boundary markers, and infer the series length.
+    1. **Preparation** – obtain the series length, convert optional label
+        sequences into change point lists, and remove boundary markers.
     2. **Gaussian matching** – every true change point is associated with a
         Gaussian of width ``sigma_fraction * n`` (clamped below by ``min_sigma``).
         Predictions are rewarded according to that shared kernel, and each
@@ -222,8 +222,7 @@ class GaussianF1Score(BaseMetric):
         y_true, y_pred:
             True and predicted change points (or label sequences with
             ``convert_labels_to_segments=True``). Without ``n_timepoints``,
-            the series length is the largest element of ``y_true``, so
-            ``y_true`` must end with it.
+            the legacy series length is the largest element of ``y_true``.
         n_timepoints:
             Length of the series. When given, the change points may include
             or omit the boundaries ``0`` and ``n_timepoints``. When omitted, a
@@ -232,7 +231,8 @@ class GaussianF1Score(BaseMetric):
         """
 
         if not self.convert_labels_to_segments:
-            y_true, y_pred = _ensure_list(y_true), _ensure_list(y_pred)
+            y_true = [] if y_true is None else y_true
+            y_pred = [] if y_pred is None else y_pred
         y_true, y_pred = _prepare_change_points(
             y_true,
             y_pred,
