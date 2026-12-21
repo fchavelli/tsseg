@@ -47,15 +47,15 @@ Guides and verification
   grouped selection, scoring with multiple raters and missing annotations,
   fixed guidance budgets and causal alarm replay. Label results that use
   counts derived from evaluation annotations as oracle results (PR 245).
-* :doc:`guides/detector-resources` reports measured runtime and peak memory
-  and explains retained inputs, histories and event logs (PR 246).
 * The :doc:`mSSA-CPD page <detectors/mssa>` reports a seeded Mixed recreation,
   paired no-change controls and the remaining gap to Table 3 (PR 247).
-* The :doc:`online alarm guide <guides/online_calibration>` gives opt-in
-  FOCuS, GridCP and NEWMA settings for specific synthetic horizons with
-  held-out alarm risk, missed changes and timing (PR 248).
-* :doc:`guides/segmentation-questions` compares offline changes, recurring
-  states and timely alarms on one synthetic series (PR 249).
+* :doc:`guides/getting-started` shows the three kinds of output (change
+  points, state labels, an online event log) on one series, and the
+  :ref:`online detection metrics <online-metrics>` contrast localisation with
+  timeliness. The detectors page explains :ref:`how to choose an alarm
+  threshold <online-threshold>`, and the BottomUp, E-Agglo, Laplacian,
+  HDP-HSMM and BOCPDMS pages give measured memory or runtime for their
+  costly settings (PRs 246, 248 and 249).
 * CI checks wheel and source installs on Linux, Windows and macOS. A separate
   workflow tests optional numerical backends and core-only imports. Skips
   in these backend checks fail the job (PRs 250 and 251).

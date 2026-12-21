@@ -120,8 +120,8 @@ about 13 events per 1,000 points after the warm-up (``threshold_coef=3``:
 about 4). The threshold also learns from the changes of the stream: on a re-creation of
 the paper's synthetic stream, with a change every 2,000 points, it emits 0.1
 false alarm per change. Raising ``threshold_coef`` increases the adaptive
-cutoff. For an alarm budget, measure emitted excursions at your warm-up
-length and horizon as described in :ref:`online-alarm-calibration`. The
+cutoff. For an alarm budget, count the alarms at your warm-up length and
+horizon as described in :ref:`online-threshold`. The
 early points after the warm-up can produce alarms while the moving
 averages and threshold estimates settle.
 

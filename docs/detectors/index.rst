@@ -153,8 +153,7 @@ An online detector (tag ``capability:online``, base class
 Online detectors take no number of change points (``capability:semi_supervised``
 is ``False``), and the tag ``online:memory`` (``"constant"``, ``"window"`` or
 ``"growing"``) describes how their stream state grows, excluding the
-``events_`` log. For measured costs and how to budget for retained data, see
-:doc:`../guides/detector-resources`.
+``events_`` log, which takes 24 bytes per event and grows with every alarm.
 
 .. _online-calibration:
 
@@ -179,8 +178,35 @@ stream. ``n_calibration=0`` restores the fixed threshold. ChangeFinder
 online, mSSA-CPD and NEWMA already set their thresholds on the stream they
 monitor.
 
-See :doc:`../guides/online_calibration` for measured alarm risk, sensitivity
-to noise and horizon, and the trade-off with missed or late detections.
+.. _online-threshold:
+
+Choosing an alarm threshold
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A threshold trades false alarms against delay. On three channels of white
+noise, with a fixed threshold (``n_calibration=0``), raising the threshold
+of FOCuS from 20 to 30 cut the streams with a false alarm within 1,000
+points from 305 to 5 out of 500. On a mean shift of half a standard
+deviation, it raised the median delay from 18 to 32 points, and the changes
+detected within 64 points went from 487 to 475 out of 500. To set a
+threshold for an application:
+
+#. Collect change-free stretches of the stream to monitor, with its own
+   autocorrelation, channel scales and preprocessing, and the same startup
+   period (``n_calibration`` or warm-up) as in use.
+#. Fix the horizon (the number of monitored points) and the false-alarm
+   budget as the probability of at least one alarm over that horizon. The
+   fraction of flagged points and the number of alarms per hour answer other
+   questions.
+#. Pick the smallest threshold within the budget on one set of stretches,
+   then check it on separate ones, as well as the delay and the missed
+   changes on the smallest changes that matter.
+
+Thresholds do not carry over from simulated white noise. For FOCuS on one
+channel, after a 512-point calibration, a threshold that raised an alarm on
+3.6% of white-noise streams of 1,024 points did so on 25% of the streams
+with AR(1) noise (coefficient 0.6) and on 51% with Student-t noise (3
+degrees of freedom).
 
 Conventions
 -----------

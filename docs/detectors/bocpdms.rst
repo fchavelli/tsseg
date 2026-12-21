@@ -46,8 +46,9 @@ See :ref:`online-detectors` for the ``update`` API and the events it returns.
   regressors at lag *L*. For VAR they take :math:`O(R(k^3 + dk^2))`
   with :math:`k = Ld + 1`. Sum over all lags and model types. The MAP
   recursion stores one value per point in addition to the live statistics
-  and the event log. See :doc:`../guides/detector-resources` for measured
-  costs and retained memory.
+  and the event log. With 16 channels and the default lags, VAR is the
+  slower model: 4,096 points took about 15 s in VAR mode against 6 s in AR
+  mode on one laptop core.
 
 Parameters
 ----------

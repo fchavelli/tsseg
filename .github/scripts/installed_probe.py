@@ -20,19 +20,28 @@ def check_examples() -> None:
     guide = ROOT / "docs" / "guides" / "getting-started.md"
     text = guide.read_text(encoding="utf-8")
     blocks = re.findall(r"^```python\n(.*?)^```$", text, re.MULTILINE | re.DOTALL)
-    assert len(blocks) == 3, "Expected the PELT, HMM and guided quick-start examples"
-    pelt, hmm, guided = blocks
+    assert len(blocks) == 5, (
+        "Expected the series, PELT, HMM, FOCuS and guided quick-start examples"
+    )
+    series, pelt, hmm, online, guided = blocks
     scope = {}
 
+    exec(compile(series, str(guide), "exec"), scope)
+    assert scope["series"].shape == (600, 1)
     exec(compile(pelt, str(guide), "exec"), scope)
     np.testing.assert_array_equal(scope["change_points"], [200, 350])
     exec(compile(hmm, str(guide), "exec"), scope)
     assert scope["states"].shape == (len(scope["series"]),)
     assert np.issubdtype(scope["states"].dtype, np.integer)
+    first, middle, last = scope["states"][[0, 200, 350]]
+    assert first == last != middle, "The A-B-A series should reuse its first state"
+    exec(compile(online, str(guide), "exec"), scope)
+    events = scope["detector"].events_[["position", "detection_time"]].tolist()
+    assert events == [(200, 201), (350, 354)], events
     exec(compile(guided, str(guide), "exec"), scope)
     np.testing.assert_array_equal(scope["change_points"], [200, 350])
     assert scope["states"].shape == (len(scope["series"]),)
-    assert len(np.unique(scope["states"])) == 3
+    assert len(np.unique(scope["states"])) == 2
 
 
 def main(artifact: Path) -> None:
