@@ -161,9 +161,44 @@ def test_all_nan_output_is_an_inference_failure(monkeypatch):
 def test_native_failed_channel_is_not_silently_dropped(monkeypatch):
     output = SimpleNamespace(trend=_trend([[NAN, 300]], [[NAN, 0.9]], [NAN, 1.0]))
     calls = _use_fake_rbeast(monkeypatch, output)
-    with pytest.raises(RuntimeError, match="failed for a channel"):
-        BeastDetector().fit_predict(np.zeros((1000, 2)))
-    assert calls == [None, None]
+    with pytest.warns(RuntimeWarning, match=r"channel\(s\) \[0\]"):
+        with pytest.raises(RuntimeError, match="failed for a channel"):
+            BeastDetector().fit_predict(np.zeros((1000, 2)))
+    assert calls == [None, None, "sse"]  # the failed channel is rerun once
+
+
+def test_native_failed_channel_is_rerun_alone_with_sse(monkeypatch):
+    """One channel failed, the others not: only it is rerun, with SSE.
+
+    In long batch runs, the default routines of Rbeast 0.1.25 returned NaN for
+    every output of some channels of a series and not of others, after earlier
+    calls in the same process; only the failure of every channel was rerun,
+    and the detector raised. The SSE routines did not fail.
+    """
+    calls = []
+
+    def beast123(data, extra=None, **kwargs):
+        ch = int(data[0])  # the stand-in series of channel ch starts with ch
+        cputype = getattr(extra, "cputype", None)
+        calls.append((ch, cputype))
+        if ch == 1 and cputype is None:
+            return _all_nan_output()
+        cp = 200.0 + 300.0 * ch
+        return SimpleNamespace(trend=_trend([cp, NAN], [0.9, NAN], [1.0]))
+
+    _use_fake_rbeast(monkeypatch, None)
+    fake = beast_module._import_rbeast()
+    monkeypatch.setattr(
+        beast_module,
+        "_import_rbeast",
+        lambda: SimpleNamespace(beast=fake.beast, beast123=beast123, args=fake.args),
+    )
+    X = np.zeros((1000, 3))
+    X[0] = [0, 1, 2]
+    with pytest.warns(RuntimeWarning, match=r"channel\(s\) \[1\]"):
+        cps = BeastDetector(max_cps=3).fit_predict(X)
+    assert cps.tolist() == [200, 500, 800]
+    assert calls == [(0, None), (1, None), (2, None), (1, "sse")]
 
 
 _PRIOR_PARAMS = dict(

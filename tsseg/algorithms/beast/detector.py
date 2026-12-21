@@ -70,8 +70,9 @@ def _all_nan_output(o) -> bool:
     every other output, on an all-NaN series (which tsseg refuses) and, in
     CI, on a 6,000-point series in which it finds the change point on other
     machines (Rbeast issues #53, #56). An output without ``ncp_median`` is
-    not counted as failed. With ``"native"``, each channel has its own run,
-    and only the failure of every channel triggers the SSE rerun.
+    not counted as failed. With ``"native"``, each channel has its own run:
+    the failure of every channel triggers the SSE rerun of all of them, and a
+    channel whose every output is NaN (``_failed_output``) is rerun alone.
     """
     values = []
     for name in ("trend", "season"):
@@ -88,6 +89,17 @@ def _warn_sse_rerun() -> None:
         "rerunning it once with its SSE routines (cputype='sse'). On some CPUs, "
         "its default routines returned NaN for every output on series that "
         "other machines segment (Rbeast issues #53, #56).",
+        RuntimeWarning,
+        stacklevel=3,
+    )
+
+
+def _warn_sse_rerun_channels(channels: list[int]) -> None:
+    warnings.warn(
+        f"Rbeast returned NaN for every output of channel(s) {channels}; "
+        "rerunning them once with its SSE routines (cputype='sse'). In batch "
+        "runs, its default routines returned NaN for some channels of a series "
+        "after earlier calls in the same process, and the SSE routines did not.",
         RuntimeWarning,
         stacklevel=3,
     )
@@ -291,8 +303,14 @@ class BeastDetector(BaseSegmenter):
     NaN in every component and every channel, the detector raises a
     ``RuntimeWarning`` and reruns Rbeast once with its SSE routines
     (``cputype="sse"``, which took 1.5 to 2 times as long as the default
-    routines on an AVX2 CPU). If the rerun returns NaN too, the detector
-    returns no change point. Other runs are left as they are.
+    routines on an AVX2 CPU). In long batch runs on cluster nodes, the default
+    routines also returned NaN for every output of some channels of a series,
+    not of others, after earlier calls in the same process; rerunning the
+    series gave other failed channels, and the SSE routines none. Such a
+    channel is rerun alone with the SSE routines, with a ``RuntimeWarning``.
+    If a rerun returns NaN for every output too, the detector raises
+    ``RuntimeError`` rather than return no change point. Other runs are left
+    as they are.
 
     Rbeast refuses an input of fewer than three values. A series of two
     points, univariate or multivariate, is therefore not passed to Rbeast and
@@ -604,25 +622,31 @@ class BeastDetector(BaseSegmenter):
         extra = rb.args()
         extra.quiet = True
 
-        def run_each_channel() -> list:
+        def run_channel(ch: int, extra):
             # One series per call: a 2D array would go to threads pinned to
             # CPUs 0, 1, ..., which can fail (see the Notes of the class).
-            return [
-                rb.beast123(
-                    np.ascontiguousarray(data[:, ch]),
-                    metadata=md,
-                    prior=prior,
-                    mcmc=mcmc,
-                    extra=extra,
-                )
-                for ch in range(n_channels)
-            ]
+            return rb.beast123(
+                np.ascontiguousarray(data[:, ch]),
+                metadata=md,
+                prior=prior,
+                mcmc=mcmc,
+                extra=extra,
+            )
 
-        outputs = run_each_channel()
+        outputs = [run_channel(ch, extra) for ch in range(n_channels)]
         if all(_all_nan_output(o) for o in outputs):
             _warn_sse_rerun()
             extra.cputype = "sse"
-            outputs = run_each_channel()
+            outputs = [run_channel(ch, extra) for ch in range(n_channels)]
+        else:
+            failed = [ch for ch, o in enumerate(outputs) if _failed_output(o)]
+            if failed:
+                _warn_sse_rerun_channels(failed)
+                sse = rb.args()
+                sse.quiet = True
+                sse.cputype = "sse"
+                for ch in failed:
+                    outputs[ch] = run_channel(ch, sse)
         if any(_failed_output(o) for o in outputs):
             raise RuntimeError("BEAST inference failed for a channel (all NaN)")
 
