@@ -45,8 +45,6 @@ def test_one_window_predictions_are_one_dimensional():
 def test_detector_with_a_window_longer_than_the_series():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        states = ClapDetector(window_size=80, change_points=[30]).fit_predict(
-            _series()
-        )
+        states = ClapDetector(window_size=80, change_points=[30]).fit_predict(_series())
     assert states.shape == (60,)
     assert len(np.unique(states[:30])) == len(np.unique(states[30:])) == 1

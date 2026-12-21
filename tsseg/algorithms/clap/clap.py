@@ -228,7 +228,9 @@ class CLaP:
             # exclusion zones around the change points cover it): nothing to
             # cross-validate, so no evidence for a merge.
             label_mapping = {label: idx for idx, label in enumerate(np.unique(labels))}
-            self.labels = np.array([label_mapping[label] for label in labels], dtype=int)
+            self.labels = np.array(
+                [label_mapping[label] for label in labels], dtype=int
+            )
             self.y_true, self.y_pred = y, y
             self.cross_val_score = np.nan
             self.is_fitted = True
