@@ -9,6 +9,14 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+Detector corrections
+~~~~~~~~~~~~~~~~~~~~
+
+* ``TiccDetector`` keeps covariance and precision consistent when repopulating
+  an empty state. Earlier versions could use a stale precision matrix in the
+  reported likelihood and composite BIC. Refit affected saved models and
+  recompute BIC-selected segmentations and scores for affected fits.
+
 0.5.3 (2026-12-22)
 ------------------
 

@@ -97,9 +97,11 @@ class TiccDetector(BaseSegmenter):
     assignment step solves Problem (3) of [1]_, with :math:`\\beta` =
     ``beta / 2``, by dynamic programming over the windows. From the second
     iteration on, a state left without windows after the assignment step
-    receives 20 consecutive windows of another state. The solver draws from
-    its own generator, seeded with 102: the output is the same at every run,
-    and the detector has no ``random_state``.
+    receives up to 20 consecutive windows starting at a window of another
+    state. The reassigned state uses the donor's covariance and precision and
+    takes its mean from the last transferred window. The solver draws from
+    its own generator, seeded with 102: repeated runs use the same seed.
+    The detector has no ``random_state``.
 
     TICC labels the time points of the series given to ``fit``:
     ``predict(X)`` returns those labels when ``X`` has the same values, and
@@ -139,8 +141,7 @@ class TiccDetector(BaseSegmenter):
 
     The solver, :mod:`tsseg.algorithms.ticc.ticc`, is the code of the
     reference implementation (https://github.com/davidhallac/TICC, BSD
-    2-Clause licence); the changes listed at the top of that module leave its
-    output unchanged.
+    2-Clause licence) with the adaptations described in that module.
 
     References
     ----------
