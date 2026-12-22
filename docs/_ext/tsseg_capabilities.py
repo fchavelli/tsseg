@@ -39,7 +39,8 @@ from tsseg_taxonomy import (
 logger = logging.getLogger(__name__)
 
 # Public detectors deprecated in favour of others: not listed, only named.
-DEPRECATED = {"HMMDetector", "KCPDDetector", "PatssDetector"}
+# Empty since the 0.6.0 removals (HMMDetector, KCPDDetector, PatssDetector).
+DEPRECATED: set[str] = set()
 
 # Extended-scope pool of TSB-SEG (methods that cannot run on every series of
 # the benchmark); the other detectors of ``TSB_SEG`` form its main pool.

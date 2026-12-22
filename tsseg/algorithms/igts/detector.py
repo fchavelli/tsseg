@@ -16,8 +16,6 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
-from tsseg.algorithms._constructor import _deprecate_positional_args
-
 from ..base import BaseSegmenter
 from ..param_schema import Closed, Interval, ParamDef
 
@@ -481,10 +479,6 @@ class InformationGainDetector(BaseSegmenter):
         ),
     }
 
-    @_deprecate_positional_args(
-        "k_max",
-        "step",
-    )
     def __init__(
         self,
         *,

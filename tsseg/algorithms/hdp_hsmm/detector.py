@@ -14,8 +14,6 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
-from tsseg.algorithms._constructor import _deprecate_positional_args
-
 from ..base import BaseSegmenter
 
 try:
@@ -225,15 +223,6 @@ class HdpHsmmDetector(BaseSegmenter):
         "capability:semi_supervised": True,
     }
 
-    @_deprecate_positional_args(
-        "axis",
-        "alpha",
-        "gamma",
-        "init_state_concentration",
-        "n_iter",
-        "n_max_states",
-        "trunc",
-    )
     def __init__(
         self,
         *,

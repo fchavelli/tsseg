@@ -20,17 +20,14 @@ from .ggs.detector import GreedyGaussianDetector
 from .gridcp.detector import GridCPDetector
 from .hdp_hsmm.detector import HdpHsmmDetector
 from .hidalgo.detector import HidalgoDetector
-from .hmm.detector import HMMDetector
 from .icid.detector import ICIDDetector
 from .igts.detector import InformationGainDetector
-from .kcpd.detector import KCPDDetector
 from .l1tf.detector import TrendFilteringDetector
 from .laplacian.detector import LaplacianDetector
 from .mosum.detector import MOSUMDetector
 from .mssa.detector import MSSADetector
 from .newma.detector import NEWMADetector
 from .ocd.detector import OCDDetector
-from .patss.detector import PatssDetector
 from .pelt.detector import PeltDetector
 from .random.detector import RandomDetector
 from .rulsif.detector import RuLSIFDetector
@@ -105,10 +102,8 @@ __all__ = [
     "GridCPDetector",
     "HdpHsmmDetector",
     "HidalgoDetector",
-    "HMMDetector",
     "ICIDDetector",
     "InformationGainDetector",
-    "KCPDDetector",
     "KLCPDDetector",
     "TrendFilteringDetector",
     "LaplacianDetector",
@@ -117,7 +112,6 @@ __all__ = [
     "NEWMADetector",
     "NPFOCuSDetector",
     "OCDDetector",
-    "PatssDetector",
     "PeltDetector",
     "ProphetDetector",
     "RandomDetector",

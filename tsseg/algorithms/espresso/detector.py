@@ -6,8 +6,6 @@ from typing import Any
 
 import numpy as np
 
-from tsseg.algorithms._constructor import _deprecate_positional_args
-
 from ..base import BaseSegmenter
 from ..param_schema import (
     Closed,
@@ -99,10 +97,6 @@ class EspressoDetector(BaseSegmenter):
         ],
     }
 
-    @_deprecate_positional_args(
-        "window_size",
-        "chain_len",
-    )
     def __init__(
         self,
         *,

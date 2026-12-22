@@ -141,7 +141,6 @@ KNOWN_FAILURES: dict[str, str] = {
         "clouds of the same intrinsic dimension (TwoNN estimate 2.0 to 2.2), "
         "and Hidalgo tells states apart by dimension only"
     ),
-    "HMMDetector": "a single state (deprecated detector)",
     "LaplacianDetector": (
         "ARI 0.52 (3 states) guided: with frames of 128 points every 16 (55 "
         "frames), the last segment is split into two states and the middle "
@@ -180,11 +179,7 @@ def _isolated_numpy_rng(request):
     restore = True
     try:
         name, _, _, instance = request.getfixturevalue("algorithm")
-        if isinstance(instance, BaseOnlineSegmenter) or name in {
-            "HMMDetector",
-            "PatssDetector",
-            "KCPDDetector",
-        }:
+        if isinstance(instance, BaseOnlineSegmenter):
             restore = False
         else:
             np.random.seed(0)

@@ -39,8 +39,9 @@ if not PYPROJECT.is_file():
 DISTRIBUTION_OF_MODULE = {"tcn": "keras-tcn"}
 # Distribution name -> import name, for the core dependencies.
 MODULE_OF_DISTRIBUTION = {"scikit-learn": "sklearn"}
-# Libraries that are not on PyPI, hence in no extra.
-NOT_ON_PYPI = {"npbad"}  # PatssDetector
+# Libraries that are not on PyPI, hence in no extra. Empty since the removal
+# of PatssDetector (npbad) in 0.6.0.
+NOT_ON_PYPI: set[str] = set()
 # Import name -> the declared distribution that installs it as a dependency.
 INSTALLED_WITH = {"joblib": "scikit-learn", "threadpoolctl": "scikit-learn"}
 

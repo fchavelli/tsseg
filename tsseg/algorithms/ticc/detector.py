@@ -4,8 +4,6 @@ import warnings
 
 import numpy as np
 
-from tsseg.algorithms._constructor import _deprecate_positional_args
-
 from ..base import BaseSegmenter
 from ..param_schema import (
     Closed,
@@ -201,17 +199,6 @@ class TiccDetector(BaseSegmenter):
         ],
     }
 
-    @_deprecate_positional_args(
-        "window_size",
-        "n_states",
-        "lambda_parameter",
-        "beta",
-        "maxIters",
-        "threshold",
-        "num_proc",
-        "max_states",
-        "axis",
-    )
     def __init__(
         self,
         *,

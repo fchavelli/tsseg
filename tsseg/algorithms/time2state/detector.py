@@ -2,8 +2,6 @@
 
 import numpy as np
 
-from tsseg.algorithms._constructor import _deprecate_positional_args
-
 from ..base import BaseSegmenter
 from ..param_schema import (
     Closed,
@@ -244,22 +242,6 @@ class Time2StateDetector(BaseSegmenter):
         ],
     }
 
-    @_deprecate_positional_args(
-        "axis",
-        "window_size",
-        "step",
-        "n_states",
-        "alpha",
-        "batch_size",
-        "nb_steps",
-        "lr",
-        "depth",
-        "out_channels",
-        "reduced_size",
-        "kernel_size",
-        "use_gpu",
-        "random_state",
-    )
     def __init__(
         self,
         *,

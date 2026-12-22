@@ -1,7 +1,7 @@
 Ruptures (vendored)
 ===================
 
-Lightweight subset of ruptures v1.1.8 used by BinSeg, BottomUp, DynP, KCPD, PELT,
+Lightweight subset of ruptures v1.1.8 used by BinSeg, BottomUp, DynP, PELT and
 Window. Contains base classes, cost functions, utilities and detection algorithms.
 Not a detector itself. ``BottomUp`` has the speed-up of ruptures v1.1.9
 (`PR #309 <https://github.com/deepcharles/ruptures/pull/309>`_); later releases,

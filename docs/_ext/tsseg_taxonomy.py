@@ -337,9 +337,6 @@ METHODS = [
        "exact penalised search with pruning", "Killick et al. (2012), JASA", "dn"),
     _m("DynP", "DynpDetector", "dynp", "optimal", BAR,
        "exact dynamic programming", "Auger & Lawrence (1989)", "n_CP dn^2"),
-    _m("KCPD", "KCPDDetector", "kcpd", "optimal", "distrib",
-       "kernel change point detection; use PELT or DynP with model=\"rbf\"",
-       "Arlot, Celisse & Harchaoui (2019), JMLR", status="deprecated"),
     # ---- Bayesian (DP)
     _m("BOCD", "BOCDDetector", "bocd", "bayes", "model",
        "offline Gaussian MAP partition with full covariance; m candidate vertices",
@@ -370,9 +367,6 @@ METHODS = [
     _m("SNLDS", "SNLDSDetector", "snlds", "states", "learned",
        "switching nonlinear dynamical system (experimental)", "Dong et al. (2020), ICML",
        deep=True),
-    _m("HMM", "HMMDetector", "hmm", "states", "model",
-       "univariate hidden Markov model; use Gaussian HMM", "Rabiner (1989)",
-       status="deprecated"),
     # ---- segment, then group
     _m("CLaP", "ClapDetector", "clap", "seggroup", "shapes",
        "classification label profile", "Ermshaus et al. (2024)",
@@ -388,9 +382,6 @@ METHODS = [
     _m("Laplacian", "LaplacianDetector", "laplacian", "cluster", "distrib",
        "spectral clustering of a recurrence graph of windows",
        "McFee & Ellis (2014), ISMIR", "dn^2 + n^3"),
-    _m("PaTSS", "PatssDetector", "patss", "cluster", "shapes",
-       "sequential patterns of SAX words, then clustering",
-       "Carpentier et al. (2024)", status="deprecated"),
 ]  # fmt: skip
 
 # Methods of the TSB-SEG taxonomy that tsseg does not implement (no page): shown
@@ -417,6 +408,7 @@ LITERATURE = [
     ("optimal transport", "seggroup", "distrib", "Cheng et al. (2020)"),
     ("WK-means", "cluster", "distrib", "Horvath et al. (2024)"),
     ("ordinal patterns", "cluster", "shapes", "Sinn et al. (2013)"),
+    ("PaTSS", "cluster", "shapes", "Carpentier et al. (2024)"),
 ]
 
 # Public detectors left out of the grid on purpose
