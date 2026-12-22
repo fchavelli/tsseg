@@ -92,9 +92,6 @@ Optional extras
 install it separately if another package or a manual source build needs it.
 Other dependencies can still install Cython for their own requirements.
 
-The ``tsseg[patss]`` extra installs nothing: the deprecated ``PatssDetector``
-needs ``npbad``, which is not on PyPI and must be installed by hand.
-
 On Python 3.14, ``tsseg[all]`` leaves out ``tsseg[tscp2]`` and
 ``tsseg[snlds]``: TensorFlow has no stable release for it yet, nor tf-keras any
 release, so ``TSCP2Detector`` and ``SNLDSDetector`` need Python 3.10 to 3.13 for

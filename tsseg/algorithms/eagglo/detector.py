@@ -6,8 +6,6 @@ from collections.abc import Callable
 import numpy as np
 import pandas as pd
 
-from tsseg.algorithms._constructor import _deprecate_positional_args
-
 from ..base import BaseSegmenter
 from ..param_schema import (
     Closed,
@@ -174,11 +172,6 @@ class EAggloDetector(BaseSegmenter):
         ),
     }
 
-    @_deprecate_positional_args(
-        "member",
-        "alpha",
-        "penalty",
-    )
     def __init__(
         self,
         *,

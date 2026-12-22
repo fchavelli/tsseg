@@ -38,8 +38,6 @@ import numpy as np
 import numpy.typing as npt
 from sklearn.utils.validation import check_random_state
 
-from tsseg.algorithms._constructor import _deprecate_positional_args
-
 from ..base import BaseSegmenter
 from ..param_schema import (
     Closed,
@@ -523,13 +521,6 @@ class GreedyGaussianDetector(BaseSegmenter):
         ],
     }
 
-    @_deprecate_positional_args(
-        "k_max",
-        "lamb",
-        "max_shuffles",
-        "verbose",
-        "random_state",
-    )
     def __init__(
         self,
         *,

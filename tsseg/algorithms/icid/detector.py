@@ -2,8 +2,6 @@ import numpy as np
 from sklearn.metrics import pairwise_distances
 from sklearn.preprocessing import minmax_scale
 
-from tsseg.algorithms._constructor import _deprecate_positional_args
-
 from ..base import BaseSegmenter
 
 
@@ -68,13 +66,6 @@ class ICIDDetector(BaseSegmenter):
         "capability:semi_supervised": False,
     }
 
-    @_deprecate_positional_args(
-        "window_size",
-        "alpha",
-        "t",
-        "psi_list",
-        "axis",
-    )
     def __init__(
         self,
         *,

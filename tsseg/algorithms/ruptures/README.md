@@ -1,7 +1,7 @@
 # Vendored Ruptures Components
 
 Lightweight subset of ruptures v1.1.8 used internally by several
-detectors (BinSeg, BottomUp, DynP, KCPD, PELT, Window). Contains base classes,
+detectors (BinSeg, BottomUp, DynP, PELT, Window). Contains base classes,
 cost functions, utilities and detection algorithms.
 
 ## Contents

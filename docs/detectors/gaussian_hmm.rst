@@ -117,7 +117,8 @@ parameters and log-likelihood after each EM iteration match those of
 `hmmlearn <https://github.com/hmmlearn/hmmlearn>`_ (``GaussianHMM`` with
 ``covariance_type="diag"`` and ``covars_prior=0``) to :math:`10^{-10}` or
 better.
-It replaces :doc:`hmm`, which only decoded with user-supplied parameters.
+It replaces ``HMMDetector`` (removed in 0.6.0), which only decoded with
+user-supplied parameters.
 
 **Reference:** Rabiner (1989), *A tutorial on hidden Markov models and selected
 applications in speech recognition*, Proceedings of the IEEE 77(2); Schwarz

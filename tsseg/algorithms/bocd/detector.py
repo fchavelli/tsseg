@@ -6,7 +6,6 @@ import numpy as np
 from scipy.signal import find_peaks
 from scipy.special import gammaln
 
-from tsseg.algorithms._constructor import _deprecate_positional_args
 from tsseg.algorithms.bocd._offline import (
     _boundary_marginals,
     _GaussianSegments,
@@ -167,20 +166,6 @@ class BOCDDetector(BaseSegmenter):
         ],
     }
 
-    @_deprecate_positional_args(
-        "hazard_lambda",
-        "mu",
-        "kappa",
-        "alpha",
-        "beta",
-        "truncate",
-        "cp_prob_threshold",
-        "min_distance",
-        "max_cps",
-        "multivariate_strategy",
-        "tolerance",
-        "axis",
-    )
     def __init__(
         self,
         *,

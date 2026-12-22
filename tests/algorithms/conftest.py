@@ -99,7 +99,6 @@ ALGORITHM_OVERRIDES: dict[str, AlgorithmOverride] = {
     "FLOSSDetector": AlgorithmOverride(dependencies=("stumpy",)),
     "FLUSSDetector": AlgorithmOverride(dependencies=("stumpy",)),
     "TrendFilteringDetector": AlgorithmOverride(dependencies=("osqp",)),
-    "PatssDetector": AlgorithmOverride(dependencies=("npbad",)),
     "ProphetDetector": AlgorithmOverride(dependencies=("prophet",)),
     "SNLDSDetector": AlgorithmOverride(
         dependencies=("tensorflow", "tensorflow_probability", "tf_keras"),

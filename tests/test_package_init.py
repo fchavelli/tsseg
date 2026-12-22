@@ -2,8 +2,8 @@
 
 ``import tsseg`` must stay light and free of side effects: it neither patches
 NumPy nor imports the detectors, which load on first access to
-``tsseg.algorithms``. The top-level ``TGLADDetector`` is a deprecated alias of
-``tsseg.algorithms.TGLADDetector``.
+``tsseg.algorithms``. The former top-level ``TGLADDetector`` alias is gone:
+detectors are imported from ``tsseg.algorithms``.
 
 The import itself is checked in a fresh interpreter, since this test session
 has already imported ``tsseg`` and its subpackages.
@@ -93,16 +93,12 @@ def test_all_lists_load_mocap_only():
     assert sorted(n for n in namespace if not n.startswith("__")) == ["load_mocap"]
 
 
-def test_top_level_tglad_is_a_deprecated_alias():
-    from tsseg.algorithms import TGLADDetector
-
-    with pytest.warns(FutureWarning, match=r"tsseg\.algorithms"):
-        alias = tsseg.TGLADDetector
-    assert alias is TGLADDetector
-
-    with pytest.warns(FutureWarning, match=r"tsseg\.algorithms"):
-        from tsseg import TGLADDetector as Imported
-    assert Imported is TGLADDetector
+def test_top_level_tglad_alias_is_removed():
+    # Deprecated in 0.3.1, removed in 0.6.0: import it from tsseg.algorithms.
+    with pytest.raises(AttributeError, match="no attribute 'TGLADDetector'"):
+        _ = tsseg.TGLADDetector
+    with pytest.raises(ImportError):
+        from tsseg import TGLADDetector  # noqa: F401
 
 
 def test_unknown_attribute_raises_attribute_error():

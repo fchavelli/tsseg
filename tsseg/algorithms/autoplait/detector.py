@@ -6,8 +6,6 @@ import warnings
 
 import numpy as np
 
-from tsseg.algorithms._constructor import _deprecate_positional_args
-
 from ..base import BaseSegmenter
 from ..param_schema import (
     Closed,
@@ -140,9 +138,6 @@ class AutoPlaitDetector(BaseSegmenter):
         ),
     }
 
-    @_deprecate_positional_args(
-        "n_cps",
-    )
     def __init__(
         self,
         *,

@@ -16,7 +16,6 @@ from scipy.spatial.distance import pdist
 from tsseg.algorithms.binseg.detector import BinSegDetector
 from tsseg.algorithms.bottomup.detector import BottomUpDetector
 from tsseg.algorithms.dynp.detector import DynpDetector
-from tsseg.algorithms.kcpd.detector import KCPDDetector
 from tsseg.algorithms.pelt.detector import PeltDetector
 from tsseg.algorithms.ruptures import accel
 from tsseg.algorithms.ruptures.costs import CostCosine, CostL1, CostL2, CostRbf
@@ -427,14 +426,6 @@ def test_detectors_backends_agree():
             for b in BACKENDS
         ]
         np.testing.assert_array_equal(*cps)
-    for params in ({"pen": 5.0}, {"n_cps": 4, "pen": None}):
-        cps = [
-            KCPDDetector(
-                kernel="rbf", decimation=2, min_size=4, jump=2, backend=b, **params
-            ).fit_predict(x)
-            for b in BACKENDS
-        ]
-        np.testing.assert_array_equal(*cps)
 
 
 def test_median_sq_dist_matches_pdist():
@@ -471,18 +462,6 @@ def test_backend_numba_needs_a_supported_cost():
         Pelt(model="rbf", backend="c").fit(x).predict(1.0)
     with pytest.raises(ValueError, match="backend must be"):
         Binseg(model="l2", backend="c").fit(x)
-
-
-def test_kcpd_is_deprecated_and_is_pelt_or_dynp():
-    x = _signal(4, n=300, d=2)
-    with pytest.warns(FutureWarning, match="KCPDDetector is deprecated"):
-        kcpd = KCPDDetector(kernel="rbf", pen=3.0, min_size=3, jump=2)
-    pelt = PeltDetector(model="rbf", penalty=3.0, min_size=3, jump=2)
-    np.testing.assert_array_equal(kcpd.fit_predict(x), pelt.fit_predict(x))
-    with pytest.warns(FutureWarning):
-        kcpd = KCPDDetector(kernel="linear", n_cps=3, pen=None, min_size=3, jump=2)
-    dynp = DynpDetector(model="l2", n_cps=3, min_size=3, jump=2)
-    np.testing.assert_array_equal(kcpd.fit_predict(x), dynp.fit_predict(x, None))
 
 
 def test_without_numba_auto_falls_back_to_python(monkeypatch):
