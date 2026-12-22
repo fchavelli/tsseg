@@ -9,6 +9,19 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+0.5.3 (2026-12-22)
+------------------
+
+Upgrading from 0.5.2: fits that failed in long batch runs now finish
+(``ClaspDetector``, ``ClapDetector``, ``ClaSSDetector`` and
+``BeastDetector``); fits that already finished keep their outputs. Outputs
+change for the ruptures detectors with ``model="linear"`` and redundant
+regressors, and for ``LaplacianDetector`` on series with a constant channel or
+too short to form a frame. ``GaussianHMMDetector`` and ``LaplacianDetector``
+raise on infinite input and on numerical overflow. The other detectors keep
+their outputs. New: ``tsseg.testing.check_segmenter`` and
+``tsseg.data.synthetic.make_synthetic_series``.
+
 Detector corrections
 ~~~~~~~~~~~~~~~~~~~~
 
