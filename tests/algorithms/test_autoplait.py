@@ -146,3 +146,37 @@ def test_tags_declare_an_unsupervised_detector():
 def test_segments_that_do_not_tile_the_series_raise(regimes):
     with pytest.raises(RuntimeError, match="segment"):
         _regime_labels(regimes, 600)
+
+
+def test_m_step_with_a_one_point_sequence():
+    # A regime of one state whose only sequence has a single point has no
+    # transition: the row sum of A was 0, and numba raised ZeroDivisionError
+    # where the C code divides by zero (short, smooth series met it). The row
+    # of the E-step is kept; on such series the segments are then those of the
+    # C binary.
+    k, d = 1, 1
+    one = np.ones((1, k))
+    A = np.zeros((k, k))
+    _plait._m_step(
+        np.array([[0.5]]),  # obs
+        np.array([0]),  # seq_st
+        np.array([1]),  # seq_m
+        np.array([0]),  # offs
+        k,
+        d,
+        np.ones(k),  # pi
+        A,
+        np.zeros((k, d)),  # mean
+        np.ones((k, d)),  # var
+        np.zeros((k, d)),  # sum_w
+        np.zeros((k, d)),  # M2
+        np.zeros(1),  # pi_denom
+        np.zeros(k),  # A_denom
+        one,  # alpha
+        one.copy(),  # beta
+        one.copy(),  # gamma
+        one.copy(),  # B
+        np.ones(1),  # xinorm
+        np.ones((k, k)),  # A_e
+    )
+    assert A.tolist() == [[1.0]]

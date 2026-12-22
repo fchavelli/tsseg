@@ -48,7 +48,11 @@ def _profile(offsets, start, end, window_size, score):
     return profile
 
 
-@njit(fastmath=True, cache=True, parallel=True)
+# Not cached on disk: an argument is a function, whose numba type compares by
+# object identity, so a new process never hits the cache and every call adds an
+# index entry, until saving the index raises ReferenceError
+# (tests/algorithms/test_numba_first_class_cache.py).
+@njit(fastmath=True, cache=False, parallel=True)
 def _parallel_profile(offsets, pranges, window_size, score):
     """
     Computes the classification score profile given nearest neighbour offsets in parallel

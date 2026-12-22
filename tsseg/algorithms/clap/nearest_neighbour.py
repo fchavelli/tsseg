@@ -127,7 +127,11 @@ def _argkmin(dist, k, lbound=0):
     return args
 
 
-@njit(fastmath=True, cache=True)
+# Not cached on disk: an argument is a function, whose numba type compares by
+# object identity, so a new process never hits the cache and every call adds an
+# index entry, until saving the index raises ReferenceError
+# (tests/algorithms/test_numba_first_class_cache.py).
+@njit(fastmath=True, cache=False)
 def _knn(
     time_series,
     start,
@@ -250,7 +254,11 @@ def _knn(
     return dists, knns
 
 
-@njit(fastmath=True, cache=True, parallel=True)
+# Not cached on disk: an argument is a function, whose numba type compares by
+# object identity, so a new process never hits the cache and every call adds an
+# index entry, until saving the index raises ReferenceError
+# (tests/algorithms/test_numba_first_class_cache.py).
+@njit(fastmath=True, cache=False, parallel=True)
 def _parallel_knn(
     time_series,
     window_size,

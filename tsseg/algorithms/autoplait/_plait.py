@@ -552,8 +552,19 @@ def _m_step(
         for j in range(k):
             A_denom[i] += A[i, j]
     for i in range(k):
-        for j in range(k):
-            A[i, j] = A[i, j] / A_denom[i]
+        if A_denom[i] > 0:
+            for j in range(k):
+                A[i, j] = A[i, j] / A_denom[i]
+        else:
+            # No transition from state i in these sequences (each of them has a
+            # single point, e.g. a one-point segment of a short series): keep the
+            # row of the E-step, as Baum-Welch does for a state without data.
+            # The C code divides by zero here; numba raised ZeroDivisionError.
+            row = 0.0
+            for j in range(k):
+                row += A_e[i, j]
+            for j in range(k):
+                A[i, j] = A_e[i, j] / row if row > 0 else 1.0 / k
     # weighted incremental mean and variance
     for i in range(k):
         for c in range(d):

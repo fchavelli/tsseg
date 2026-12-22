@@ -26,6 +26,32 @@ Detector corrections
   ``ValueError``. Standardisation overflow raises ``FloatingPointError``.
   Recompute guided and inferred results on series with constant channels,
   retry failed short series and rescale inputs that overflow (PR 242).
+* ``ClaspDetector``, ``ClapDetector`` and ``ClaSSDetector`` no longer cache
+  on disk the numba functions that take the distance or the score as an
+  argument. The cache never served them to a new process, which compiled
+  them again and added one entry to the cache index: in batch runs, one
+  process per series on one ``NUMBA_CACHE_DIR``, every fit failed with
+  ``ReferenceError: underlying object has vanished`` after a few dozen
+  series. Outputs and compilation time are unchanged. Retry the fits that
+  failed this way (PR 254).
+* ``ClapDetector`` fits series with fewer than two windows between its change
+  points (``ValueError: Found array with 0 feature(s)`` before), for instance
+  a window longer than the series: each segment keeps its own state. Other
+  fits are unchanged (PR 254).
+* ``AutoPlaitDetector`` no longer raises ``ZeroDivisionError`` when every
+  sequence of a regime has a single point, as on short, smooth series: the
+  transition row of such a state keeps the value of the E step, where the C
+  code divides by zero. On the three series where this was seen, the
+  segments are then those of the C binary, which segments one of them and
+  fails on the two others; the detector now raises its ``RuntimeError`` on
+  them (PR 254).
+* ``BeastDetector`` reruns alone, with Rbeast's SSE routines, a channel of a
+  multivariate series whose every output is NaN. In long batch runs, the
+  default routines returned NaN for some channels of a series after earlier
+  calls in the same process, and the detector raised ``RuntimeError``; the
+  SSE rerun of every channel was only done when all of them failed. Runs
+  without a failed channel are unchanged. Retry the runs that failed with
+  ``BEAST inference failed for a channel (all NaN)`` (PR 254).
 
 Tools and data
 ~~~~~~~~~~~~~~

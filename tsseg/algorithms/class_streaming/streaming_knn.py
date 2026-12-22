@@ -183,7 +183,11 @@ def _roll_sliding_window(
     return time_series, csum, csumsq, dcsum, means, stds
 
 
-@njit(fastmath=True, cache=True)
+# Not cached on disk: an argument is a function, whose numba type compares by
+# object identity, so a new process never hits the cache and every call adds an
+# index entry, until saving the index raises ReferenceError
+# (tests/algorithms/test_numba_first_class_cache.py).
+@njit(fastmath=True, cache=False)
 def _knn(
     time_series,
     idx,

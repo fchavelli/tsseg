@@ -116,7 +116,7 @@ class CLaP:
         n_splits = min(X.shape[0], self.n_splits)
 
         if n_splits < 2:
-            return np.copy(y), np.copy([y])
+            return np.copy(y), np.copy(y)
 
         for train_idx, test_idx in KFold(
             n_splits=n_splits, shuffle=True, random_state=self.random_state
@@ -223,6 +223,18 @@ class CLaP:
             labels = np.arange(change_points.shape[0] + 1)
 
         X, y = self._create_dataset(time_series, change_points, labels)
+        if X.shape[0] == 0:
+            # No window fits in the series (the window is longer than it, or the
+            # exclusion zones around the change points cover it): nothing to
+            # cross-validate, so no evidence for a merge.
+            label_mapping = {label: idx for idx, label in enumerate(np.unique(labels))}
+            self.labels = np.array(
+                [label_mapping[label] for label in labels], dtype=int
+            )
+            self.y_true, self.y_pred = y, y
+            self.cross_val_score = np.nan
+            self.is_fitted = True
+            return self
         merged = True
 
         ignore_cache = set()
