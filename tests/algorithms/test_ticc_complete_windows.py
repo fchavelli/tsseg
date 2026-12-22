@@ -95,6 +95,33 @@ def test_beta_zero_assigns_tail_windows_to_their_most_likely_state():
     assert_array_equal(solver.predict_clusters(), expected)
 
 
+@pytest.mark.parametrize("window_size", [1, 3])
+def test_reassigned_state_keeps_covariance_and_precision_consistent(window_size):
+    X = np.random.default_rng(0).normal(size=(36, 2))
+    settings = dict(window_size=window_size, n_states=2, beta=400)
+    first_pass = TiccDetector(**settings, maxIters=1).fit(X).ticc_
+    # The switching penalty empties a state. The second pass repopulates it.
+    assert np.unique(first_pass.clustered_points_).size == 1
+    solver = TiccDetector(**settings, maxIters=2).fit(X).ticc_
+    labels = solver.clustered_points_
+    assert_array_equal(np.unique(labels), [0, 1])
+
+    model = solver.trained_model
+    windows = model["complete_D_train"]
+    expected_log_likelihood = 0.0
+    for state in (0, 1):
+        covariance = model["computed_covariance"][2, state]
+        precision = solver.train_cluster_inverse_[state]
+        assert_allclose(covariance @ precision, np.eye(windows.shape[1]), atol=1e-12)
+        expected_log_likelihood += multivariate_normal.logpdf(
+            windows[labels == state],
+            mean=model["cluster_mean_stacked_info"][2, state],
+            cov=covariance,
+        ).sum()
+
+    assert_allclose(solver.log_likelihood(), expected_log_likelihood, rtol=1e-12)
+
+
 def test_bic_counts_a_state_that_occurs_only_in_the_last_windows():
     labels = np.array([0, 0, 0, 0, 1, 1])
     model = SimpleNamespace(

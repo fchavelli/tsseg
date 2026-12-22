@@ -4,6 +4,8 @@
 # - every training row is a complete window of the input, including the final
 #   observations; all windows contribute assignment costs and likelihoods.
 #   This corrects truncated zero-padded windows and changes fitted outputs.
+# - a reassigned state receives the donor precision as well as its covariance
+#   so likelihood and BIC use the same Gaussian model as assignment.
 # The following changes preserve successful outputs:
 # - the random draws use a local ``RandomState(102)`` instead of reseeding
 #   NumPy's global generator, and the global print options of NumPy and pandas
@@ -831,6 +833,7 @@ class TICC:
                         start_point = rng.choice(
                             new_train_clusters[cluster_selected]
                         )  # random point number from that cluster
+                        donor_precision = train_cluster_inverse[cluster_selected].copy()
                         for i in range(0, self.cluster_reassignment):
                             # put cluster_reassignment points from point_num in this cluster
                             point_to_move = start_point + i
@@ -842,6 +845,7 @@ class TICC:
                             ] = old_computed_covariance[
                                 self.number_of_clusters, cluster_selected
                             ]
+                            train_cluster_inverse[cluster_num] = donor_precision
                             cluster_mean_stacked_info[
                                 self.number_of_clusters, cluster_num
                             ] = complete_D_train[point_to_move, :]

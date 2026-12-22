@@ -9,6 +9,13 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+Detector corrections
+~~~~~~~~~~~~~~~~~~~~
+
+* ``TiccDetector`` keeps covariance and precision consistent when repopulating
+  an empty state. Earlier versions could use a stale precision matrix in the
+  reported likelihood and composite BIC. Refit affected saved models and
+  recompute BIC-selected segmentations and scores for affected fits.
 Upgrading from 0.5.3: this release removes APIs deprecated since 0.3.0,
 0.3.1 and 0.5.0. Code that runs on 0.5.3 without a ``FutureWarning`` from
 them is unaffected, and the outputs of every remaining detector are

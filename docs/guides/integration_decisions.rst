@@ -50,6 +50,13 @@ Correctness and compatibility
 * **TICC / offline BOCD:** retain window-start/beta convention and conditional
   grid-constrained MAP respectively. Warn for explicitly changed inactive
   settings and plan removal in a breaking release; record affected old scores.
+* **TICC empty-state reassignment:** the donor covariance and precision now
+  transfer together. A stale precision could make the likelihood and
+  composite BIC inconsistent with the Gaussian model used for assignment.
+  The window-size 1 and 3 regressions in ``test_ticc_complete_windows.py``
+  compare the fitted likelihood with an independent Gaussian calculation.
+  Refit affected saved models and recompute BIC-selected results when an
+  evaluated candidate stopped with a reassigned state.
 * **SeededBinSeg:** PR 73 resolves scaling/augmentation/randomness questions.
   Retain raw-unit absolute penalties, cap and greedy defaults. Randomness tags
   now refresh after ``set_params`` before fitting. Cap/colored-noise scope
