@@ -73,7 +73,6 @@ Change point detection
    gridcp
    icid
    igts
-   kcpd
    klcpd
    l1tf
    mosum
@@ -105,9 +104,7 @@ State detection
    gaussian_hmm
    hdp_hsmm
    hidalgo
-   hmm
    laplacian
-   patss
    snlds
    ticc
    time2state

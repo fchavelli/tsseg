@@ -18,9 +18,8 @@ from tsseg.algorithms.param_schema import validate_params
 from .conftest import SUPERVISION_PARAMS, apply_supervision
 
 # Guided detectors that take no count: the guidance is something else.
-_GUIDED_WITHOUT_COUNT = {
-    "HMMDetector": "the number of states is the number of emission functions",
-}
+# Empty since the removal of HMMDetector (0.6.0).
+_GUIDED_WITHOUT_COUNT: dict[str, str] = {}
 
 
 # Detectors whose schema still refuses a single-regime guidance, because the

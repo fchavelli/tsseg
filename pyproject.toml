@@ -40,9 +40,6 @@ dependencies = [
 [project.optional-dependencies]
 torch = ["torch"]
 prophet = ["prophet"]
-# patss extra: requires manual install of npbad (not on PyPI)
-# pip install git+https://bitbucket.org/len_feremans/pbad_network.git
-patss = []
 # legacy-hsmm extra: requires manual install (not on PyPI)
 # pip install git+https://github.com/mattjj/pybasicbayes.git
 # pip install git+https://github.com/mattjj/pyhsmm.git
@@ -156,7 +153,6 @@ extend-exclude = [
     "tsseg/algorithms/ruptures/costs/",
     "tsseg/algorithms/ruptures/detection/",
     "tsseg/algorithms/ruptures/utils/",
-    "tsseg/algorithms/patss/",
     "tsseg/algorithms/snlds/vendor/",
 ]
 

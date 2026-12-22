@@ -103,9 +103,6 @@ extra, for instance `pip install "tsseg[torch]"`, or all of them at once with
 | `tsseg[docs]` | Sphinx toolchain | building the documentation |
 | `tsseg[all]` | everything above | |
 
-The `tsseg[patss]` extra installs nothing: the deprecated `PatssDetector` needs
-`npbad`, which is not on PyPI and must be installed by hand.
-
 On Python 3.14, `tsseg[all]` leaves out `tsseg[tscp2]` and `tsseg[snlds]`:
 TensorFlow has no stable release for it yet, nor tf-keras any release, so
 `TSCP2Detector` and `SNLDSDetector` need Python 3.10 to 3.13 for now. On Linux,
@@ -421,7 +418,7 @@ with every installation, including installations without optional dependencies.
 
 | Component | License | Source |
 |---|---|---|
-| `aeon` (base, EAgglo, GGS, Hidalgo, HMM, IGTS) | BSD-3 | [aeon-toolkit/aeon](https://github.com/aeon-toolkit/aeon) |
+| `aeon` (base, EAgglo, GGS, Hidalgo, IGTS) | BSD-3 | [aeon-toolkit/aeon](https://github.com/aeon-toolkit/aeon) |
 | `ruptures/` (vendored v1.1.8) | BSD-2 | [deepcharles/ruptures](https://github.com/deepcharles/ruptures) |
 | `bagel/` (NumPy port of the C++ core of bagel-changepoint 1.8.2) | GPL-2.0-or-later | [zoeyyang404/bagel-changepoint](https://github.com/zoeyyang404/bagel-changepoint) |
 | `bocd/` | MIT | [hildensia/bayesian_changepoint_detection](https://github.com/hildensia/bayesian_changepoint_detection) |
@@ -437,7 +434,6 @@ with every installation, including installations without optional dependencies.
 | `laplacian/` (recurrence and diagonal median filter from librosa; Louvain from NetworkX) | ISC; BSD-3 | [librosa/librosa](https://github.com/librosa/librosa); [networkx/networkx](https://github.com/networkx/networkx) |
 | `mosum/` (statistic, thresholds, bottom-up merging and localised pruning of the R package mosum 1.3.0) | GPL (>= 3) | [CRAN: mosum](https://CRAN.R-project.org/package=mosum) |
 | `ocd/` (online statistics, declaration rule and Monte Carlo thresholds of the R package ocd 1.1) | GPL-3 | [CRAN: ocd](https://CRAN.R-project.org/package=ocd) |
-| `patss/` | MIT | [KU Leuven DTAI](https://gitlab.kuleuven.be/u0143709/patss) |
 | `rulsif/` (port of the authors' MATLAB code) | MIT | [anewgithubname/change_detection](https://github.com/anewgithubname/change_detection) |
 | `snlds/vendor/` | Apache-2.0 | [google-research/snlds](https://github.com/google-research/google-research/tree/master/snlds) |
 | `tglad/vendor/` (uGLAD) | Non-Commercial | [Harshs27/tGLAD](https://github.com/Harshs27/tGLAD) |
@@ -451,8 +447,8 @@ with every installation, including installations without optional dependencies.
 | `metrics/` (weighted state scores, change point F1 and Covering) | BSD-3-Clause and MIT | [scikit-learn, TSSB and TCPDBench notices](tsseg/metrics/LICENSE) |
 
 Each directory above that bundles code under a published license contains a
-copy of it (`LICENSE`, or `LICENCE` in `patss/`). The aeon license is copied in
-`eagglo/`, `ggs/`, `hidalgo/`, `hmm/` and `igts/` (in `ggs/`, followed by the
+copy of it (`LICENSE`). The aeon license is copied in
+`eagglo/`, `ggs/`, `hidalgo/` and `igts/` (in `ggs/`, followed by the
 license of cvxgrp/GGS, from which aeon adapted its code), and in the opening
 comment of `tsseg/algorithms/base.py`, whose base classes are adapted from
 aeon. The sources marked *not specified* publish no license. The `LICENSE` files of `time2state/` and `e2usd/` also hold the

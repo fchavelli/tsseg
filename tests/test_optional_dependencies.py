@@ -33,7 +33,6 @@ OPTIONAL_MODULES = sorted(
         "aeon",
         "changeforest",
         "networkx",
-        "npbad",
         "numba",
         "osqp",
         "prophet",
@@ -137,8 +136,7 @@ def test_construction_names_the_missing_extra(report, name):
     assert kind == "ModuleNotFoundError"
     assert message.startswith(f"{name} requires ")
     assert missing in deps
-    if deps != {"npbad"}:  # not on PyPI, hence in no extra
-        assert re.search(r'pip install "tsseg\[[a-z0-9,]+\]"', message), message
+    assert re.search(r'pip install "tsseg\[[a-z0-9,]+\]"', message), message
 
 
 class _NeedsNothing(BaseSegmenter):

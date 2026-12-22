@@ -6,8 +6,6 @@ __all__ = ["FLUSSDetector"]
 import numpy as np
 import pandas as pd
 
-from tsseg.algorithms._constructor import _deprecate_positional_args
-
 from ..base import BaseSegmenter
 from ..param_schema import (
     Closed,
@@ -174,17 +172,6 @@ class FLUSSDetector(BaseSegmenter):
         ],
     }
 
-    @_deprecate_positional_args(
-        "window_size",
-        "n_segments",
-        "exclusion_factor",
-        "axis",
-        "multivariate_strategy",
-        "tolerance",
-        "threshold",
-        "consensus",
-        "normalize",
-    )
     def __init__(
         self,
         *,

@@ -7,8 +7,6 @@ import warnings
 
 import numpy as np
 
-from tsseg.algorithms._constructor import _deprecate_positional_args
-
 from ..base import BaseSegmenter
 from ..param_schema import (
     Closed,
@@ -220,20 +218,6 @@ class ClapDetector(BaseSegmenter):
         ],
     }
 
-    @_deprecate_positional_args(
-        "window_size",
-        "classifier",
-        "merge_score",
-        "n_splits",
-        "n_jobs",
-        "sample_size",
-        "random_state",
-        "axis",
-        "n_change_points",
-        "change_points",
-        "n_segments",
-        "distance",
-    )
     def __init__(
         self,
         *,

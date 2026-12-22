@@ -401,6 +401,8 @@
   }
   const litToggle = toggle("lit", "Literature", "Also show the methods of the taxonomy that tsseg does not implement");
   const deprToggle = toggle("depr", "Deprecated", "Also show the deprecated detectors");
+  // Offered only while some detector is deprecated.
+  const hasDeprecated = METHODS.some((m) => m.status === "deprecated");
   const onlineToggle = toggle("online", "Online", "Also show the online detectors with a streaming update API");
   const count = h("span", { class: "tx-count", "aria-live": "polite" });
   const reset = h(
@@ -430,7 +432,7 @@
       h("span", { class: "tx-sep", "aria-hidden": "true" }),
       h("span", { class: "tx-label" }, "Show"),
       litToggle,
-      deprToggle,
+      hasDeprecated ? deprToggle : null,
       onlineToggle,
       h("span", { class: "tx-spacer" }),
       count,

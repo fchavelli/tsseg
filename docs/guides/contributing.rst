@@ -61,17 +61,14 @@ pass before submitting a Pull Request.
 Constructor compatibility
 -------------------------
 
-Active detector constructors expose keyword-only parameters, with
+Detector constructors expose keyword-only parameters, with
 ``axis: int = 0`` last (``0`` means time along rows, ``1`` along columns).
 Use names at construction, for example ``BOCDDetector(hazard_lambda=1000)``.
-The constructors that previously accepted positional arguments retain their
-old positional mapping and emit ``FutureWarning``. Moving ``axis`` in the
-displayed signature does not change how an old positional call binds.
-Inspection and estimator tools see the canonical keyword-only signature;
-keyword calls, ``get_params``, ``clone`` and ``reset`` remain available.
-Compatibility stays for at least one released version before removal in a
-later breaking release. New detectors should use keyword-only parameters
-directly. Deprecated detectors are outside this migration.
+A positional call such as ``BOCDDetector(1000)`` raises ``TypeError``: the
+legacy positional mappings of 0.5.x, which emitted ``FutureWarning``, were
+removed in 0.6.0. New detectors take keyword-only parameters with ``axis``
+last; ``tests/algorithms/test_constructor_compatibility.py`` checks every
+public detector.
 
 Testing
 -------

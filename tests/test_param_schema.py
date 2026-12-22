@@ -85,9 +85,8 @@ DynpDetector = _load_detector("dynp", "detector", "DynpDetector")
 EspressoDetector = _load_detector("espresso", "detector", "EspressoDetector")
 GreedyGaussianDetector = _load_detector("ggs", "detector", "GreedyGaussianDetector")
 
-# Wave-3 detectors (no heavy deps: igts, kcpd, random, window).
+# Wave-3 detectors (no heavy deps: igts, random, window).
 InformationGainDetector = _load_detector("igts", "detector", "InformationGainDetector")
-KCPDDetector = _load_detector("kcpd", "detector", "KCPDDetector")
 RandomDetector = _load_detector("random", "detector", "RandomDetector")
 WindowDetector = _load_detector("window", "detector", "WindowDetector")
 
@@ -445,12 +444,6 @@ class TestSchemaResolution:
         assert "k_max" in schema
         assert "step" in schema
 
-    def test_kcpd_schema(self):
-        schema = get_parameter_schema(KCPDDetector)
-        assert "n_cps" in schema
-        assert "kernel" in schema
-        assert CROSS_CONSTRAINTS_KEY in schema
-
     @pytest.mark.skipif(not _can_import("prophet"), reason="prophet not installed")
     def test_prophet_schema(self):
         ProphetDetector = _load_detector("prophet", "detector", "ProphetDetector")
@@ -596,17 +589,6 @@ class TestValidateParams:
         det.k_max = -1
         errors = validate_params(det)
         assert any("k_max" in e for e in errors)
-
-    def test_kcpd_valid(self):
-        det = KCPDDetector(n_cps=3, kernel="rbf")
-        errors = validate_params(det)
-        assert errors == []
-
-    def test_kcpd_invalid_kernel(self):
-        det = KCPDDetector(n_cps=3)
-        det.kernel = "invalid"
-        errors = validate_params(det)
-        assert any("kernel" in e for e in errors)
 
     def test_random_valid(self):
         det = RandomDetector(semi_supervised=True, n_change_points=3, n_states=2)
@@ -769,7 +751,6 @@ def _get_pilot_detectors():
     detectors.extend(
         [
             InformationGainDetector,
-            KCPDDetector,
             RandomDetector,
             WindowDetector,
         ]

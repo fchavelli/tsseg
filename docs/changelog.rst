@@ -16,6 +16,48 @@ Detector corrections
   an empty state. Earlier versions could use a stale precision matrix in the
   reported likelihood and composite BIC. Refit affected saved models and
   recompute BIC-selected segmentations and scores for affected fits.
+Upgrading from 0.5.3: this release removes APIs deprecated since 0.3.0,
+0.3.1 and 0.5.0. Code that runs on 0.5.3 without a ``FutureWarning`` from
+them is unaffected, and the outputs of every remaining detector are
+unchanged. The deprecations of 0.5.2 (``DynpDetector(semi_supervised=...)``,
+``tsseg.data.datasets.fetch_dataset`` and its module constants) and the
+inactive parameters that warn at ``fit`` stay for at least one more release.
+
+Breaking changes and migration
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* Detector constructors no longer accept positional arguments. The 17
+  constructors that took them before 0.5.0 kept their old positional order
+  with a ``FutureWarning``; a positional call now raises ``TypeError`` before
+  any parameter is bound, as it already did for the other detectors. Pass every
+  parameter by name: ``BOCDDetector(1000)`` becomes
+  ``BOCDDetector(hazard_lambda=1000)``. Keyword calls, ``get_params``,
+  ``clone`` and the canonical signatures are unchanged.
+* ``KCPDDetector`` is removed (deprecated in 0.3.0). It ran the PELT and DynP
+  solvers on a kernel cost, so the same change points come from
+  ``PeltDetector(model=kernel, penalty=pen, jump=1)`` (with ``pen``) or
+  ``DynpDetector(model=kernel, n_cps=n_cps, jump=1)`` (with ``n_cps``), with
+  ``model="l2"`` for ``kernel="linear"``; ``KCPDDetector`` used ``jump=1``,
+  and the default of PELT and DynP is 5. For ``decimation=k``, segment
+  ``X[::k]`` and multiply the change points by ``k``. For ``pen_scale="bic"``,
+  pass ``penalty=pen * log(n) * d``, with ``n`` the length after decimation
+  and ``d`` the number of channels. These recipes reproduce the 0.5.3 change
+  points exactly on rbf, linear and cosine kernels, with and without
+  decimation.
+* ``HMMDetector`` is removed (deprecated in 0.3.0). It only decoded with
+  user-supplied emission functions and transition matrix. Use
+  ``GaussianHMMDetector``, which fits a Gaussian HMM by EM with a given
+  (``n_states``) or BIC-selected number of states.
+* ``PatssDetector`` and the empty ``tsseg[patss]`` extra are removed
+  (deprecated in 0.3.0): the detector needed ``npbad``, which is not on PyPI,
+  and over-segmented. The authors maintain PaTSEmb
+  (https://github.com/ML-KULeuven/PaTSEmb). Installing ``tsseg[patss]`` now
+  installs tsseg alone, and pip warns that the extra does not exist. PaTSS
+  stays in the taxonomy among the methods tsseg does not implement.
+* The top-level ``tsseg.TGLADDetector`` alias is removed (deprecated in
+  0.3.1): ``tsseg.TGLADDetector`` raises ``AttributeError`` and
+  ``from tsseg import TGLADDetector`` raises ``ImportError``. Import it with
+  ``from tsseg.algorithms import TGLADDetector``, like every detector.
 
 0.5.3 (2026-12-22)
 ------------------
