@@ -7,7 +7,7 @@ imported on first access to ``tsseg.algorithms``.
 
 from .data.datasets import load_mocap
 
-__version__ = "0.5.2"
+__version__ = "0.5.3"
 
 __all__ = ["load_mocap"]
 
