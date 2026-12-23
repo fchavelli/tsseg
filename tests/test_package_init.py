@@ -78,20 +78,20 @@ def test_import_does_not_load_the_detectors(fresh_import):
 def test_import_exposes_only_public_names(fresh_import):
     # Modules imported by ``tsseg/__init__.py`` used to leak as attributes
     # (``tsseg.np``, ``tsseg.sys``...).
-    assert fresh_import["names"] == ["data", "load_mocap"]
+    assert fresh_import["names"] == ["data", "list_detectors", "load_mocap"]
 
 
 def test_algorithms_reachable_after_bare_import(fresh_import):
     assert fresh_import["pelt"] == "PeltDetector"
 
 
-def test_all_lists_load_mocap_only():
-    assert tsseg.__all__ == ["load_mocap"]
+def test_all_lists_the_public_functions():
+    assert tsseg.__all__ == ["list_detectors", "load_mocap"]
     namespace = {}
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         exec("from tsseg import *", namespace)
-    assert sorted(n for n in namespace if not n.startswith("__")) == ["load_mocap"]
+    assert sorted(n for n in namespace if not n.startswith("__")) == tsseg.__all__
 
 
 def test_top_level_tglad_alias_is_removed():

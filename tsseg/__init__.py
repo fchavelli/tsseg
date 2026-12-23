@@ -7,11 +7,12 @@ imported on first access to ``tsseg.algorithms``.
 
 from typing import Any as _Any
 
+from ._catalog import list_detectors
 from .data.datasets import load_mocap
 
 __version__ = "0.5.3"
 
-__all__ = ["load_mocap"]
+__all__ = ["list_detectors", "load_mocap"]
 
 #: Subpackages imported on first attribute access.
 _LAZY_SUBMODULES = ("algorithms",)

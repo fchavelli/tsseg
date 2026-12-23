@@ -8,7 +8,7 @@ benchmark.
 
 The placement, complexity and reference of each method are declared below. The
 capabilities shown by the page (unsupervised or guided, multivariate, optional
-extra) are read from the estimator tags at build time, so they follow the code.
+extra) come from ``tsseg.list_detectors``, so they follow the code.
 The build warns, hence fails under ``-W``, when a public detector is missing
 from the taxonomy, when a detector page does not exist, or when an implemented
 method is still listed among the methods of the literature.
@@ -451,41 +451,11 @@ def complexity_html(expr: str) -> str:
     return "O(" + "".join(out).replace("\u2009\u2009", "\u2009") + ")"
 
 
-def _extras_of(deps, extras_table) -> list[str]:
-    """Smallest set of extras installing ``deps`` (unknown modules kept as is)."""
-    if not deps:
-        return []
-    deps = set(deps)
-    single = [e for e, mods in extras_table.items() if deps <= set(mods)]
-    if single:
-        return [min(single, key=lambda e: len(extras_table[e]))]
-    found = []
-    for dep in sorted(deps):
-        owners = [e for e, mods in extras_table.items() if dep in mods]
-        name = min(owners, key=lambda e: len(extras_table[e])) if owners else dep
-        if name not in found:
-            found.append(name)
-    return found
-
-
-def _tags(cls) -> dict:
-    get = cls.get_class_tag
-    return {
-        "task": TASKS.get(get("detector_type")),
-        "unsup": bool(get("capability:unsupervised", False)),
-        "guided": bool(get("capability:semi_supervised", False)),
-        "uni": bool(get("capability:univariate", False)),
-        "mv": bool(get("capability:multivariate", False)),
-        "online": bool(get("capability:online", False)),
-        "deps": list(get("python_dependencies", None) or []),
-    }
-
-
 def build_data(env, docname: str) -> dict:
     """Taxonomy as a JSON-able dict, links relative to ``docname``."""
-    import tsseg.algorithms as algorithms
-    from tsseg.algorithms._dependencies import EXTRAS
+    from tsseg import list_detectors
 
+    catalog = {info["name"]: info for info in list_detectors()}
     builder = env.app.builder
     search_task = {s["key"]: s["task"] for s in SEARCHES}
 
@@ -500,8 +470,8 @@ def build_data(env, docname: str) -> dict:
     methods = []
     seen = set()
     for spec in METHODS:
-        cls = getattr(algorithms, spec["cls"], None)
-        if cls is None or spec["cls"] not in algorithms.__all__:
+        info = catalog.get(spec["cls"])
+        if info is None:
             logger.warning(
                 "tsseg-taxonomy: %s is not public in tsseg.algorithms",
                 spec["cls"],
@@ -509,19 +479,19 @@ def build_data(env, docname: str) -> dict:
             )
             continue
         seen.add(spec["cls"])
-        tags = _tags(cls)
-        if tags["task"] != search_task[spec["search"]]:
+        task = TASKS[info["detector_type"]]
+        if task != search_task[spec["search"]]:
             logger.warning(
                 "tsseg-taxonomy: %s is placed under a %s search but its "
                 "detector_type says %s",
                 spec["cls"],
                 search_task[spec["search"]],
-                tags["task"],
+                task,
                 location=(docname, None),
             )
         guidance = None
-        if tags["guided"]:
-            guidance = "opt" if tags["unsup"] else "req"
+        if info["guided"]:
+            guidance = "opt" if info["unsupervised"] else "req"
         cx = spec["cx"]
         methods.append(
             {
@@ -529,19 +499,19 @@ def build_data(env, docname: str) -> dict:
                 "name": spec["name"],
                 "cls": spec["cls"],
                 "url": url(spec["page"]),
-                "task": tags["task"],
+                "task": task,
                 "search": spec["search"],
                 "rows": [r for r, _ in COSTS] if spec["row"] == BAR else [spec["row"]],
                 "bar": spec["row"] == BAR,
                 "cx": complexity_html(cx) if cx else None,
                 "typical": spec["name"] in TYPICAL,
                 "guidance": guidance,
-                "unsup": tags["unsup"],
-                "guided": tags["guided"],
-                "uni": tags["uni"],
-                "mv": tags["mv"],
-                "online": tags["online"],
-                "extras": _extras_of(tags["deps"], EXTRAS),
+                "unsup": info["unsupervised"],
+                "guided": info["guided"],
+                "uni": info["univariate"],
+                "mv": info["multivariate"],
+                "online": info["online"],
+                "extras": info["extras"],
                 "deep": spec["deep"],
                 "bench": spec["name"] in TSB_SEG,
                 "status": spec["status"],
@@ -573,7 +543,7 @@ def build_data(env, docname: str) -> dict:
             }
         )
 
-    missing = [n for n in algorithms.__all__ if n not in seen and n not in EXCLUDED]
+    missing = [n for n in catalog if n not in seen and n not in EXCLUDED]
     for name in missing:
         logger.warning(
             "tsseg-taxonomy: %s is in tsseg.algorithms.__all__ but not in the "

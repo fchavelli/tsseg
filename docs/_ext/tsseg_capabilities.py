@@ -8,8 +8,8 @@ detector selection guide. Its argument names the table:
 * ``sd``: state detectors.
 
 What a detector accepts (channels, unsupervised or guided mode and the
-constructor parameter that guides it, online memory, optional extra) is read
-from its tags and constructor at build time, so the tables follow the code.
+constructor parameter that guides it, online memory, optional extra) comes from
+``tsseg.list_detectors``, so the tables follow the code.
 Display names, pages and time complexities come from the taxonomy
 (``tsseg_taxonomy.METHODS``), the TSB-SEG pools from the README of the
 benchmark. Deprecated detectors are left out and named under their table.
@@ -21,8 +21,6 @@ deprecated is no longer public, or when a complexity cannot be rendered.
 
 from __future__ import annotations
 
-import inspect
-
 from sphinx.application import Sphinx
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
@@ -30,10 +28,9 @@ from tsseg_taxonomy import (
     _CX_TOKEN,
     EXCLUDED,
     METHODS,
+    TASKS,
     TSB_SEG,
     TYPICAL,
-    _extras_of,
-    _tags,
 )
 
 logger = logging.getLogger(__name__)
@@ -79,36 +76,24 @@ def complexity_tex(expr: str) -> str:
     return "O(" + tex + ")"
 
 
-def _guided_by(cls, tags: dict) -> str:
+def _guided_by(info: dict) -> str:
     """Constructor parameters that take the number of change points or states."""
-    if not tags["guided"]:
-        return "no"
-    from tsseg.algorithms.utils import SUPERVISION_PARAMS
-
-    names = [
-        name
-        for name in inspect.signature(cls.__init__).parameters
-        if name in SUPERVISION_PARAMS
-    ]
-    return ", ".join(f"``{name}``" for name in names) or "yes"
+    return ", ".join(f"``{name}``" for name in info["guided_by"]) or "no"
 
 
-def _install(deps: list[str]) -> str:
-    """``tsseg[extra,...]`` installing ``deps``, or ``core``."""
-    from tsseg.algorithms._dependencies import EXTRAS
-
-    extras = _extras_of(deps, EXTRAS)
-    return f"``tsseg[{','.join(extras)}]``" if extras else "core"
+def _install(info: dict) -> str:
+    """``tsseg[extra,...]`` installing the optional modules, or ``core``."""
+    return f"``tsseg[{','.join(info['extras'])}]``" if info["extras"] else "core"
 
 
-def _channels(tags: dict) -> str:
-    if tags["uni"] and tags["mv"]:
+def _channels(info: dict) -> str:
+    if info["univariate"] and info["multivariate"]:
         return "uni, multi"
-    return "uni" if tags["uni"] else "multi"
+    return "uni" if info["univariate"] else "multi"
 
 
-def _table_of(tags: dict) -> str:
-    return "online" if tags["online"] else tags["task"]
+def _table_of(info: dict) -> str:
+    return "online" if info["online"] else TASKS[info["detector_type"]]
 
 
 def collect(
@@ -118,9 +103,10 @@ def collect(
 
     ``warn=False`` skips the consistency warnings (emitted once per page).
     """
-    import tsseg.algorithms as algorithms
+    from tsseg import list_detectors
 
-    public = set(algorithms.__all__)
+    catalog = {info["name"]: info for info in list_detectors()}
+    public = set(catalog)
     for name in sorted(DEPRECATED - public) if warn else ():
         logger.warning(
             "tsseg-capabilities: %s is listed as deprecated but is not public "
@@ -132,9 +118,8 @@ def collect(
     rows = {key: [] for key in TABLES}
     deprecated = {key: [] for key in TABLES}
     for name in sorted(public - set(EXCLUDED)):
-        cls = getattr(algorithms, name)
-        tags = _tags(cls)
-        table = _table_of(tags)
+        info = catalog[name]
+        table = _table_of(info)
         if name in DEPRECATED:
             deprecated[table].append(name)
             continue
@@ -169,11 +154,11 @@ def collect(
                 "name": spec["name"],
                 "cls": name,
                 "page": spec["page"],
-                "channels": _channels(tags),
-                "unsup": "yes" if tags["unsup"] else "no",
-                "guided": _guided_by(cls, tags),
-                "memory": cls.get_class_tag("online:memory", None) or "–",
-                "install": _install(tags["deps"]),
+                "channels": _channels(info),
+                "unsup": "yes" if info["unsupervised"] else "no",
+                "guided": _guided_by(info),
+                "memory": info["online_memory"] or "–",
+                "install": _install(info),
                 "time": (
                     f":math:`{cx}`" + (" [#typ]_" if spec["name"] in TYPICAL else "")
                     if cx

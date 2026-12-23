@@ -157,7 +157,9 @@ The ``tests/algorithms/`` directory contains a scikit-learn-style test suite
 that **automatically discovers** every algorithm listed in
 ``tsseg.algorithms.__all__``.  Adding a new detector to ``__all__`` is
 sufficient for it to be exercised by all generic checks – no manual test
-registration required.
+registration required. Then run ``make catalog``, which updates the data of
+``tsseg.list_detectors`` (``tsseg/_catalog.json``) from the tags and the
+constructor; a test fails while this file differs from the code.
 
 Fitted status is reported by ``is_fitted`` and ``__sklearn_is_fitted__``;
 scikit-learn's default ``check_is_fitted`` and TSSEG's ``_check_is_fitted``

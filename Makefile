@@ -1,4 +1,4 @@
-.PHONY: help install install-conda clean clean-conda check-conda lint typecheck test test-fast docs
+.PHONY: help install install-conda clean clean-conda check-conda lint typecheck test test-fast catalog docs
 
 # Load .env file if it exists and export the variables
 ifneq (,$(wildcard ./.env))
@@ -52,6 +52,8 @@ help:
 	@echo "                      PYTEST_ARGS=\"tests/algorithms -k PeltDetector\")."
 	@echo "  make test-fast      Run the tests that are not marked slow (a few minutes;"
 	@echo "                      the CI runs them all). Also takes PYTEST_ARGS."
+	@echo "  make catalog        Update the data of tsseg.list_detectors, after a change"
+	@echo "                      to the public detectors or their tags."
 	@echo "  make docs           Run the CI docs build, warnings as errors, into"
 	@echo "                      DOCS_BUILD_DIR (default docs/_build/html; needs the docs extra)."
 	@echo ""
@@ -125,6 +127,10 @@ test:
 test-fast:
 	OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 	$(PYTHON) -m pytest --tb=short -q -m "not slow and not reproduction" $(PYTEST_ARGS)
+
+# tests/test_catalog.py checks that this file is up to date.
+catalog:
+	$(PYTHON) tests/catalog_snapshot.py
 
 # Same command as the docs job of .github/workflows/ci.yml (-W: warnings are
 # errors). -E rereads every source file, so that a rebuild in an existing

@@ -1,0 +1,807 @@
+[
+ {
+  "name": "AmocDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "AutoPlaitDetector",
+  "detector_type": "state_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [
+   "numba"
+  ],
+  "extras": [
+   "accelerators"
+  ]
+ },
+ {
+  "name": "BagelDetector",
+  "detector_type": "change_point_detection",
+  "online": true,
+  "online_memory": "growing",
+  "univariate": true,
+  "multivariate": false,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "BeastDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "max_cps"
+  ],
+  "dependencies": [
+   "Rbeast"
+  ],
+  "extras": [
+   "beast"
+  ]
+ },
+ {
+  "name": "BinSegDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_cps"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "BOCDDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "max_cps"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "BOCDOnlineDetector",
+  "detector_type": "change_point_detection",
+  "online": true,
+  "online_memory": "growing",
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "BOCPDMSDetector",
+  "detector_type": "change_point_detection",
+  "online": true,
+  "online_memory": "growing",
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "BottomUpDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_cps"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "CachalotDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "ChangeFinderDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_cps"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "ChangeFinderOnlineDetector",
+  "detector_type": "change_point_detection",
+  "online": true,
+  "online_memory": "constant",
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "ChangeForestDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_cps"
+  ],
+  "dependencies": [
+   "changeforest"
+  ],
+  "extras": [
+   "changeforest"
+  ]
+ },
+ {
+  "name": "ClapDetector",
+  "detector_type": "state_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_change_points",
+   "n_segments"
+  ],
+  "dependencies": [
+   "numba",
+   "aeon"
+  ],
+  "extras": [
+   "accelerators",
+   "aeon"
+  ]
+ },
+ {
+  "name": "ClaspDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_segments",
+   "n_change_points"
+  ],
+  "dependencies": [
+   "numba"
+  ],
+  "extras": [
+   "accelerators"
+  ]
+ },
+ {
+  "name": "ClaSSDetector",
+  "detector_type": "change_point_detection",
+  "online": true,
+  "online_memory": "window",
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [
+   "numba"
+  ],
+  "extras": [
+   "accelerators"
+  ]
+ },
+ {
+  "name": "DynpDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": false,
+  "guided": true,
+  "guided_by": [
+   "n_cps"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "E2USDDetector",
+  "detector_type": "state_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_states"
+  ],
+  "dependencies": [
+   "torch"
+  ],
+  "extras": [
+   "torch"
+  ]
+ },
+ {
+  "name": "EAggloDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [
+   "numba"
+  ],
+  "extras": [
+   "accelerators"
+  ]
+ },
+ {
+  "name": "EspressoDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": false,
+  "guided": true,
+  "guided_by": [
+   "n_segments"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "FLOSSDetector",
+  "detector_type": "change_point_detection",
+  "online": true,
+  "online_memory": "window",
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [
+   "stumpy"
+  ],
+  "extras": [
+   "fluss"
+  ]
+ },
+ {
+  "name": "FLUSSDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_segments"
+  ],
+  "dependencies": [
+   "stumpy"
+  ],
+  "extras": [
+   "fluss"
+  ]
+ },
+ {
+  "name": "FOCuSDetector",
+  "detector_type": "change_point_detection",
+  "online": true,
+  "online_memory": "growing",
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "GaussianHMMDetector",
+  "detector_type": "state_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_states"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "GreedyGaussianDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "k_max"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "GridCPDetector",
+  "detector_type": "change_point_detection",
+  "online": true,
+  "online_memory": "growing",
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "HdpHsmmDetector",
+  "detector_type": "state_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_max_states",
+   "n_change_points"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "HidalgoDetector",
+  "detector_type": "state_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": false,
+  "multivariate": true,
+  "unsupervised": false,
+  "guided": true,
+  "guided_by": [
+   "K_states"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "ICIDDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "InformationGainDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "k_max"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "KLCPDDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_cps"
+  ],
+  "dependencies": [
+   "torch"
+  ],
+  "extras": [
+   "torch"
+  ]
+ },
+ {
+  "name": "LaplacianDetector",
+  "detector_type": "state_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_states"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "MOSUMDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": false,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "MSSADetector",
+  "detector_type": "change_point_detection",
+  "online": true,
+  "online_memory": "window",
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "NEWMADetector",
+  "detector_type": "change_point_detection",
+  "online": true,
+  "online_memory": "constant",
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "NPFOCuSDetector",
+  "detector_type": "change_point_detection",
+  "online": true,
+  "online_memory": "growing",
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "OCDDetector",
+  "detector_type": "change_point_detection",
+  "online": true,
+  "online_memory": "constant",
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "PeltDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "ProphetDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_changepoints"
+  ],
+  "dependencies": [
+   "prophet"
+  ],
+  "extras": [
+   "prophet"
+  ]
+ },
+ {
+  "name": "RandomDetector",
+  "detector_type": "state_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_change_points",
+   "n_states"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "RuLSIFDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_cps"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "SeededBinSegDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_cps",
+   "max_cps"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "SNLDSDetector",
+  "detector_type": "state_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": false,
+  "guided": true,
+  "guided_by": [
+   "n_states"
+  ],
+  "dependencies": [
+   "tensorflow",
+   "tensorflow_probability",
+   "tf_keras"
+  ],
+  "extras": [
+   "snlds"
+  ]
+ },
+ {
+  "name": "SSTDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": false,
+  "guided": true,
+  "guided_by": [
+   "n_cps"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "TGLADDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [
+   "torch"
+  ],
+  "extras": [
+   "torch"
+  ]
+ },
+ {
+  "name": "TiccDetector",
+  "detector_type": "state_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_states"
+  ],
+  "dependencies": [],
+  "extras": []
+ },
+ {
+  "name": "Time2StateDetector",
+  "detector_type": "state_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_states"
+  ],
+  "dependencies": [
+   "torch"
+  ],
+  "extras": [
+   "torch"
+  ]
+ },
+ {
+  "name": "TireDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_segments"
+  ],
+  "dependencies": [
+   "torch"
+  ],
+  "extras": [
+   "torch"
+  ]
+ },
+ {
+  "name": "TrendFilteringDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": false,
+  "guided_by": [],
+  "dependencies": [
+   "osqp"
+  ],
+  "extras": [
+   "l1tf"
+  ]
+ },
+ {
+  "name": "TSCP2Detector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_cps"
+  ],
+  "dependencies": [
+   "tensorflow",
+   "tcn"
+  ],
+  "extras": [
+   "tscp2"
+  ]
+ },
+ {
+  "name": "WindowDetector",
+  "detector_type": "change_point_detection",
+  "online": false,
+  "online_memory": null,
+  "univariate": true,
+  "multivariate": true,
+  "unsupervised": true,
+  "guided": true,
+  "guided_by": [
+   "n_cps"
+  ],
+  "dependencies": [],
+  "extras": []
+ }
+]
