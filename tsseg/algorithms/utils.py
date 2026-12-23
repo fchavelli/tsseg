@@ -2,8 +2,15 @@ import math
 import numbers
 from bisect import bisect_left, insort
 from collections import Counter
+from collections.abc import Iterable
+from typing import Any, TypeVar
 
 import numpy as np
+from numpy.typing import ArrayLike
+
+from .base import BaseSegmenter
+
+_SegmenterT = TypeVar("_SegmenterT", bound=BaseSegmenter)
 
 
 def multivariate_l2_norm(signal: np.ndarray) -> np.ndarray:
@@ -22,7 +29,8 @@ def multivariate_l2_norm(signal: np.ndarray) -> np.ndarray:
     """
     if signal.ndim == 1:
         return signal
-    return np.linalg.norm(signal, axis=1)
+    norms: np.ndarray = np.linalg.norm(signal, axis=1)
+    return norms
 
 
 def _tolerance_samples(tolerance: int | float, signal_len: int | None) -> int:
@@ -83,9 +91,9 @@ def _fuse_channel_change_points(
     if not channels_with_points or (n_cp is not None and n_cp <= 0):
         return np.empty(0, dtype=np.int64)
 
-    candidates = np.unique(np.concatenate(channels_with_points))
-    support = np.zeros(candidates.size, dtype=np.int64)
-    strength = np.zeros(candidates.size, dtype=np.int64)
+    candidates: np.ndarray = np.unique(np.concatenate(channels_with_points))
+    support: np.ndarray = np.zeros(candidates.size, dtype=np.int64)
+    strength: np.ndarray = np.zeros(candidates.size, dtype=np.int64)
     for cps in channels_with_points:
         right = np.searchsorted(cps, candidates)
         after = cps[np.minimum(right, cps.size - 1)]
@@ -215,7 +223,7 @@ def consensus_change_points(
     return _fuse_channel_change_points(per_channel, tolerance, consensus=consensus)
 
 
-def create_state_labels(changepoints, n_timepoints):
+def create_state_labels(changepoints: Iterable[int], n_timepoints: int) -> np.ndarray:
     """
     Create segment labels from a list of changepoints.
 
@@ -278,7 +286,8 @@ def extract_cps(label_seq: np.ndarray) -> np.ndarray:
         A 1D array of changepoint indices.
     """
     label_diffs = label_seq[:-1] != label_seq[1:]
-    return np.arange(label_seq.shape[0] - 1)[label_diffs] + 1
+    changepoints: np.ndarray = np.arange(label_seq.shape[0] - 1)[label_diffs] + 1
+    return changepoints
 
 
 #: Constructor parameters through which detectors take a known count in guided
@@ -305,7 +314,7 @@ SUPERVISION_PARAMS: dict[str, str] = {
 }
 
 
-def _check_count(name: str, value, minimum: int) -> int:
+def _check_count(name: str, value: Any, minimum: int) -> int:
     if isinstance(value, bool) or not isinstance(value, numbers.Integral):
         raise TypeError(f"{name} must be an integer, got {value!r}")
     if value < minimum:
@@ -313,7 +322,13 @@ def _check_count(name: str, value, minimum: int) -> int:
     return int(value)
 
 
-def set_supervision(estimator, y=None, *, n_cps=None, n_states=None):
+def set_supervision(
+    estimator: _SegmenterT,
+    y: ArrayLike | None = None,
+    *,
+    n_cps: int | None = None,
+    n_states: int | None = None,
+) -> _SegmenterT:
     """
     Give a detector the number of change points or states (guided mode).
 
@@ -400,4 +415,5 @@ def set_supervision(estimator, y=None, *, n_cps=None, n_states=None):
             else f"{type(estimator).__name__} takes no number of change points "
             "or states"
         )
-    return estimator.set_params(**values)
+    guided: _SegmenterT = estimator.set_params(**values)
+    return guided

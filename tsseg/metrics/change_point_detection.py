@@ -1,4 +1,6 @@
 import warnings
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -20,7 +22,7 @@ Authors: Van den Burg, G.J.J. and Williams, C.K.I. from The Alan Turing Institut
 """
 
 
-def labels_to_change_points(labels):
+def labels_to_change_points(labels: Sequence[int] | np.ndarray) -> list[int]:
     """
     Convert label sequence into change points (CPs).
 
@@ -35,7 +37,7 @@ def labels_to_change_points(labels):
     # np.diff(labels) is non-zero at each change point.
     cp_indices = np.where(np.diff(labels) != 0)[0] + 1
     # Return a list that always includes the start (0) and end (n) points.
-    return [0] + cp_indices.tolist() + [n]
+    return [0, *cp_indices.tolist(), n]
 
 
 def _warn_series_length_inferred(metric_name: str) -> None:
@@ -50,7 +52,9 @@ def _warn_series_length_inferred(metric_name: str) -> None:
     )
 
 
-def _with_series_bounds(change_points: list[int], n_timepoints: int) -> list[int]:
+def _with_series_bounds(
+    change_points: Iterable[int] | np.ndarray, n_timepoints: int
+) -> list[int]:
     """Return ``change_points`` sorted, starting with ``0`` and ending with ``n``.
 
     The points may already include either boundary; the other points are kept
@@ -70,8 +74,8 @@ def _with_series_bounds(change_points: list[int], n_timepoints: int) -> list[int
 
 
 def _prepare_change_points(
-    y_true: list[int],
-    y_pred: list[int],
+    y_true: Iterable[int] | np.ndarray,
+    y_pred: Iterable[int] | np.ndarray,
     *,
     n_timepoints: int | None,
     convert_labels_to_segments: bool,
@@ -82,7 +86,7 @@ def _prepare_change_points(
     Labels are converted to change points (with ``0`` and ``n``) when
     ``convert_labels_to_segments`` is set; otherwise, when ``n_timepoints`` is
     given, both lists get the boundaries ``0`` and ``n_timepoints``, and when
-    it is not, the inputs are returned unchanged with a warning.
+    it is not, the points are returned as they are, with a warning.
     """
     if n_timepoints is not None:
         n_timepoints = _sample_index(n_timepoints, "n_timepoints")
@@ -96,7 +100,7 @@ def _prepare_change_points(
         return labels_to_change_points(y_true), labels_to_change_points(y_pred)
     if n_timepoints is None:
         _warn_series_length_inferred(metric_name)
-        return y_true, y_pred
+        return list(y_true), list(y_pred)
     if n_timepoints < 1:
         raise ValueError(f"n_timepoints must be >= 1, got {n_timepoints}")
     return (
@@ -200,19 +204,19 @@ class F1Score(BaseMetric):
         self,
         margin: int | float = 0.01,
         convert_labels_to_segments: bool = False,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
         self.margin = margin
         self.convert_labels_to_segments = convert_labels_to_segments
 
-    def compute(
+    def compute(  # type: ignore[override]
         self,
-        y_true: np.ndarray,
-        y_pred: np.ndarray,
+        y_true: Sequence[int] | np.ndarray,
+        y_pred: Sequence[int] | np.ndarray,
         *,
         n_timepoints: int | None = None,
-        scored_intervals=None,
+        scored_intervals: Sequence[tuple[int, int]] | None = None,
     ) -> dict[str, float]:
         """
         Computes the F1-score, precision, and recall.
@@ -366,7 +370,7 @@ class Covering(BaseMetric):
     based on the logic proposed in various segmentation evaluation studies.
     """
 
-    def __init__(self, convert_labels_to_segments: bool = False, **kwargs):
+    def __init__(self, convert_labels_to_segments: bool = False, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.convert_labels_to_segments = convert_labels_to_segments
 
@@ -380,13 +384,13 @@ class Covering(BaseMetric):
         """
         return [(cp_indices[i], cp_indices[i + 1]) for i in range(len(cp_indices) - 1)]
 
-    def compute(
+    def compute(  # type: ignore[override]
         self,
-        y_true: np.ndarray,
-        y_pred: np.ndarray,
+        y_true: Sequence[int] | np.ndarray,
+        y_pred: Sequence[int] | np.ndarray,
         *,
         n_timepoints: int | None = None,
-        scored_intervals=None,
+        scored_intervals: Sequence[tuple[int, int]] | None = None,
     ) -> dict[str, float]:
         """
         Computes the Covering score.
@@ -498,14 +502,14 @@ class HausdorffDistance(BaseMetric):
     in ``ruptures.metrics.hausdorff``.
     """
 
-    def __init__(self, convert_labels_to_segments: bool = False, **kwargs):
+    def __init__(self, convert_labels_to_segments: bool = False, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.convert_labels_to_segments = convert_labels_to_segments
 
-    def compute(
+    def compute(  # type: ignore[override]
         self,
-        y_true: np.ndarray,
-        y_pred: np.ndarray,
+        y_true: Sequence[int] | np.ndarray,
+        y_pred: Sequence[int] | np.ndarray,
         *,
         n_timepoints: int | None = None,
     ) -> dict[str, float]:

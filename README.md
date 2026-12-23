@@ -336,6 +336,7 @@ Bug reports, questions and new detectors are welcome in the
 make test                                # run the test suite, as in CI (long)
 make test PYTEST_ARGS="-k PeltDetector"  # run a selection of tests
 make lint                                # ruff check + ruff format --check, as in CI
+make typecheck                           # mypy on the core modules
 make docs                                # build the documentation, as in CI (needs tsseg[docs])
 ```
 

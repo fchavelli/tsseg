@@ -5,10 +5,12 @@ point by its distance to the nearest true boundary, and SMS matches predicted
 to true states before classifying the errors (arXiv:2510.23261).
 """
 
-from typing import Any
+from collections.abc import Callable, Sequence
+from typing import Any, Literal
 
 import numpy as np
 import scipy.sparse as sp
+from numpy.typing import ArrayLike
 from scipy.optimize import linear_sum_assignment
 from sklearn.metrics import (
     adjusted_mutual_info_score,
@@ -35,7 +37,9 @@ SPDX-License-Identifier: BSD-3-Clause
 """
 
 
-def _map_predicted_labels(labels_true, labels_pred, mask=None):
+def _map_predicted_labels(
+    labels_true: ArrayLike, labels_pred: ArrayLike, mask: np.ndarray | None = None
+) -> np.ndarray:
     """
     Maps predicted labels to match true labels using the Hungarian algorithm,
     ensuring the number of unique output labels equals the number of unique
@@ -88,7 +92,9 @@ def _map_predicted_labels(labels_true, labels_pred, mask=None):
     return mapped_pred
 
 
-def _label_map(true_comp, pred_comp, all_unique_pred):
+def _label_map(
+    true_comp: np.ndarray, pred_comp: np.ndarray, all_unique_pred: np.ndarray
+) -> dict[Any, Any]:
     """Hungarian assignment of the predicted labels of ``pred_comp`` to the true
     labels of ``true_comp``, completed so that every label of
     ``all_unique_pred`` gets a distinct output label."""
@@ -138,7 +144,9 @@ def _label_map(true_comp, pred_comp, all_unique_pred):
     return final_map
 
 
-def _error_type(error_label, true_atomicity, p0, p1, t0, t1):
+def _error_type(
+    error_label: Any, true_atomicity: int, p0: Any, p1: Any, t0: Any, t1: Any
+) -> str:
     if true_atomicity == 1:
         # Delay
         # Check if the predicted error label matches either the preceding or succeeding true label.
@@ -164,15 +172,14 @@ def _error_type(error_label, true_atomicity, p0, p1, t0, t1):
         # True labels contains two different labels.
         return "transition"
 
-    elif true_atomicity > 2:
-        # Missing
-        # True labels contain more than two different labels.
-        return "missing"
+    # Missing
+    # True labels contain more than two different labels.
+    return "missing"
 
 
 def _normalized_block_boundary_distance(
-    true_boundaries, block_start, block_end, n_samples
-):
+    true_boundaries: ArrayLike, block_start: int, block_end: int, n_samples: int
+) -> float:
     """Compute normalized distance to the nearest real change point.
 
     Implements the distance term ``d`` of Algorithm 1: the minimum distance
@@ -186,12 +193,12 @@ def _normalized_block_boundary_distance(
     if boundaries.size == 0:
         return 0.0
 
-    idx_prev = np.searchsorted(boundaries, block_start, side="right") - 1
+    idx_prev = int(np.searchsorted(boundaries, block_start, side="right")) - 1
     if idx_prev < 0:
         idx_prev = 0
     prev_boundary = boundaries[idx_prev]
 
-    idx_next = np.searchsorted(boundaries, block_end, side="right")
+    idx_next = int(np.searchsorted(boundaries, block_end, side="right"))
     if idx_next >= boundaries.size:
         idx_next = boundaries.size - 1
     next_boundary = boundaries[idx_next]
@@ -200,10 +207,11 @@ def _normalized_block_boundary_distance(
     gap_next = max(0.0, next_boundary - block_end)
     min_gap = min(gap_prev, gap_next)
 
-    return 2.0 * min_gap / float(n_samples)
+    distance: float = 2.0 * min_gap / float(n_samples)
+    return distance
 
 
-def _compute_boundaries_symmetrical(labels):
+def _compute_boundaries_symmetrical(labels: np.ndarray) -> list[int]:
     """
     Computes the indices of the boundaries in the label sequence.
 
@@ -221,7 +229,7 @@ def _compute_boundaries_symmetrical(labels):
     return boundaries
 
 
-def _atomicity(sequence):
+def _atomicity(sequence: np.ndarray) -> int:
     # Remove consecutive duplicates while preserving order
     if len(sequence) > 0:
         reduced_segment = [sequence[0]]
@@ -235,13 +243,13 @@ def _atomicity(sequence):
 
 
 def _state_matching_score(
-    labels_true,
-    labels_pred,
-    weights,
-    return_mapped=False,
-    return_errors=False,
-    islands=None,
-):
+    labels_true: np.ndarray,
+    labels_pred: np.ndarray,
+    weights: dict[str, float],
+    return_mapped: bool = False,
+    return_errors: bool = False,
+    islands: list[tuple[int, int]] | None = None,
+) -> Any:
     """
     Computes a new State Matching Score (SMS) based on identifying and classifying
     error segments between true and predicted label sequences after optimal mapping.
@@ -266,7 +274,7 @@ def _state_matching_score(
         0.0  # Renamed from error_score for clarity, represents the sum of penalties
     )
     total_error_length = 0
-    errors_list = [] if return_errors else None
+    errors_list: list[dict[str, Any]] | None = [] if return_errors else None
 
     for island_start, island_end in islands:
         total_error_length, total_penalty = _island_errors(
@@ -298,21 +306,20 @@ def _state_matching_score(
 
 
 def _island_errors(
-    labels_true,
-    mapped_pred,
-    weights,
-    a,
-    b,
-    n_scored,
-    total_error_length,
-    total_penalty,
-    errors_list,
-):
+    labels_true: np.ndarray,
+    mapped_pred: np.ndarray,
+    weights: dict[str, float],
+    a: int,
+    b: int,
+    n_scored: int,
+    total_error_length: int,
+    total_penalty: float,
+    errors_list: list[dict[str, Any]] | None,
+) -> tuple[int, float]:
     """Error segments of the scored interval ``[a, b)``, added to the totals."""
     true_boundaries = np.unique(
         [a] + [a + k for k in _compute_boundaries_symmetrical(labels_true[a:b])] + [b]
     )
-    return_errors = errors_list is not None
 
     i = a
     while i < b:
@@ -370,7 +377,7 @@ def _island_errors(
 
             total_penalty += segment_penalty
 
-            if return_errors:
+            if errors_list is not None:
                 errors_list.append(
                     {
                         "type": err_type,
@@ -400,7 +407,7 @@ class StateMatchingScore(BaseMetric):
         "missing": 0.5,
     }
 
-    def __init__(self, weights: dict[str, float] | None = None, **kwargs):
+    def __init__(self, weights: dict[str, float] | None = None, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.weights = (
             dict(weights) if weights is not None else self.DEFAULT_WEIGHTS.copy()
@@ -408,11 +415,11 @@ class StateMatchingScore(BaseMetric):
 
     def compute(
         self,
-        y_true: np.ndarray,
-        y_pred: np.ndarray,
+        y_true: Sequence[int] | np.ndarray,
+        y_pred: Sequence[int] | np.ndarray,
         *,
-        scored_intervals=None,
-        **kwargs,
+        scored_intervals: Sequence[tuple[int, int]] | None = None,
+        **kwargs: Any,
     ) -> dict[str, Any]:
         """Compute the State Matching Score.
 
@@ -506,7 +513,11 @@ class StateMatchingScore(BaseMetric):
         return output
 
 
-def _restrict(y_true, y_pred, scored_intervals):
+def _restrict(
+    y_true: Sequence[int] | np.ndarray,
+    y_pred: Sequence[int] | np.ndarray,
+    scored_intervals: Sequence[tuple[int, int]] | None,
+) -> tuple[np.ndarray, np.ndarray, list[tuple[int, int]] | None]:
     """The scored points of ``y_true`` and ``y_pred``, and their mask."""
     y_true, y_pred = _aligned_labels(y_true, y_pred)
     if scored_intervals is None:
@@ -521,11 +532,11 @@ class AdjustedRandIndex(BaseMetric):
 
     def compute(
         self,
-        y_true: np.ndarray,
-        y_pred: np.ndarray,
+        y_true: Sequence[int] | np.ndarray,
+        y_pred: Sequence[int] | np.ndarray,
         *,
-        scored_intervals=None,
-        **kwargs,
+        scored_intervals: Sequence[tuple[int, int]] | None = None,
+        **kwargs: Any,
     ) -> dict[str, float]:
         """Compute the Adjusted Rand Index with :func:`sklearn.metrics.adjusted_rand_score`.
 
@@ -559,11 +570,11 @@ class NormalizedMutualInformation(BaseMetric):
 
     def compute(
         self,
-        y_true: np.ndarray,
-        y_pred: np.ndarray,
+        y_true: Sequence[int] | np.ndarray,
+        y_pred: Sequence[int] | np.ndarray,
         *,
-        scored_intervals=None,
-        **kwargs,
+        scored_intervals: Sequence[tuple[int, int]] | None = None,
+        **kwargs: Any,
     ) -> dict[str, float]:
         """Compute the Normalized Mutual Information with :func:`sklearn.metrics.normalized_mutual_info_score`.
 
@@ -597,11 +608,11 @@ class AdjustedMutualInformation(BaseMetric):
 
     def compute(
         self,
-        y_true: np.ndarray,
-        y_pred: np.ndarray,
+        y_true: Sequence[int] | np.ndarray,
+        y_pred: Sequence[int] | np.ndarray,
         *,
-        scored_intervals=None,
-        **kwargs,
+        scored_intervals: Sequence[tuple[int, int]] | None = None,
+        **kwargs: Any,
     ) -> dict[str, float]:
         """Compute the Adjusted Mutual Information with :func:`sklearn.metrics.adjusted_mutual_info_score`.
 
@@ -640,7 +651,12 @@ def _compute_boundary_distances(labels: np.ndarray) -> np.ndarray:
     return _boundary_distances(labels, np.array([0, n]))
 
 
-def _distance_weights(metric, y_true, y_pred, scored_intervals):
+def _distance_weights(
+    distance_func: Callable[[np.ndarray], np.ndarray],
+    y_true: Sequence[int] | np.ndarray,
+    y_pred: Sequence[int] | np.ndarray,
+    scored_intervals: Sequence[tuple[int, int]] | None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Weights of the WARI and WNMI, and the points they score.
 
     With ``scored_intervals``, the distances are measured in original
@@ -649,23 +665,30 @@ def _distance_weights(metric, y_true, y_pred, scored_intervals):
     """
     y_true, y_pred = _aligned_labels(y_true, y_pred)
     if scored_intervals is None:
-        return y_true, y_pred, metric.distance_func(_compute_boundary_distances(y_true))
+        return y_true, y_pred, distance_func(_compute_boundary_distances(y_true))
     islands = _check_intervals(scored_intervals, len(y_true))
     if _covers_all(islands, len(y_true)):
-        return y_true, y_pred, metric.distance_func(_compute_boundary_distances(y_true))
+        return y_true, y_pred, distance_func(_compute_boundary_distances(y_true))
     mask = _mask(islands, len(y_true))
     distances = _island_boundary_distances(y_true, islands)[mask]
-    return y_true[mask], y_pred[mask], metric.distance_func(distances)
+    return y_true[mask], y_pred[mask], distance_func(distances)
 
 
 def _linear_distance(distances: np.ndarray, alpha: float = 0.1) -> np.ndarray:
     """Linear distance transformation."""
-    return 1 + alpha * distances
+    weights: np.ndarray = 1 + alpha * distances
+    return weights
 
 
 def weighted_contingency_matrix(
-    labels_true, labels_pred, weights, *, eps=None, sparse=False, dtype=np.float64
-):
+    labels_true: ArrayLike,
+    labels_pred: ArrayLike,
+    weights: np.ndarray,
+    *,
+    eps: float | None = None,
+    sparse: bool = False,
+    dtype: Any = np.float64,
+) -> Any:
     """Build a weighted contingency matrix."""
     classes, class_idx = np.unique(labels_true, return_inverse=True)
     clusters, cluster_idx = np.unique(labels_pred, return_inverse=True)
@@ -689,7 +712,9 @@ def weighted_contingency_matrix(
     return contingency
 
 
-def weighted_pair_confusion_matrix(labels_true, labels_pred, weights):
+def weighted_pair_confusion_matrix(
+    labels_true: ArrayLike, labels_pred: ArrayLike, weights: np.ndarray
+) -> np.ndarray:
     """Compute the weighted pair confusion matrix."""
     contingency = weighted_contingency_matrix(
         labels_true, labels_pred, weights, sparse=True
@@ -697,7 +722,9 @@ def weighted_pair_confusion_matrix(labels_true, labels_pred, weights):
     return _pair_confusion_from_contingency(contingency, np.sum(weights))
 
 
-def _pair_confusion_from_contingency(contingency, total_weight):
+def _pair_confusion_from_contingency(
+    contingency: Any, total_weight: float
+) -> np.ndarray:
     """Pair confusion matrix of a sparse weighted contingency table."""
     row_sum = np.ravel(contingency.sum(axis=1))
     col_sum = np.ravel(contingency.sum(axis=0))
@@ -713,7 +740,7 @@ def _pair_confusion_from_contingency(contingency, total_weight):
     return C
 
 
-def _is_one_to_one(contingency):
+def _is_one_to_one(contingency: Any) -> bool:
     """Whether no row and no column of a sparse table has two non-zero cells."""
     table = contingency.tocoo()
     nonzero = table.data != 0
@@ -722,7 +749,9 @@ def _is_one_to_one(contingency):
     return bool(np.all(per_row <= 1) and np.all(per_col <= 1))
 
 
-def weighted_adjusted_rand_score(labels_true, labels_pred, weights):
+def weighted_adjusted_rand_score(
+    labels_true: ArrayLike, labels_pred: ArrayLike, weights: np.ndarray
+) -> float:
     """Compute the Weighted Adjusted Rand Index (WARI).
 
     The ARI formula applied to weighted counts: each cell of the contingency
@@ -752,21 +781,28 @@ def weighted_adjusted_rand_score(labels_true, labels_pred, weights):
 class WeightedAdjustedRandIndex(BaseMetric):
     """Computes the Weighted Adjusted Rand Index (WARI)."""
 
-    def __init__(self, distance_func: str = "linear", alpha: float = 0.1, **kwargs):
+    def __init__(
+        self,
+        distance_func: Literal["linear"]
+        | Callable[[np.ndarray], np.ndarray] = "linear",
+        alpha: float = 0.1,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
+        self.alpha = alpha
+        self.distance_func: Callable[[np.ndarray], np.ndarray]
         if distance_func == "linear":
             self.distance_func = lambda d: _linear_distance(d, alpha=self.alpha)
         else:
             self.distance_func = distance_func
-        self.alpha = alpha
 
     def compute(
         self,
-        y_true: np.ndarray,
-        y_pred: np.ndarray,
+        y_true: Sequence[int] | np.ndarray,
+        y_pred: Sequence[int] | np.ndarray,
         *,
-        scored_intervals=None,
-        **kwargs,
+        scored_intervals: Sequence[tuple[int, int]] | None = None,
+        **kwargs: Any,
     ) -> dict[str, float]:
         """Compute the Weighted Adjusted Rand Index.
 
@@ -798,7 +834,7 @@ class WeightedAdjustedRandIndex(BaseMetric):
             ``{"score": float}``.
         """
         labels_true, labels_pred, weights = _distance_weights(
-            self, y_true, y_pred, scored_intervals
+            self.distance_func, y_true, y_pred, scored_intervals
         )
 
         wari_score = weighted_adjusted_rand_score(labels_true, labels_pred, weights)
@@ -811,26 +847,28 @@ class WeightedNormalizedMutualInformation(BaseMetric):
 
     def __init__(
         self,
-        distance_func: str = "linear",
+        distance_func: Literal["linear"]
+        | Callable[[np.ndarray], np.ndarray] = "linear",
         alpha: float = 0.1,
         average_method: str = "arithmetic",
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
+        self.alpha = alpha
+        self.distance_func: Callable[[np.ndarray], np.ndarray]
         if distance_func == "linear":
             self.distance_func = lambda d: _linear_distance(d, alpha=self.alpha)
         else:
             self.distance_func = distance_func
-        self.alpha = alpha
         self.average_method = average_method
 
     def compute(
         self,
-        y_true: np.ndarray,
-        y_pred: np.ndarray,
+        y_true: Sequence[int] | np.ndarray,
+        y_pred: Sequence[int] | np.ndarray,
         *,
-        scored_intervals=None,
-        **kwargs,
+        scored_intervals: Sequence[tuple[int, int]] | None = None,
+        **kwargs: Any,
     ) -> dict[str, float]:
         """Compute the Weighted Normalized Mutual Information.
 
@@ -862,7 +900,7 @@ class WeightedNormalizedMutualInformation(BaseMetric):
             ``{"score": float}``.
         """
         labels_true, labels_pred, weights = _distance_weights(
-            self, y_true, y_pred, scored_intervals
+            self.distance_func, y_true, y_pred, scored_intervals
         )
 
         wnmi_score = weighted_normalized_mutual_info_score(
@@ -872,7 +910,9 @@ class WeightedNormalizedMutualInformation(BaseMetric):
         return {"score": wnmi_score}
 
 
-def weighted_mutual_info_score(labels_true, labels_pred, weights):
+def weighted_mutual_info_score(
+    labels_true: ArrayLike, labels_pred: ArrayLike, weights: np.ndarray
+) -> float:
     """Compute the Weighted Mutual Information (WMI)."""
     contingency = weighted_contingency_matrix(
         labels_true, labels_pred, weights, sparse=True
@@ -892,10 +932,11 @@ def weighted_mutual_info_score(labels_true, labels_pred, weights):
         log_outer - 2 * np.log(contingency_sum)
     )
 
-    return mi.sum() / contingency_sum
+    score: float = mi.sum() / contingency_sum
+    return score
 
 
-def weighted_entropy(labels, weights):
+def weighted_entropy(labels: ArrayLike, weights: np.ndarray) -> float:
     """Compute the weighted entropy of a labeling."""
     _, labels_idx = np.unique(labels, return_inverse=True)
     total_weight = np.sum(weights)
@@ -912,12 +953,17 @@ def weighted_entropy(labels, weights):
         return 0.0
 
     prob = nz_label_weights / total_weight
-    return -np.sum(prob * np.log(prob))
+    entropy: float = -np.sum(prob * np.log(prob))
+    return entropy
 
 
 def weighted_normalized_mutual_info_score(
-    labels_true, labels_pred, weights, *, average_method="arithmetic"
-):
+    labels_true: ArrayLike,
+    labels_pred: ArrayLike,
+    weights: np.ndarray,
+    *,
+    average_method: str = "arithmetic",
+) -> float:
     """Compute the Weighted Normalized Mutual Information (WNMI)."""
     classes = np.unique(labels_true)
     clusters = np.unique(labels_pred)

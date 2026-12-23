@@ -21,13 +21,11 @@ from .base import BaseMetric
 from .change_point_detection import _prepare_change_points
 
 
-def _ensure_list(values: Sequence[int] | np.ndarray | None) -> list[int]:
-    """Helper to coerce arrays and iterables to a sorted list of integers."""
+def _ensure_list(values: Iterable[int] | None) -> list[int]:
+    """Helper to coerce an iterable to a sorted list of integers."""
 
     if values is None:
         return []
-    if isinstance(values, np.ndarray):
-        values = values.tolist()
     return sorted(int(v) for v in values)
 
 
@@ -197,7 +195,7 @@ class GaussianF1Score(BaseMetric):
         min_sigma: float = 1.0,
         adaptive_sigma: bool = False,
         convert_labels_to_segments: bool = False,
-    ):
+    ) -> None:
         super().__init__()
         self.sigma_fraction = float(sigma_fraction)
         self.min_sigma = float(min_sigma)
@@ -208,7 +206,7 @@ class GaussianF1Score(BaseMetric):
         self.adaptive_sigma = bool(adaptive_sigma)
         self.convert_labels_to_segments = bool(convert_labels_to_segments)
 
-    def compute(
+    def compute(  # type: ignore[override]
         self,
         y_true: Iterable[int] | np.ndarray,
         y_pred: Iterable[int] | np.ndarray,

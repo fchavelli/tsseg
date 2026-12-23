@@ -5,6 +5,8 @@ tsseg: A Python library for time series segmentation, compatible with aeon.
 imported on first access to ``tsseg.algorithms``.
 """
 
+from typing import Any as _Any
+
 from .data.datasets import load_mocap
 
 __version__ = "0.5.3"
@@ -15,7 +17,7 @@ __all__ = ["load_mocap"]
 _LAZY_SUBMODULES = ("algorithms",)
 
 
-def __getattr__(name: str):
+def __getattr__(name: str) -> _Any:
     if name in _LAZY_SUBMODULES:
         import importlib
 

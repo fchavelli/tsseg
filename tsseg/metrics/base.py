@@ -1,12 +1,18 @@
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 
 
 class BaseMetric(ABC):
-    """Base class for all metrics."""
+    """Base class for all metrics.
 
-    def __init__(self, **kwargs):
+    ``compute`` takes the truth, the prediction and the keyword arguments that
+    each metric names in its own signature.
+    """
+
+    def __init__(self, **kwargs: Any) -> None:
         """
         Initializes the metric with optional parameters.
         """
@@ -15,8 +21,11 @@ class BaseMetric(ABC):
 
     @abstractmethod
     def compute(
-        self, y_true: np.ndarray, y_pred: np.ndarray, **kwargs
-    ) -> dict[str, float]:
+        self,
+        y_true: Sequence[int] | np.ndarray,
+        y_pred: Sequence[int] | np.ndarray,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
         """
         Computes the value of the metric.
 
@@ -31,7 +40,10 @@ class BaseMetric(ABC):
         pass
 
     def __call__(
-        self, y_true: np.ndarray, y_pred: np.ndarray, **kwargs
-    ) -> dict[str, float]:
+        self,
+        y_true: Sequence[int] | np.ndarray,
+        y_pred: Sequence[int] | np.ndarray,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
         """Shortcut to call the compute method."""
         return self.compute(y_true, y_pred, **kwargs)

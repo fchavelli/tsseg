@@ -84,7 +84,7 @@ dev = [
     "pytest>=8.0",
     "pytest-cov>=5.0",
     "ruff==0.16.7",
-    "mypy>=1.10",
+    "mypy==2.5.0",
     "build>=1.2",
     "twine>=5.1",
     "pre-commit>=3.7",
@@ -116,6 +116,7 @@ exclude = ["tests*", "docs*", "examples*"]
 
 [tool.setuptools.package-data]
 "tsseg" = [
+    "py.typed",
     "**/*.json",
     "**/*.yaml",
     "**/*.yml",
@@ -215,9 +216,35 @@ filterwarnings = [
 ]
 
 [tool.mypy]
-python_version = "3.10"
-warn_return_any = true
-warn_unused_configs = true
+# Core modules, checked by make typecheck and by tests/test_typing.py. The
+# detectors are followed for their types, but their own errors are not reported.
+files = [
+    "tsseg/__init__.py",
+    "tsseg/testing.py",
+    "tsseg/algorithms/__init__.py",
+    "tsseg/algorithms/_dependencies.py",
+    "tsseg/algorithms/base.py",
+    "tsseg/algorithms/base_online.py",
+    "tsseg/algorithms/param_schema.py",
+    "tsseg/algorithms/utils.py",
+    "tsseg/data",
+    "tsseg/metrics",
+    "tests/typing_usage.py",
+]
+follow_imports = "silent"
 ignore_missing_imports = true
 check_untyped_defs = true
-disallow_untyped_defs = false # Start with false, aim for true later
+disallow_untyped_defs = true
+warn_return_any = true
+
+# Large optional dependencies that only the detectors import.
+[[tool.mypy.overrides]]
+module = [
+    "aeon.*",
+    "numba.*",
+    "prophet.*",
+    "stumpy.*",
+    "tensorflow.*",
+    "torch.*",
+]
+follow_imports = "skip"

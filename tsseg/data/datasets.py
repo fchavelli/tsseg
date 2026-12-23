@@ -8,7 +8,9 @@ is no longer imported by ``import tsseg``.
 import os
 import warnings
 from importlib.resources import files
+from typing import Any, Literal, NoReturn, overload
 
+import numpy as np
 import pandas as pd
 
 _REMOTE_DEPRECATION = (
@@ -18,7 +20,7 @@ _REMOTE_DEPRECATION = (
 )
 
 
-def __getattr__(name):
+def __getattr__(name: str) -> Any:
     # Module constants of the former pooch registry (PEP 562), built on access
     # so that importing this module does not need pooch.
     if name in ("CACHE_PATH", "VERSION", "GOODBOY"):
@@ -49,7 +51,7 @@ def __getattr__(name):
 # --- Internal utility functions ---
 
 
-def _get_data_path():
+def _get_data_path() -> Any:
     """Returns the path to the data directory within the package."""
     return files("tsseg.data")
 
@@ -57,7 +59,7 @@ def _get_data_path():
 # --- Public API ---
 
 
-def fetch_dataset(filename, unzip=False):
+def fetch_dataset(filename: str, unzip: bool = False) -> NoReturn:
     """
     Download a dataset of the remote registry (deprecated).
 
@@ -82,7 +84,7 @@ def fetch_dataset(filename, unzip=False):
     raise ValueError(f"Dataset '{filename}' is not known. Available files: []")
 
 
-def load_local_dataset(filename):
+def load_local_dataset(filename: str) -> pd.DataFrame:
     """
     Loads a small dataset included directly with the library.
 
@@ -115,7 +117,21 @@ MOCAP_TRIALS = [
 MOCAP_COLUMN_NAMES = ["rhumerus_0", "lhumerus_0", "rfemur_0", "lfemur_0", "label"]
 
 
-def load_mocap(trial=0, return_X_y=True):
+@overload
+def load_mocap(
+    trial: int | str = 0, return_X_y: Literal[True] = True
+) -> tuple[np.ndarray, np.ndarray]: ...
+@overload
+def load_mocap(trial: int | str = 0, *, return_X_y: Literal[False]) -> pd.DataFrame: ...
+@overload
+def load_mocap(trial: int | str, return_X_y: Literal[False]) -> pd.DataFrame: ...
+@overload
+def load_mocap(
+    trial: int | str = 0, return_X_y: bool = True
+) -> tuple[np.ndarray, np.ndarray] | pd.DataFrame: ...
+def load_mocap(
+    trial: int | str = 0, return_X_y: bool = True
+) -> tuple[np.ndarray, np.ndarray] | pd.DataFrame:
     """
     Loads a trial from the MoCap dataset and returns (X, y) arrays compatible with aeon/sklearn.
 
