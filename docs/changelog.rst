@@ -130,6 +130,18 @@ Performance
   after every event still copies the log each time. Events, their order and
   scores are unchanged, and checkpoints load in both directions between 0.5.3
   and this version.
+* ``InformationGainDetector`` computes the gain of a candidate only when its
+  segment is split, instead of every segment for every candidate: 0.07 s
+  instead of 18 s for 40 change points in 1,200 points with ``step=1``. Change
+  points and scores are identical.
+* ``TGLADDetector`` trains the models of all the batches side by side: 3 to 7
+  times faster on series of 600 to 2,500 points. The models stay independent;
+  scores agree to rounding (``1e-13``).
+* ``EAggloDetector`` needs four times less memory, one ``n x n`` matrix of
+  distances: 0.28 GB instead of 1.14 GB measured on 6,000 points. Change points
+  are unchanged and ``gof_`` agrees to rounding.
+  ``distances`` keeps one row per initial cluster, and ``progression`` is
+  built on access.
 
 Type annotations
 ~~~~~~~~~~~~~~~~

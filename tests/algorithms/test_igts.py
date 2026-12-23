@@ -243,3 +243,39 @@ def test_detector_test_params_run():
     # split ties at IG = log 2 (up to rounding), so only its count is fixed
     assert 10 in cps.tolist()
     assert len(cps) == 2
+
+
+def _exhaustive_search(X, k_max, step):
+    """Greedy search that evaluates every candidate on every segment."""
+    cumsum, n = _cumsum(X), len(X)
+    h_total = _entropy_from_sums(cumsum[-1])
+    change_points, scores = [0, n], []
+    for _ in range(k_max):
+        best, best_gain = None, -1.0
+        for candidate in sorted(set(range(0, n, step)) - set(change_points)):
+            trial = sorted([*change_points, candidate])
+            gain = _IGTS._ig_from_cumsum(cumsum, n, h_total, trial)
+            if gain > best_gain:
+                best, best_gain = candidate, gain
+        if best is None:
+            break
+        change_points = sorted([*change_points, best])
+        scores.append(best_gain)
+    return change_points, scores
+
+
+@pytest.mark.parametrize("step", [1, 4, 25])
+@pytest.mark.parametrize("kind", ["noise", "levels", "constant", "one channel"])
+def test_search_equals_the_exhaustive_one(kind, step):
+    """Same change points and same scores, to the last bit, ties included."""
+    rng = np.random.default_rng(4)
+    X = {
+        "noise": rng.random((90, 3)),
+        "levels": np.repeat([[1.0, 2.0], [3.0, 1.0], [1.0, 2.0]], 30, axis=0),
+        "constant": np.ones((90, 2)),
+        "one channel": np.column_stack([rng.random(90), np.zeros(90)]),
+    }[kind]
+    igts = _IGTS(k_max=9, step=step)
+    change_points, scores = _exhaustive_search(X, 9, step)
+    assert igts.find_change_points(X) == change_points
+    assert [r.score for r in igts.intermediate_results_] == scores
