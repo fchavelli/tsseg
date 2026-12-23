@@ -62,19 +62,41 @@ class _ThetaUpdate(torch.autograd.Function):
         return U @ inner_y @ U.mT, (diagonal / (4 * root)).sum(-1)
 
 
-def _mlp(n_inputs: int, n_layers: int, generator: torch.Generator) -> nn.Sequential:
-    """Network with three tanh units per hidden layer and a sigmoid output."""
-    widths = [n_inputs] + [3] * (n_layers - 1) + [1]
-    layers: list[nn.Module] = []
-    for i, (n_in, n_out) in enumerate(zip(widths[:-1], widths[1:], strict=True)):
-        linear = nn.utils.skip_init(nn.Linear, n_in, n_out, dtype=torch.float64)
-        # Xavier uniform; nn.init takes no generator before PyTorch 2.2
-        bound = math.sqrt(6 / (n_in + n_out))
-        with torch.no_grad():
-            linear.weight.uniform_(-bound, bound, generator=generator)
-            linear.bias.zero_()
-        layers += [linear, nn.Sigmoid() if i == n_layers - 1 else nn.Tanh()]
-    return nn.Sequential(*layers)
+#: Matrix entries trained together: about 300 MB of activations at most, and
+#: small enough to stay fast.
+_MAX_ENTRIES = 2**18
+
+
+class _MLP(nn.Module):
+    """Networks with three tanh units per hidden layer and a sigmoid output.
+
+    Holds ``n_models`` independent networks with the same initial weights,
+    evaluated together on inputs of shape (n_models, n_points, n_inputs).
+    """
+
+    def __init__(
+        self, n_inputs: int, n_layers: int, n_models: int, generator: torch.Generator
+    ) -> None:
+        super().__init__()
+        widths = [n_inputs] + [3] * (n_layers - 1) + [1]
+        self.weights = nn.ParameterList()
+        self.biases = nn.ParameterList()
+        for n_in, n_out in zip(widths[:-1], widths[1:], strict=True):
+            # Xavier uniform; nn.init takes no generator before PyTorch 2.2
+            bound = math.sqrt(6 / (n_in + n_out))
+            weight = torch.empty(n_out, n_in, dtype=torch.float64)
+            weight.uniform_(-bound, bound, generator=generator)
+            self.weights.append(nn.Parameter(weight.mT.repeat(n_models, 1, 1)))
+            self.biases.append(
+                nn.Parameter(torch.zeros(n_models, 1, n_out, dtype=torch.float64))
+            )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        last = len(self.weights) - 1
+        for i, (weight, bias) in enumerate(zip(self.weights, self.biases, strict=True)):
+            x = torch.baddbmm(bias, x, weight)
+            x = torch.sigmoid(x) if i == last else torch.tanh(x)
+        return x
 
 
 class _GLAD(nn.Module):
@@ -82,28 +104,40 @@ class _GLAD(nn.Module):
 
     The sparsity threshold of each entry and the penalty of each iteration are
     the outputs of two small networks, shared by the matrices of the batch.
+    ``n_models`` independent models, one per batch, are trained side by side.
     """
 
-    def __init__(self, n_iterations: int, generator: torch.Generator) -> None:
+    def __init__(
+        self, n_iterations: int, generator: torch.Generator, n_models: int = 1
+    ) -> None:
         super().__init__()
         self.n_iterations = n_iterations
-        self.rho = _mlp(3, 4, generator)
-        self.penalty = _mlp(2, 2, generator)
+        self.n_models = n_models
+        self.rho = _MLP(3, 4, n_models, generator)
+        self.penalty = _MLP(2, 2, n_models, generator)
         # Offset t of the initial estimate, t = 1; its logarithm keeps t > 0.
-        self.log_offset = nn.Parameter(torch.zeros((), dtype=torch.float64))
+        self.log_offset = nn.Parameter(torch.zeros(n_models, dtype=torch.float64))
 
     def forward(self, S: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        """Return the precision matrices of ``S`` (b, d, d) and their log det."""
-        identity = torch.eye(S.shape[-1], dtype=S.dtype)
-        theta = torch.linalg.inv(S + self.log_offset.exp() * identity)
+        """Return the precision matrices of ``S`` (b, d, d) and their log det.
+
+        The ``n_models`` batches, of the same size, follow each other in ``S``.
+        """
+        n, d, _ = S.shape
+        models = self.n_models
+        identity = torch.eye(d, dtype=S.dtype)
+        offset = self.log_offset.exp().repeat_interleave(n // models)
+        theta = torch.linalg.inv(S + offset[:, None, None] * identity)
         Z = theta
-        lam = torch.ones(S.shape[0], dtype=S.dtype)
+        lam = torch.ones(n, dtype=S.dtype)
         for _ in range(self.n_iterations):
             gap = ((Z - theta) ** 2).sum((-2, -1))
-            lam = self.penalty(torch.stack([gap, lam], -1)).squeeze(-1)
+            inputs = torch.stack([gap, lam], -1).reshape(models, -1, 2)
+            lam = self.penalty(inputs).reshape(n)
             Y = S / lam[:, None, None] - Z
             theta, log_det = _ThetaUpdate.apply((Y + Y.mT) / 2, 4 / lam)
-            rho = self.rho(torch.stack([theta, S, Z], -1)).squeeze(-1)
+            inputs = torch.stack([theta, S, Z], -1).reshape(models, -1, 3)
+            rho = self.rho(inputs).reshape(n, d, d)
             Z = torch.sign(theta) * torch.relu(theta.abs() - rho)
         return theta, log_det
 
@@ -115,12 +149,15 @@ def recover_precisions(
     learning_rate: float,
     n_iterations: int,
     seed: int,
+    batch_size: int | None = None,
     verbose: bool = False,
 ) -> np.ndarray:
-    r"""Precision matrices of a batch of covariance matrices.
+    r"""Precision matrices of successive batches of covariance matrices.
 
-    Trains one GLAD model on the batch, without labels, to minimise the mean
-    over the batch of :math:`-\log\det\Theta + \langle S, \Theta \rangle`.
+    Trains one GLAD model per batch, without labels, to minimise the mean over
+    the batch of :math:`-\log\det\Theta + \langle S, \Theta \rangle`. The models
+    are independent and start from the same weights; they are trained side by
+    side only for speed.
 
     Parameters
     ----------
@@ -132,6 +169,9 @@ def recover_precisions(
         Number of unrolled iterations of GLAD.
     seed : int
         Seed of the initial weights. The global generator is left untouched.
+    batch_size : int, optional
+        Number of successive matrices that share one model; the last batch may
+        be smaller. ``None`` trains one model on all of them.
     verbose : bool, default=False
         Print the loss about ten times over the training, and the runtime.
 
@@ -145,22 +185,58 @@ def recover_precisions(
     FloatingPointError
         If the training diverges.
     """
-    started = time.perf_counter()
     S_ = torch.from_numpy(np.asarray(S, dtype=np.float64))
-    model = _GLAD(n_iterations, torch.Generator().manual_seed(seed))
+    n, d, _ = S_.shape
+    size = n if batch_size is None else min(batch_size, n)
+    together = max(1, _MAX_ENTRIES // (size * d * d)) * size
+    full = n - n % size
+    # groups of whole batches, then the smaller last batch
+    groups = [S_[i : min(i + together, full)] for i in range(0, full, together)]
+    if full < n:
+        groups.append(S_[full:])
+    return np.concatenate(
+        [
+            _train(
+                group,
+                max(1, len(group) // size),
+                epochs=epochs,
+                learning_rate=learning_rate,
+                n_iterations=n_iterations,
+                seed=seed,
+                verbose=verbose,
+            )
+            for group in groups
+        ]
+    )
+
+
+def _train(
+    S: torch.Tensor,
+    n_models: int,
+    *,
+    epochs: int,
+    learning_rate: float,
+    n_iterations: int,
+    seed: int,
+    verbose: bool,
+) -> np.ndarray:
+    """Train ``n_models`` models, each on its share of ``S``, side by side."""
+    started = time.perf_counter()
+    model = _GLAD(n_iterations, torch.Generator().manual_seed(seed), n_models)
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
     every = max(1, epochs // 10)
     try:
         for epoch in range(epochs):
             optimizer.zero_grad()
-            theta, log_det = model(S_)
-            loss = ((S_ * theta).sum((-2, -1)) - log_det).mean()
+            theta, log_det = model(S)
+            # the sum over the models of the mean loss of each
+            loss = ((S * theta).sum((-2, -1)) - log_det).mean() * n_models
             loss.backward()
             optimizer.step()
             if verbose and epoch % every == 0:
-                print(f"GLAD epoch {epoch}/{epochs}: loss {loss.item():.6g}")
+                print(f"GLAD epoch {epoch}/{epochs}: loss {loss.item() / n_models:.6g}")
         with torch.no_grad():
-            theta, _ = model(S_)
+            theta, _ = model(S)
         failed = not torch.isfinite(theta).all()
     except torch.linalg.LinAlgError:
         # eigenvalues of a matrix that is not finite
@@ -171,6 +247,6 @@ def recover_precisions(
         )
     if verbose:
         print(
-            f"GLAD trained on {len(S_)} windows in {time.perf_counter() - started:.1f} s"
+            f"GLAD trained on {len(S)} windows in {time.perf_counter() - started:.1f} s"
         )
     return theta.numpy()

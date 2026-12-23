@@ -206,8 +206,8 @@ def solver_calls(monkeypatch):
     """Replace the solver by the inverse of the matrices, and record its calls.
 
     Deterministic and fast, and the change points still follow the changes of
-    correlation of the series. Returns one dict per batch: the arguments, and
-    the matrices under ``"S"``.
+    correlation of the series. Returns one dict per fit: the arguments, and the
+    matrices under ``"S"``.
     """
     calls: list[dict] = []
 
@@ -231,14 +231,28 @@ def test_default_training_settings(solver_calls):
         "learning_rate": 0.001,
         "n_iterations": 5,
         "seed": 0,
+        "batch_size": 8,
         "verbose": False,
     }
 
 
-def test_settings_reach_the_solver_for_each_batch(solver_calls):
+def test_settings_reach_the_solver(solver_calls):
     TGLADDetector(batch_size=2, epochs=100, random_state=3, **WINDOWS).fit(_series())
-    assert [len(call["S"]) for call in solver_calls] == [2, 2, 2, 1]
-    assert all(call["epochs"] == 100 and call["seed"] == 3 for call in solver_calls)
+    (call,) = solver_calls
+    assert len(call["S"]) == 7
+    assert (call["batch_size"], call["epochs"], call["seed"]) == (2, 100, 3)
+
+
+@pytest.mark.parametrize("max_entries", [1, 60, 2**18])
+def test_batches_trained_side_by_side_are_independent(monkeypatch, max_entries):
+    """Each batch gives what a model trained on it alone gives."""
+    monkeypatch.setattr(_core, "_MAX_ENTRIES", max_entries)
+    x = np.random.default_rng(1).normal(size=(7, 30, 3)) * [1.0, 2.0, 0.5]
+    S = np.stack([np.cov(window, rowvar=False) for window in x])
+    options = {"epochs": 30, "learning_rate": 0.01, "n_iterations": 4, "seed": 2}
+    alone = [_core.recover_precisions(S[i : i + 3], **options) for i in (0, 3, 6)]
+    together = _core.recover_precisions(S, batch_size=3, **options)
+    np.testing.assert_allclose(together, np.concatenate(alone), rtol=1e-9)
 
 
 @pytest.mark.parametrize("epochs", [5, 20])

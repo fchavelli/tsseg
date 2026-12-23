@@ -323,18 +323,14 @@ class TGLADDetector(BaseSegmenter):
         correlations = _window_correlations(
             X, starts, self.window_size, self.eval_offset
         )
-        return np.concatenate(
-            [
-                _core.recover_precisions(
-                    correlations[first : first + self.batch_size],
-                    epochs=self.epochs,
-                    learning_rate=self.learning_rate,
-                    n_iterations=self.glad_iterations,
-                    seed=self.random_state or 0,
-                    verbose=self.verbose,
-                )
-                for first in range(0, len(starts), self.batch_size)
-            ]
+        return _core.recover_precisions(
+            correlations,
+            epochs=self.epochs,
+            learning_rate=self.learning_rate,
+            n_iterations=self.glad_iterations,
+            seed=self.random_state or 0,
+            batch_size=self.batch_size,
+            verbose=self.verbose,
         )
 
     def _predict(self, X):

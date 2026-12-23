@@ -138,6 +138,18 @@ Detector corrections
 Performance
 ~~~~~~~~~~~
 
+* ``InformationGainDetector`` computes the gain of a candidate only when its
+  segment is split, instead of every segment for every candidate: 0.07 s
+  instead of 18 s for 40 change points in 1,200 points with ``step=1``. Change
+  points and scores are identical.
+* ``TGLADDetector`` trains the models of all the batches side by side: 3 to 7
+  times faster on series of 600 to 2,500 points. The models stay independent;
+  scores agree to rounding (``1e-13``).
+* ``EAggloDetector`` needs four times less memory, one ``n x n`` matrix of
+  distances: 0.28 GB instead of 1.14 GB measured on 6,000 points. Change points
+  are unchanged and ``gof_`` agrees to rounding.
+  ``distances`` keeps one row per initial cluster, and ``progression`` is
+  built on access.
 * Online detectors append events to their log in amortized constant time.
   Each ``update`` that emitted an event used to copy the whole log, so the
   cost of a long stream with many alarms grew with the square of the number
@@ -173,6 +185,9 @@ Documentation
   hyperparameter schemas, and a list of every public detector, metric and data
   function. The pages of 15 detectors, 12 of them online, had no description of
   their class. The parameters of the metrics are now described.
+* The README and the guides recommend ``pip install "tsseg[accelerators]"``.
+  Without Numba, the Gaussian HMM example of :doc:`guides/getting-started`
+  takes more than a minute instead of a few seconds, with the same result.
 
 0.5.3 (2026-12-22)
 ------------------
