@@ -155,8 +155,9 @@ detectors. Their scores in the benchmark describe 0.3.1, not the current version
 Others change in particular cases only: :doc:`ESPRESSO <detectors/espresso>` with
 ``chain_len`` of 3 or more, :doc:`ClaSP <detectors/clasp>` and
 :doc:`CLaP <detectors/clap>` on series with a constant channel,
-:doc:`E-Agglo <detectors/eagglo>` when several segmentations have the same score, and
-:doc:`Hidalgo <detectors/hidalgo>` on series with repeated rows. The
+:doc:`E-Agglo <detectors/eagglo>` when several segmentations have the same score,
+:doc:`Hidalgo <detectors/hidalgo>` on series with repeated rows, and
+:doc:`TS-CP² <detectors/tscp2>` when the same object is fitted several times. The
 :doc:`changelog` gives the details, and the effect of each correction when it was
 measured.
 
