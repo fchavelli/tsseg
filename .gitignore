@@ -58,6 +58,7 @@ docs/_build/
 notebooks/demo/
 docs/make.bat
 notebooks/
+!examples/notebooks/
 
 # Demo
 demo/

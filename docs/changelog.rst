@@ -87,6 +87,9 @@ New
   ``list_detectors(detector_type="state_detection", available=True)``. It
   imports no detector and no optional dependency. See
   :ref:`choosing a detector <list-detectors>`.
+* Two notebooks open in Colab and Binder from the :doc:`examples
+  <examples/index>`. They ask for change points, states and online alarms, on
+  simulated sensors and on the tide gauge of The Battery.
 * ``MSSADetector`` gains ``normalize`` (default ``False``, outputs unchanged):
   ``True`` standardises each channel on the first base matrix of each run, so
   that channels in different units weigh the same in the distance. The paper
