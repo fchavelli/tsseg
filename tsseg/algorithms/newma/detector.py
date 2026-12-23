@@ -121,6 +121,7 @@ class _NEWMAState:
         self.mean = 0.0
         self.moment2 = 0.0
         self.flag = False
+        self.last_event: int | None = None  # time of the last alarm emitted
         self.statistic = math.nan
         self.threshold = math.nan
 
@@ -185,6 +186,12 @@ class NEWMADetector(BaseOnlineSegmenter):
         ``S_t**2 >= mu_t + a sigma_t``: the quantile of the standard normal
         distribution for the target rate of points above it; 1.64 (5%) is
         the paper's example (Section 5.3).
+    min_distance : int, optional
+        An alarm less than ``min_distance`` points after the previous one is
+        dropped, as a repeated report of the same change. ``None`` (default):
+        ``window_size // 2``. ``0`` reports every excursion above the
+        threshold. A longer distance gives fewer repeated alarms, but a change
+        that follows a false alarm more closely is missed.
     random_state : int, optional
         Seed of the random frequencies. ``None``: a new draw for each
         stream (the tag ``non_deterministic`` is then set).
@@ -229,7 +236,10 @@ class NEWMADetector(BaseOnlineSegmenter):
 
     **Events.** The paper flags every point above the threshold. An event
     is emitted at each point flagged whose predecessor is not (start of an
-    excursion above the threshold), with the statistic ``S_t`` as score.
+    excursion above the threshold), with the statistic ``S_t`` as score,
+    unless it comes less than ``min_distance`` points after the previous
+    event: a statistic close to the threshold crosses it many times for one
+    change. Dropped excursions do not extend that delay.
     NEWMA does not estimate where a change starts (the paper measures
     detection delays): the position of an event is its detection time.
 
@@ -239,7 +249,7 @@ class NEWMADetector(BaseOnlineSegmenter):
     paper reports ``Lambda* = 0.00606`` and ``m = 3457`` for the same
     window, a value that this formula does not give (Figure 10(c) shows
     similar results for ``Lambda`` between 0.0043 and 0.0079).
-    ``adaptive_rate`` and the warm-up are tsseg's choices.
+    ``adaptive_rate``, the warm-up and ``min_distance`` are tsseg's choices.
 
     **Cost.** ``O(m d)`` per point and ``O(m d)`` memory, independent of
     the length of the stream (the paper's Tables 1 and 2, with dense random
@@ -312,6 +322,11 @@ class NEWMADetector(BaseOnlineSegmenter):
             constraint=Interval(float, 0, None, Closed.LEFT),
             description="Coefficient a of the adaptive threshold.",
         ),
+        "min_distance": ParamDef(
+            constraint=Interval(int, 0, None, Closed.LEFT),
+            description="Smallest distance between two alarms (None: window_size).",
+            nullable=True,
+        ),
         "random_state": ParamDef(
             constraint=Interval(int, 0, None, Closed.LEFT),
             description="Seed of the random frequencies.",
@@ -319,7 +334,15 @@ class NEWMADetector(BaseOnlineSegmenter):
         ),
     }
 
-    _stream_attributes = ("_state", "_big", "_small", "_m", "_alpha", "_warmup")
+    _stream_attributes = (
+        "_state",
+        "_big",
+        "_small",
+        "_m",
+        "_alpha",
+        "_warmup",
+        "_min_distance",
+    )
 
     def __init__(
         self,
@@ -332,6 +355,7 @@ class NEWMADetector(BaseOnlineSegmenter):
         threshold: float | None = None,
         adaptive_rate: float | None = None,
         threshold_coef: float = 1.64,
+        min_distance: int | None = None,
         random_state: int | None = None,
         axis: int = 0,
     ) -> None:
@@ -343,6 +367,7 @@ class NEWMADetector(BaseOnlineSegmenter):
         self.threshold = threshold
         self.adaptive_rate = adaptive_rate
         self.threshold_coef = threshold_coef
+        self.min_distance = min_distance
         self.random_state = random_state
         super().__init__(axis=axis)
         if random_state is None:
@@ -369,6 +394,8 @@ class NEWMADetector(BaseOnlineSegmenter):
             self._m = int(self.n_features)
         self._alpha = small if self.adaptive_rate is None else float(self.adaptive_rate)
         self._warmup = 2 * B if self.n_warmup is None else int(self.n_warmup)
+        gap = self.min_distance
+        self._min_distance = B // 2 if gap is None else int(gap)
         self._state = _NEWMAState()
 
     def _update(self, X: np.ndarray) -> np.ndarray:
@@ -385,8 +412,13 @@ class NEWMADetector(BaseOnlineSegmenter):
         while i < X.shape[0]:
             stop = min(i + _CHUNK, X.shape[0])
             rises, stats = self._process(X[i:stop])
-            positions.extend((self.n_seen_ + i + rises).tolist())
-            scores.extend(stats[rises].tolist())
+            for rise in rises.tolist():
+                t = self.n_seen_ + i + rise
+                last = state.last_event
+                if last is None or t - last >= self._min_distance:
+                    state.last_event = t
+                    positions.append(t)
+                    scores.append(float(stats[rise]))
             i = stop
         return make_events(positions, positions, scores)
 
