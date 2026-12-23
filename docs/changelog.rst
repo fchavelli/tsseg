@@ -9,19 +9,13 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
-Detector corrections
-~~~~~~~~~~~~~~~~~~~~
-
-* ``TiccDetector`` keeps covariance and precision consistent when repopulating
-  an empty state. Earlier versions could use a stale precision matrix in the
-  reported likelihood and composite BIC. Refit affected saved models and
-  recompute BIC-selected segmentations and scores for affected fits.
 Upgrading from 0.5.3: this release removes APIs deprecated since 0.3.0,
 0.3.1 and 0.5.0. Code that runs on 0.5.3 without a ``FutureWarning`` from
-them is unaffected, and the outputs of every remaining detector are
-unchanged. The deprecations of 0.5.2 (``DynpDetector(semi_supervised=...)``,
-``tsseg.data.datasets.fetch_dataset`` and its module constants) and the
-inactive parameters that warn at ``fit`` stay for at least one more release.
+them is unaffected. The outputs of the remaining detectors are unchanged,
+except for some ``TiccDetector`` fits (see below). The deprecations of 0.5.2
+(``DynpDetector(semi_supervised=...)``, ``tsseg.data.datasets.fetch_dataset``
+and its module constants) and the inactive parameters that warn at ``fit``
+stay for at least one more release.
 
 Breaking changes and migration
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -58,6 +52,25 @@ Breaking changes and migration
   0.3.1): ``tsseg.TGLADDetector`` raises ``AttributeError`` and
   ``from tsseg import TGLADDetector`` raises ``ImportError``. Import it with
   ``from tsseg.algorithms import TGLADDetector``, like every detector.
+
+Detector corrections
+~~~~~~~~~~~~~~~~~~~~
+
+* ``TiccDetector`` keeps covariance and precision consistent when repopulating
+  an empty state. Earlier versions could use a stale precision matrix in the
+  reported likelihood and composite BIC. Refit affected saved models and
+  recompute BIC-selected segmentations and scores for affected fits.
+
+Performance
+~~~~~~~~~~~
+
+* Online detectors append events to their log in amortized constant time.
+  Each ``update`` that emitted an event used to copy the whole log, so the
+  cost of a long stream with many alarms grew with the square of the number
+  of events. Consume the events returned by ``update``: reading ``events_``
+  after every event still copies the log each time. Events, their order and
+  scores are unchanged, and checkpoints load in both directions between 0.5.3
+  and this version.
 
 0.5.3 (2026-12-22)
 ------------------
