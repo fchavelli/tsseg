@@ -185,6 +185,9 @@ Documentation
   hyperparameter schemas, and a list of every public detector, metric and data
   function. The pages of 15 detectors, 12 of them online, had no description of
   their class. The parameters of the metrics are now described.
+* The README and the guides recommend ``pip install "tsseg[accelerators]"``.
+  Without Numba, the Gaussian HMM example of :doc:`guides/getting-started`
+  takes more than a minute instead of a few seconds, with the same result.
 
 0.5.3 (2026-12-22)
 ------------------
