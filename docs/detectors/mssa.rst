@@ -196,8 +196,8 @@ Implementation notes
   also below the paper's: Mean 0.443 / 0.456, Energy 0.560 / 0.536, Frequency
   0.611 / 0.657, Mixed 0.593 / 0.543 (paper 0.740 / 0.856). The result files
   of the authors carry the option ``normalize: true``, which the paper does
-  not describe and this detector does not have. Standardising each channel on
-  the base matrix of each run raises Mixed to 0.622 / 0.750 and changes the
+  not describe. Standardising each channel on the base matrix of each run
+  (``normalize=True``) raises Mixed to 0.622 / 0.750 and changes the
   univariate datasets by 0.04 at most: it explains a part of the gap only.
 
 .. _mssa-mixed-evidence:
