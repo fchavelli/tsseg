@@ -25,6 +25,10 @@ _N_FOLDS = 10
 #: the subspace fits exactly (a constant, a noiseless sinusoid).
 _RELATIVE_FLOOR = 1e-12
 
+#: A channel whose standard deviation on the base is below this fraction of its
+#: largest absolute value is constant up to rounding: it is centred, not scaled.
+_CONSTANT_CHANNEL = 1e-12
+
 
 def stacked_page_matrix(X: np.ndarray, lag: int) -> np.ndarray:
     """Stacked Page matrix of the paper, equation (4).
@@ -70,6 +74,16 @@ def energy_rank(singular_values: np.ndarray, energy: float, lag: int) -> int:
         return 1
     k = int(np.searchsorted(np.cumsum(s2), energy * total, side="left")) + 1
     return max(1, min(k, lag - 1))
+
+
+def location_scale(base: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Mean and standard deviation of each channel of a base segment.
+
+    The scale of a constant channel is 1 (see ``_CONSTANT_CHANNEL``).
+    """
+    scale = base.std(axis=0)
+    constant = scale <= _CONSTANT_CHANNEL * np.abs(base).max(axis=0)
+    return base.mean(axis=0), np.where(constant, 1.0, scale)
 
 
 def _distance(U_perp: np.ndarray, W: np.ndarray) -> float:
@@ -176,6 +190,7 @@ class _MSSAStream:
         self.T0 = base_size
         self.L = lag
         self.moving = bool(det.moving_window)
+        self.normalize = bool(det.normalize)
         self.params = (
             det.rank,
             float(det.energy),
@@ -193,6 +208,13 @@ class _MSSAStream:
         self.shift = None
         self.threshold = None
         self.U_perp = None
+        self.location = None
+        self.scale = None
+
+    def _last(self, k: int) -> np.ndarray:
+        """The last ``k`` points, standardised on the base if ``normalize``."""
+        block = self.history.last(k)
+        return (block - self.location) / self.scale if self.normalize else block
 
     def step(self, x: np.ndarray) -> float | None:
         """Ingest one point; return the CUSUM statistic if a change is detected."""
@@ -201,19 +223,21 @@ class _MSSAStream:
         T0, L = self.T0, self.L
         if self.n_run == T0:
             # Base matrix complete: steps I and II (and Appendix D.1).
+            if self.normalize:
+                self.location, self.scale = location_scale(self.history.last(T0))
             self.rank, self.shift, self.threshold, self.U_perp = calibrate(
-                self.history.last(T0), L, *self.params
+                self._last(T0), L, *self.params
             )
             return None
         if self.n_run < T0 or (self.moving and self.n_run < T0 + L):
             return None
         if self.moving:
             # Algorithm 2: base matrix of the T0 points that end L points ago.
-            Z = stacked_page_matrix(self.history.last(T0 + L)[:T0], L)
+            Z = stacked_page_matrix(self._last(T0 + L)[:T0], L)
             U, _ = _left_singular(Z)
             self.U_perp = U[:, self.rank :]
         # Step III, equation (10), and step IV, equation (8).
-        score = _distance(self.U_perp, self.history.last(L)) - self.shift
+        score = _distance(self.U_perp, self._last(L)) - self.shift
         self.statistic = max(self.statistic + score, 0.0)
         if self.statistic >= self.threshold:
             statistic = self.statistic
@@ -285,6 +309,13 @@ class MSSADetector(BaseOnlineSegmenter):
         the better one on its real datasets (Section 5, Table 3). If False,
         mSSA (Algorithm 1): the base matrix of the first ``base_size`` points
         after the start or the last detection is kept.
+    normalize : bool, default=False
+        If True, standardise each channel with its mean and standard deviation
+        on the first base matrix of the run (the ``base_size`` points after the
+        start or the last detection), before every step of the algorithm. The
+        channels then weigh the same whatever their units, and ``shift`` and
+        ``threshold``, when given, are on the standardised scale. The paper
+        does not describe this step (see Notes, Scale).
     axis : int, default=0
         Time axis of the input.
 
@@ -355,7 +386,11 @@ class MSSADetector(BaseOnlineSegmenter):
 
     **Scale.** The paper does not normalise the series: channels on larger
     scales weigh more in the distance, and the data-driven ``c`` and ``h``
-    follow the scale of the base matrix.
+    follow the scale of the base matrix. ``normalize=True`` standardises each
+    channel on the first base matrix of a run and keeps that mean and that
+    standard deviation during the run, in both variants, so that the
+    detection stays causal and a change of level or scale is not normalised
+    away. A channel that is constant on the base is centred only.
 
     **Not implemented.** The heuristic of Section 3.3 that grows ``T0``
     until the effective rank of the base matrix stops changing (``base_size``
@@ -432,6 +467,10 @@ class MSSADetector(BaseOnlineSegmenter):
             constraint=HasType((bool,)),
             description="Re-estimate the subspace at each point (mSSA-MW).",
         ),
+        "normalize": ParamDef(
+            constraint=HasType((bool,)),
+            description="Standardise each channel on the base of each run.",
+        ),
     }
 
     _stream_attributes = ("_stream",)
@@ -447,6 +486,7 @@ class MSSADetector(BaseOnlineSegmenter):
         threshold: float | None = None,
         threshold_factor: float = 5.0,
         moving_window: bool = True,
+        normalize: bool = False,
         axis: int = 0,
     ) -> None:
         self.base_size = base_size
@@ -457,6 +497,7 @@ class MSSADetector(BaseOnlineSegmenter):
         self.threshold = threshold
         self.threshold_factor = threshold_factor
         self.moving_window = moving_window
+        self.normalize = normalize
         super().__init__(axis=axis)
 
     def _init_stream(self) -> None:

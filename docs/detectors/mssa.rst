@@ -106,6 +106,11 @@ Parameters
      - bool
      - ``True``
      - mSSA-MW (Algorithm 2) if True, mSSA (Algorithm 1) if False.
+   * - ``normalize``
+     - bool
+     - ``False``
+     - Standardise each channel on the first base matrix of each run (not
+       described by the paper).
    * - ``axis``
      - int
      - ``0``
@@ -136,8 +141,10 @@ Usage
 
    MSSADetector(moving_window=False).fit_predict(X)  # mSSA, replay of the stream
 
-The series is not normalised: channels on larger scales weigh more in the
-distance. A change of level alone leaves the subspace of a locally constant
+By default the series is not normalised, as in the paper: channels on larger
+scales weigh more in the distance. With ``normalize=True``, each channel is
+standardised with its mean and standard deviation on the first base matrix of
+each run; try it when the channels have different units. A change of level alone leaves the subspace of a locally constant
 series unchanged, so it shows only while the lagged window straddles it.
 
 Implementation notes
