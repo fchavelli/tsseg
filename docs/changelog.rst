@@ -123,13 +123,6 @@ Detector corrections
 Performance
 ~~~~~~~~~~~
 
-* Online detectors append events to their log in amortized constant time.
-  Each ``update`` that emitted an event used to copy the whole log, so the
-  cost of a long stream with many alarms grew with the square of the number
-  of events. Consume the events returned by ``update``: reading ``events_``
-  after every event still copies the log each time. Events, their order and
-  scores are unchanged, and checkpoints load in both directions between 0.5.3
-  and this version.
 * ``InformationGainDetector`` computes the gain of a candidate only when its
   segment is split, instead of every segment for every candidate: 0.07 s
   instead of 18 s for 40 change points in 1,200 points with ``step=1``. Change
@@ -142,6 +135,13 @@ Performance
   are unchanged and ``gof_`` agrees to rounding.
   ``distances`` keeps one row per initial cluster, and ``progression`` is
   built on access.
+* Online detectors append events to their log in amortized constant time.
+  Each ``update`` that emitted an event used to copy the whole log, so the
+  cost of a long stream with many alarms grew with the square of the number
+  of events. Consume the events returned by ``update``: reading ``events_``
+  after every event still copies the log each time. Events, their order and
+  scores are unchanged, and checkpoints load in both directions between 0.5.3
+  and this version.
 
 Type annotations
 ~~~~~~~~~~~~~~~~
