@@ -1,7 +1,7 @@
 """E-Agglo: agglomerative clustering algorithm that preserves observation order."""
 
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
 import numpy as np
 import pandas as pd
@@ -109,8 +109,9 @@ class EAggloDetector(BaseSegmenter):
     ``member``, ``X`` must then have as many time points as ``member`` has labels.
 
     Time is :math:`O(n^2)` for a series of length :math:`n`. Memory is
-    :math:`O(m^2)` for :math:`m` initial clusters, hence :math:`O(n^2)` with
-    ``member=None``. Requires ``numba``.
+    :math:`O(m^2)` for :math:`m` initial clusters (one matrix of :math:`m^2`
+    distances), hence :math:`O(n^2)` with ``member=None``: 5 GB for 25,000 time
+    points. Requires ``numba``.
 
     See Also
     --------
@@ -221,19 +222,16 @@ class EAggloDetector(BaseSegmenter):
                 self.right,
                 self.open,
                 self.sizes,
-                self.progression,
+                self._removed,
                 self.lm,
+                self._slot,
             )
-
-        def filter_na(i):
-            row = self.progression[i]
-            return list(row[~np.isnan(row)])
 
         # penalize the gof_ statistic
         if self.penalty is not None:
             penalty_func = self._get_penalty_func()
             self.gof_ += [
-                penalty_func(filter_na(i)) for i in range(len(self.progression))
+                penalty_func(boundaries) for boundaries in self._iter_boundaries()
             ]
 
         # get the set of change points for the "best" clustering; among equal
@@ -245,7 +243,7 @@ class EAggloDetector(BaseSegmenter):
             # first boundary is where the merges closed the circle, not a change
             self._estimates = np.array([0.0, X.shape[0]])
         else:
-            self._estimates = np.sort(filter_na(idx))
+            self._estimates = np.sort(self._boundaries_at(idx))
 
             # remove change point N+1 if a cyclic merger was performed
             self._estimates = (
@@ -340,8 +338,10 @@ class EAggloDetector(BaseSegmenter):
                 np.count_nonzero(self._member == i) for i in range(self.n_cluster)
             ]
 
-        # array of between-within distances
-        self.distances = np.empty((2 * self.n_cluster, 2 * self.n_cluster))
+        # array of between-within distances; a merged cluster reuses a row
+        self.distances = np.empty((self.n_cluster, self.n_cluster))
+        self._slot = np.zeros(2 * self.n_cluster - 1, dtype=np.int64)
+        self._slot[: self.n_cluster] = range(self.n_cluster)
 
         # Keep pandas' validation of the user-supplied membership length before
         # passing block boundaries to numba, which does not check array bounds.
@@ -389,13 +389,37 @@ class EAggloDetector(BaseSegmenter):
             ]
         )
 
-        # change point progression
-        self.progression = np.empty((self.n_cluster, self.n_cluster + 1))
-        self.progression[0, :] = boundaries  # N + 1 for cyclic mergers
+        # change point progression: the boundaries of the initial clusters (N + 1
+        # for cyclic mergers) and the index of the one each merge removes
+        self._boundaries = boundaries.astype(float)
+        self._removed = np.zeros(self.n_cluster - 1, dtype=np.int64)
 
         # array to specify the starting point of a cluster
         self.lm = np.zeros(2 * self.n_cluster - 1, dtype=int)
         self.lm[: self.n_cluster] = range(self.n_cluster)
+
+    def _boundaries_at(self, step: int) -> np.ndarray:
+        """Segment boundaries after ``step`` merges."""
+        return np.delete(self._boundaries, self._removed[:step])
+
+    def _iter_boundaries(self) -> Iterator[list[float]]:
+        """Segment boundaries of every step of the merging sequence."""
+        keep = np.ones(self._boundaries.size, dtype=bool)
+        yield list(self._boundaries)
+        for index in self._removed:
+            keep[index] = False
+            yield list(self._boundaries[keep])
+
+    @property
+    def progression(self) -> np.ndarray:
+        """Boundaries after each merge, one row per step, NaN once removed.
+
+        Built on access: it holds ``n_clusters * (n_clusters + 1)`` values.
+        """
+        rows = np.tile(self._boundaries, (self.n_cluster, 1))
+        for step, index in enumerate(self._removed):
+            rows[step + 1 :, index] = np.nan
+        return rows
 
     def _find_closest(self, K: int) -> tuple[int, int]:
         """Determine which clusters will be merged_, for K clusters.
@@ -416,7 +440,14 @@ class EAggloDetector(BaseSegmenter):
         from ._kernels import _find_closest
 
         result, best_fit = _find_closest(
-            K, self.gof_, self.left, self.right, self.distances, self.sizes, self.open
+            K,
+            self.gof_,
+            self.left,
+            self.right,
+            self.distances,
+            self.sizes,
+            self.open,
+            self._slot,
         )
         self.gof_ = np.append(self.gof_, best_fit)
         return result

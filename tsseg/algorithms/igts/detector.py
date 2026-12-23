@@ -9,6 +9,7 @@ Gain (IG). The aim is to find the segmentations that have the maximum informatio
 gain for any number of segmentations.
 """
 
+import bisect
 from collections.abc import Generator
 from dataclasses import dataclass, field
 
@@ -21,6 +22,9 @@ from ..param_schema import Closed, Interval, ParamDef
 
 __all__ = ["InformationGainDetector"]
 __maintainer__ = []
+
+#: Information gains closer than this are compared again without shortcuts.
+_NEAR_TIE = 1e-10
 
 
 def _augment_univariate(X: npt.ArrayLike) -> np.ndarray:
@@ -139,6 +143,24 @@ def _entropy_from_sums(channel_sums: np.ndarray) -> float:
     if p.size == 0:
         return 0.0
     return -float(np.sum(p * np.log(p)))
+
+
+def _weighted_entropies(sums: np.ndarray, lengths: np.ndarray) -> np.ndarray:
+    """Length times entropy of many segments, as :func:`_entropy_from_sums`.
+
+    Parameters
+    ----------
+    sums : np.ndarray, shape (n_segments, n_channels)
+        Sum of each channel over each segment.
+    lengths : np.ndarray, shape (n_segments,)
+        Length of each segment.
+    """
+    total = sums.sum(axis=1)
+    p = np.zeros_like(sums)
+    np.divide(sums, total[:, None], out=p, where=total[:, None] > 0.0)
+    logs = np.zeros_like(p)
+    np.log(p, out=logs, where=p > 0.0)
+    return -lengths * np.einsum("ij,ij->i", np.where(p > 0.0, p, 0.0), logs)
 
 
 def generate_segments(X: npt.ArrayLike, change_points: list[int]) -> Generator:
@@ -333,8 +355,11 @@ class _IGTS:
         `k_max` change points that increase the information gain score
         the most.
 
-        Uses precomputed cumulative sums (Eq. 5-6) so that each candidate
-        evaluation is O(k·m) instead of O(k·m·n).
+        Uses precomputed cumulative sums (Eq. 5-6), and computes the gain of a
+        candidate from the only segment it splits, so that a candidate costs O(m)
+        and is computed again only when its segment is split. The candidates
+        within rounding of the best gain are then compared with
+        :meth:`_ig_from_cumsum`, whose rounding settles near ties.
 
         Parameters
         ----------
@@ -362,24 +387,57 @@ class _IGTS:
         # by convention initialize with the identity segmentation
         current_change_points = self.identity(X)
 
+        candidates = np.arange(0, n_samples, self.step)
+        is_change = np.zeros(candidates.size, dtype=bool)
+        is_change[0] = True  # the boundary 0
+        # decrease of the summed length times entropy when a candidate splits
+        # the segment it lies in
+        gains = np.full(candidates.size, -np.inf)
+        to_update = [(0, n_samples)]
+
         for k in range(self.k_max):
+            for start, end in to_update:
+                inside = slice(
+                    np.searchsorted(candidates, start, side="right"),
+                    np.searchsorted(candidates, end, side="left"),
+                )
+                points = candidates[inside]
+                left = cumsum[points] - cumsum[start]
+                right = cumsum[end] - cumsum[points]
+                whole = (end - start) * _entropy_from_sums(cumsum[end] - cumsum[start])
+                gains[inside] = (
+                    whole
+                    - _weighted_entropies(left, points - start)
+                    - _weighted_entropies(right, end - points)
+                )
+
             best_candidate = -1
             ig_max = -1.0
             # find a point which maximizes score
-            for candidate in self.get_candidates(n_samples, current_change_points):
-                try_change_points = sorted(set(current_change_points) | {candidate})
-                ig = self._ig_from_cumsum(cumsum, n_samples, h_total, try_change_points)
-                if ig > ig_max:
-                    ig_max = ig
-                    best_candidate = candidate
+            if not is_change.all():
+                close = gains >= gains.max() - _NEAR_TIE * n_samples
+                for candidate in candidates[close & ~is_change].tolist():
+                    try_change_points = sorted([*current_change_points, candidate])
+                    ig = self._ig_from_cumsum(
+                        cumsum, n_samples, h_total, try_change_points
+                    )
+                    if ig > ig_max:
+                        ig_max = ig
+                        best_candidate = candidate
 
             if best_candidate < 0:
                 # every position of the candidate grid is already a change
                 # point: fewer than k_max change points can be placed
                 break
 
-            current_change_points.append(best_candidate)
-            current_change_points.sort()
+            position = bisect.bisect(current_change_points, best_candidate)
+            to_update = [
+                (current_change_points[position - 1], best_candidate),
+                (best_candidate, current_change_points[position]),
+            ]
+            current_change_points.insert(position, best_candidate)
+            is_change[best_candidate // self.step] = True
+            gains[best_candidate // self.step] = -np.inf
             self.intermediate_results_.append(
                 ChangePointResult(
                     k=k, score=ig_max, change_points=current_change_points.copy()
