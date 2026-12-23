@@ -12,7 +12,7 @@ apply unchanged.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from copy import deepcopy
 from typing import Any
 
@@ -66,6 +66,10 @@ def make_events(positions, detection_times, scores=None) -> np.ndarray:
     return events
 
 
+#: Replay of calibration points: see :meth:`_CalibratedThreshold.observe`.
+_Replay = Callable[[list[Any], float], tuple[float, "int | None"]]
+
+
 class _CalibratedThreshold:
     """Detection threshold set on the first points of a stream.
 
@@ -93,9 +97,11 @@ class _CalibratedThreshold:
         self.factor = float(factor)
         self.peak = 0.0
         self.value = math.inf if self.n_points > 0 else self.floor
-        self.points: list = []
+        self.points: list[Any] = []
 
-    def observe(self, t: int, statistic: float, point, replay, start: int) -> None:
+    def observe(
+        self, t: int, statistic: float, point: Any, replay: _Replay, start: int
+    ) -> None:
         """Record point ``t`` of the stream and the statistic after it.
 
         ``replay(points, level)`` analyses points from scratch and returns the
@@ -113,7 +119,7 @@ class _CalibratedThreshold:
         self.value = max(self.floor, self.factor * self.peak)
         self.points = []
 
-    def _leave_out_a_change(self, replay, start: int) -> None:
+    def _leave_out_a_change(self, replay: _Replay, start: int) -> None:
         _, change = replay(self.points, 0.5 * self.peak)
         if change is None or not 0 < change < self.n_points:
             return
@@ -137,15 +143,17 @@ class _CalibratedStream:
 
     #: Name of the threshold of the stream.
     _threshold_attribute = "threshold"
+    #: Points ingested before the current block (:class:`BaseOnlineSegmenter`).
+    n_seen_: int
 
-    def _new_stream(self, n_points: int | None = None):
+    def _new_stream(self, n_points: int | None = None) -> Any:
         raise NotImplementedError
 
-    def _step(self, stream, point, t: int) -> list[tuple[int, float]]:
+    def _step(self, stream: Any, point: Any, t: int) -> list[tuple[int, float]]:
         raise NotImplementedError
 
-    def _level(self, stream) -> float:
-        return stream.statistic
+    def _level(self, stream: Any) -> float:
+        return float(stream.statistic)
 
     def _first_statistic(self) -> int:
         """Number of points before which the statistic is not defined."""
@@ -158,7 +166,7 @@ class _CalibratedStream:
         self._stream = self._new_stream()
         setattr(self._stream, self._threshold_attribute, self._calibration.value)
 
-    def _replay(self, points: list, level: float) -> tuple[float, int | None]:
+    def _replay(self, points: list[Any], level: float) -> tuple[float, int | None]:
         """See :meth:`_CalibratedThreshold.observe`."""
         whole = len(points) >= self._calibration.n_points
         stream = self._new_stream(None if whole else len(points))
@@ -173,7 +181,7 @@ class _CalibratedStream:
                 peak = max(peak, statistic)
         return peak, None
 
-    def _update_calibrated(self, points: Iterable) -> np.ndarray:
+    def _update_calibrated(self, points: Iterable[Any]) -> np.ndarray:
         """Feed the points (which the stream may keep) and return the events."""
         stream, calibration = self._stream, self._calibration
         positions, times, scores = [], [], []
