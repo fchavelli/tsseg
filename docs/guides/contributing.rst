@@ -384,3 +384,9 @@ Besides the code, the wheel carries the data files that
 trials of ``tsseg/data`` and the license file of each vendored component.
 README files and MATLAB files stay out. ``tests/test_packaging.py`` checks
 that every license file under ``tsseg/`` is selected.
+
+GitHub shows the citation of ``CITATION.cff``. Zenodo, which can archive each
+GitHub release under a DOI, reads ``.zenodo.json`` instead. Change the title, the
+authors, the summary or the keywords in both files; ``tests/test_citation.py``
+compares them, and checks the version and the license against
+``pyproject.toml``.
