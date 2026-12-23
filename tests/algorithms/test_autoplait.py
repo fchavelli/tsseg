@@ -67,6 +67,7 @@ def test_rand_reproduces_the_gnu_c_library():
     assert values == [1804289383, 846930886, 1681692777, 1714636915, 1957747793]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("name", sorted(BINARY_OUTPUTS))
 def test_segments_match_the_c_binary(name):
     regimes, cost = BINARY_OUTPUTS[name]

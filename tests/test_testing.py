@@ -77,6 +77,7 @@ def test_fitted_multivariate_states_and_changed_series(axis, dtype):
     np.testing.assert_array_equal(y, np.repeat([0, 1], 4))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "segmenter",
     [

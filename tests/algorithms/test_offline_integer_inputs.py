@@ -15,6 +15,7 @@ def _integer_series(dtype, offset, n=80, channels=2):
     return (data + offset).astype(dtype)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("name", "params"),
     [

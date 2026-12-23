@@ -11,6 +11,8 @@ from stumpy.floss import _cac, _iac  # noqa: E402
 from tsseg.algorithms import FLOSSDetector, FLUSSDetector  # noqa: E402
 from tsseg.algorithms.base_online import make_events  # noqa: E402
 
+pytestmark = pytest.mark.slow  # stumpy compiles in each process
+
 
 def _regimes(seed=0, n=600):
     """Three shapes of ``n`` points each, with noise: changes at n and 2n."""

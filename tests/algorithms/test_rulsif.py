@@ -163,6 +163,7 @@ def test_split_kernels_standardise_and_use_the_median_scale():
     assert split_kernels(np.ones((10, 2)), [1.0]) is None
 
 
+@pytest.mark.slow
 def test_scores_ignore_the_scale_of_each_channel():
     rng = np.random.default_rng(5)
     X = rng.normal(size=(260, 2))
@@ -208,6 +209,7 @@ def test_scores_ignore_a_large_offset():
     np.testing.assert_allclose(rulsif_scores(x + 1e8, n=20, k=5), s, atol=1e-4)
 
 
+@pytest.mark.slow
 def test_scores_are_aligned_and_undefined_at_the_ends():
     X = _mean_shift(0)
     k, n = 10, 50
@@ -234,6 +236,7 @@ def test_constant_series_scores_zero():
 # ----------------------------------------------------------------------
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("seed", [0, 1])
 def test_guided_mean_shift(seed):
     detector = RuLSIFDetector(n_cps=1)
@@ -243,6 +246,7 @@ def test_guided_mean_shift(seed):
     assert detector.scores_.shape == (400,)
 
 
+@pytest.mark.slow
 def test_unsupervised_mean_shift_and_noise():
     cps = RuLSIFDetector().fit_predict(_mean_shift(0))
     assert len(cps) >= 1
@@ -256,6 +260,7 @@ def test_unsupervised_mean_shift_and_noise():
     assert len(RuLSIFDetector(threshold=3.0).fit_predict(noise)) == 0
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("n_cps", [1, None])
 def test_constant_channel_does_not_hide_the_change(n_cps):
     X = np.column_stack([_mean_shift(0, n=130), np.full(260, 0.1)])
@@ -263,6 +268,7 @@ def test_constant_channel_does_not_hide_the_change(n_cps):
     assert len(cps) == 1 and abs(int(cps[0]) - 130) <= 10
 
 
+@pytest.mark.slow
 def test_multivariate_change_in_one_channel():
     rng = np.random.default_rng(4)
     X = np.column_stack([rng.normal(size=400), _mean_shift(4)])
@@ -270,6 +276,7 @@ def test_multivariate_change_in_one_channel():
     assert len(cps) == 1 and abs(int(cps[0]) - 200) <= 10
 
 
+@pytest.mark.slow
 def test_guided_returns_peaks_min_distance_apart():
     X = np.concatenate([_mean_shift(6), _mean_shift(7) + 8.0])
     detector = RuLSIFDetector(n_cps=3, min_distance=60)
@@ -294,6 +301,7 @@ def test_threshold_above_the_bound_of_the_score_warns():
     assert np.any(np.abs(cps - 100) <= 5)
 
 
+@pytest.mark.slow
 def test_zero_change_points():
     assert RuLSIFDetector(n_cps=0).fit_predict(_mean_shift(0)).size == 0
 

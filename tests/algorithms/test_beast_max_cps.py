@@ -111,6 +111,7 @@ print(json.dumps(detector.fit_predict(x).tolist()))
 """
 
 
+@pytest.mark.slow
 def test_seasonal_series_keeps_the_strongest_seasonal_change():
     """Three amplitude changes; the one at 360 (amplitude 1.6 -> 4.0) is surest.
 

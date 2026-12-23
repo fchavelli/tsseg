@@ -48,6 +48,7 @@ def _make_detector(cls, backend, axis, model):
     return cls(**params)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("cls", DETECTORS)
 @pytest.mark.parametrize("backend", ["python", "numba"])
 @pytest.mark.parametrize("axis", [0, 1])
@@ -125,6 +126,7 @@ def test_equal_valued_input_reuses_fitted_estimator(cls, backend, axis, monkeypa
     assert detector._estimator is estimator
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("axis", [0, 1])
 @pytest.mark.parametrize("refit_first", [False, True])
 def test_tscp2_refit_notices_reused_buffer_edits(axis, refit_first, _training_rng):

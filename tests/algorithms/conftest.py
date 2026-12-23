@@ -123,6 +123,57 @@ ALGORITHM_OVERRIDES: dict[str, AlgorithmOverride] = {
 
 _DEFAULT = AlgorithmOverride()
 
+# Detectors that take more than about 7 s over the generic tests, training or
+# compilation included. The generic tests that run them are marked ``slow``:
+# ``make test-fast`` leaves them out, the CI runs them.
+SLOW_DETECTORS = frozenset(
+    {
+        "BagelDetector",
+        "BOCDOnlineDetector",
+        "BOCPDMSDetector",
+        "ClapDetector",
+        "ClaspDetector",
+        "ClaSSDetector",
+        "E2USDDetector",
+        "FLOSSDetector",
+        "FLUSSDetector",
+        "GreedyGaussianDetector",
+        "HdpHsmmDetector",
+        "HidalgoDetector",
+        "ICIDDetector",
+        "KLCPDDetector",
+        "NPFOCuSDetector",
+        "ProphetDetector",
+        "RuLSIFDetector",
+        "SNLDSDetector",
+        "TGLADDetector",
+        "TiccDetector",
+        "Time2StateDetector",
+        "TireDetector",
+        "TSCP2Detector",
+    }
+)
+# Generic modules that never run a detector: they stay in the fast tests.
+_STATIC_MODULES = frozenset(
+    {
+        "test_constructor_compatibility",
+        "test_docstrings",
+        "test_get_test_params",
+        "test_sklearn_clone",
+        "test_tags",
+    }
+)
+
+
+@pytest.hookimpl(tryfirst=True)  # before pytest applies the -m filter
+def pytest_collection_modifyitems(items):
+    """Mark the generic tests of the slow detectors as ``slow``."""
+    for item in items:
+        params = getattr(getattr(item, "callspec", None), "params", {})
+        name = params.get("algorithm", params.get("online"))
+        if name in SLOW_DETECTORS and item.path.stem not in _STATIC_MODULES:
+            item.add_marker(pytest.mark.slow)
+
 
 # ======================================================================
 # Helpers

@@ -10,6 +10,8 @@ pytest.importorskip("tcn")
 
 from tsseg.algorithms import TSCP2Detector  # noqa: E402
 
+pytestmark = pytest.mark.slow
+
 # Small network and two epochs: each fit takes about a second on a CPU.
 FAST = {"window_size": 16, "epochs": 2, "batch_size": 16}
 

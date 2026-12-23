@@ -83,6 +83,7 @@ def test_score_bounds_and_edges():
     assert np.any(s[39 : 300 - 10 + 1] > 0)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("method", ["fft_rsvd", "exact"])
 def test_finds_frequency_and_level_changes(method):
     rng = np.random.default_rng(3)

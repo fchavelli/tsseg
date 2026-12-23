@@ -32,6 +32,7 @@ def _two_regime_series(n_timepoints, rng=0):
     )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("n_timepoints", "step"),
     [(300, 20), (292, 20), (300, 30), (301, 3)],
@@ -85,6 +86,7 @@ def test_schema_accepts_parameters_the_encoder_can_run(params):
     assert validate_params(detector, {"n_samples": 300, "n_channels": 1}) == []
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "value", [0.0, 0.1], ids=["zero-variance", "rounding-variance"]
 )
@@ -99,6 +101,7 @@ def test_a_constant_series_is_one_state(value):
     np.testing.assert_array_equal(labels, np.zeros(300, dtype=int))
 
 
+@pytest.mark.slow
 def test_predict_labels_a_constant_series_as_one_state():
     detector = Time2StateDetector(**{**SMALL, "step": 16}).fit(_two_regime_series(300))
 

@@ -30,6 +30,7 @@ def _runs(labels):
 
 # Reference boundaries and state partitions on _series() (tsseg 0.3.0).
 # State identifiers are arbitrary: correcting the windows can permute them.
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "kwargs, expected",
     [

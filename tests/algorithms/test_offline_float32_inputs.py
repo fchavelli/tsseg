@@ -22,6 +22,7 @@ def _preserve_numpy_random_state():
         np.random.set_state(state)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("detector_class", "parameters"),
     [

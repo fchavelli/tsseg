@@ -58,6 +58,7 @@ def test_sklearn_clone_preserves_cost_parameters(cls, cost_params):
         assert copied.cost_params is not cost_params
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("cls", DETECTORS)
 @pytest.mark.parametrize("cost_params", COST_PARAMS)
 def test_nested_pipeline_can_clone_fit_and_predict(cls, cost_params):
@@ -110,6 +111,7 @@ def test_cloned_cost_parameters_and_fitted_cost_are_independent(cls, make_clone)
     np.testing.assert_array_equal(original.predict(_signal()), expected)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("cls", DETECTORS)
 @pytest.mark.parametrize("cost_params", COST_PARAMS)
 @pytest.mark.parametrize("backend", ["python", "auto"])
@@ -140,6 +142,7 @@ def test_cost_parameters_match_vendored_solver_and_survive_pickle(
     assert not clone(restored).is_fitted
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("cls", DETECTORS)
 @pytest.mark.parametrize("backend", ["python", "auto"])
 @pytest.mark.parametrize("dtype", ["float16", "float32", ">f8"])

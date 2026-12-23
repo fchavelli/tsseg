@@ -156,6 +156,7 @@ def test_schema_options_are_the_mapping_keys(detector, parameter, mapping):
     assert _str_options(detector, parameter) == set(mapping)
 
 
+@pytest.mark.slow
 def test_clasp_f1_score():
     t = np.arange(400)
     x = np.concatenate([np.sin(t / 4), np.sign(np.sin(t / 9))])  # change at 400
@@ -178,6 +179,7 @@ def _mean_shifts():
     )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "kwargs",
     [{"n_change_points": 2}, {"n_segments": 3}],
@@ -208,6 +210,7 @@ def test_clap_guided_uses_the_count(kwargs):
     assert len(detector.change_points_) == 2
 
 
+@pytest.mark.slow
 def test_clap_forwards_the_distance():
     # The z-normalised default finds no change point on this series (its
     # windows have the same shape in every segment); the Euclidean distance
@@ -335,6 +338,7 @@ def test_clasp_predict_on_the_fit_series_reuses_the_fit(monkeypatch):
     assert detector.change_points_ is fitted
 
 
+@pytest.mark.slow
 def test_clap_predict_on_another_series_of_the_same_length():
     pytest.importorskip("aeon")
     x1, x2 = _mean_shifts(), _reversed_mean_shifts()
@@ -349,6 +353,7 @@ def test_clap_predict_on_another_series_of_the_same_length():
     np.testing.assert_array_equal(detector.change_points_, cps)
 
 
+@pytest.mark.slow
 def test_clap_predict_on_a_shorter_series_returns_one_label_per_time_point():
     # predict() used to return the 1000 labels of the series given to fit
     pytest.importorskip("aeon")
@@ -360,6 +365,7 @@ def test_clap_predict_on_a_shorter_series_returns_one_label_per_time_point():
         np.testing.assert_array_equal(detector.predict(x1[:400]), expected)
 
 
+@pytest.mark.slow
 def test_clap_predict_after_the_fit_series_is_modified_in_place():
     pytest.importorskip("aeon")
     x = _mean_shifts()
@@ -370,6 +376,7 @@ def test_clap_predict_after_the_fit_series_is_modified_in_place():
         np.testing.assert_array_equal(detector.predict(x), expected)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("axis", [0, 1])
 @pytest.mark.parametrize("entry_point", ["predict", "fit_predict"])
 def test_clap_prediction_edits_leave_fitted_states_unchanged(axis, entry_point):
@@ -390,6 +397,7 @@ def test_clap_prediction_edits_leave_fitted_states_unchanged(axis, entry_point):
     np.testing.assert_array_equal(detector.states_, expected)
 
 
+@pytest.mark.slow
 def test_clap_predict_on_the_fit_series_reuses_the_fit(monkeypatch):
     pytest.importorskip("aeon")
     x = _mean_shifts()

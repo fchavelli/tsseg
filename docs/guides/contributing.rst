@@ -80,12 +80,17 @@ Run the test suite using pytest:
     pytest tests/
 
 ``make test`` runs the same command as the test job of the CI
-(``pytest --tb=short -q``). The full suite takes a long time; pass a selection
-in ``PYTEST_ARGS``:
+(``pytest --tb=short -q``). The full suite takes about an hour; pass a
+selection in ``PYTEST_ARGS``:
 
 .. code-block:: bash
 
     make test PYTEST_ARGS="tests/algorithms -k PeltDetector"
+
+``make test-fast`` leaves out the tests marked ``slow`` and takes a few
+minutes. It does not run the detectors that are slow to train or compile
+(``SLOW_DETECTORS`` in ``tests/algorithms/conftest.py``): for these, use the
+selection above. The CI runs the slow tests too.
 
 The general suite can skip tests for missing optional dependencies.
 A separate workflow runs on pull requests that touch the package, tests,

@@ -186,6 +186,7 @@ def test_editing_prediction_labels_preserves_the_fitted_states(axis, fit_predict
     np.testing.assert_array_equal(detector._Z, FIT_LABELS)
 
 
+@pytest.mark.slow
 def test_points_without_a_probable_state_are_labelled_minus_one():
     # a line and a three-dimensional cloud: intrinsic dimensions 1 and 3
     rng = np.random.default_rng(0)

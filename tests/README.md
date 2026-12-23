@@ -73,18 +73,33 @@ up as a failing test until its entry is removed.
    `tsseg/algorithms/utils.py`);
    `test_supervision_sets_a_constructor_parameter` fails otherwise.
 4. Put its own tests in `tests/algorithms/test_<detector>.py` and run
-   `pytest tests/algorithms -k <DetectorClass>`.
+   `pytest tests/algorithms -k <DetectorClass>`. If the generic tests take
+   more than about 7 seconds in total, add the detector to `SLOW_DETECTORS`.
+
+### Slow tests
+
+A test that takes more than about one second, or whose cases take more than
+about two seconds together, is marked `@pytest.mark.slow`. The generic tests
+of the detectors listed in `SLOW_DETECTORS` (`tests/algorithms/conftest.py`)
+get the marker at collection, except those that never run the detector (tags,
+docstrings, constructors). The CI runs the slow tests; `make test-fast` leaves
+them out. To run those of one detector:
+`pytest tests/algorithms -k <DetectorClass>`.
+
+With `pytest -m`, write `-m "not slow and not reproduction"`: `-m` replaces the
+default filter, so `-m "not slow"` alone runs the reproduction tests, which
+download data.
 
 ## Running
 
 ```bash
-make test                           # same command as the CI test job
+make test                           # same command as the CI test job (about an hour)
+make test-fast                      # without the slow tests (a few minutes)
 pytest                              # full suite
 pytest tests/test_metrics.py        # one module
 pytest tests/algorithms -k Pelt     # one detector
 pytest -x --tb=short                # stop at the first failure
 pytest -m reproduction              # reproduction tests (deselected by default)
-pytest -m "not slow"                # without the slow tests (detection quality)
 ```
 
 `pyproject.toml` sets the options (`--strict-markers`, `-m "not reproduction"`).

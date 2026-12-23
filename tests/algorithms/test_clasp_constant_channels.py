@@ -101,6 +101,7 @@ def test_a_constant_channel_does_not_set_the_learned_window(series):
     np.testing.assert_array_equal(actual.predict(X), expected.predict(series))
 
 
+@pytest.mark.slow
 def test_a_constant_channel_does_not_set_the_clap_window(series):
     pytest.importorskip("aeon")
 
@@ -115,6 +116,7 @@ def test_a_constant_channel_does_not_set_the_clap_window(series):
     assert window(_with_constant(series, 0.0, first=True)) == expected
 
 
+@pytest.mark.slow
 def test_clap_ignores_a_constant_channel(series):
     pytest.importorskip("aeon")
     expected = ClapDetector(window_size=10, n_change_points=1).fit_predict(series)

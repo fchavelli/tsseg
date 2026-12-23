@@ -22,12 +22,14 @@ def _close(pred, truth, tol):
     return all(np.min(np.abs(np.asarray(pred) - t)) <= tol for t in truth)
 
 
+@pytest.mark.slow
 def test_guided_finds_level_shifts():
     pred = ProphetDetector(n_changepoints=3).fit_predict(_steps())
     assert len(pred) == 3
     assert _close(pred, TRUE_CPS, 0.03 * N)
 
 
+@pytest.mark.slow
 def test_output_depends_on_the_signal():
     """The old wrapper returned the same evenly spaced grid for any input."""
     rng = np.random.default_rng(1)
@@ -76,11 +78,13 @@ def test_first_empty_prediction_has_an_empty_candidate_profile(n_changepoints):
     assert np.issubdtype(detector.candidates_.dtype, np.integer)
 
 
+@pytest.mark.slow
 def test_minimum_distance():
     pred = ProphetDetector(n_changepoints=6, tolerance=0.05).fit_predict(_steps())
     assert np.all(np.diff(pred) >= 0.05 * N)
 
 
+@pytest.mark.slow
 def test_unsupervised_threshold():
     det = ProphetDetector()
     pred = det.fit_predict(_steps())
@@ -91,6 +95,7 @@ def test_unsupervised_threshold():
     assert all(strength[p] > det.delta_threshold for p in pred)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("strategy", ["ensembling", "l2"])
 def test_multivariate_change_in_one_channel(strategy):
     rng = np.random.default_rng(2)
@@ -102,6 +107,7 @@ def test_multivariate_change_in_one_channel(strategy):
     assert _close(pred, [600], 0.03 * N)
 
 
+@pytest.mark.slow
 def test_block_reduction_keeps_full_series_indices():
     x = np.repeat(_steps(), 4)  # 4000 samples, change points at 1000, 2000, 3000
     pred = ProphetDetector(n_changepoints=3, max_points=1000).fit_predict(x)

@@ -7,6 +7,8 @@ pytest.importorskip("stumpy")
 
 from tsseg.algorithms import FLUSSDetector  # noqa: E402
 
+pytestmark = pytest.mark.slow  # stumpy compiles in each process
+
 
 def _regimes(rng=0):
     rng = np.random.default_rng(rng)

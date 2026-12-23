@@ -35,6 +35,7 @@ def test_readme_example():
     assert cps.dtype == np.int64
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "params",
     [
@@ -72,6 +73,7 @@ def test_guided_node_scores_match_package_tree():
         assert gain == pytest.approx(node.max_gain, rel=1e-12)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("segmentation", ["bs", "sbs", "wbs"])
 def test_guided_returns_requested_number(segmentation):
     X = _cic_example()

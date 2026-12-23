@@ -208,7 +208,7 @@ addopts = [
     "not reproduction",
 ]
 markers = [
-    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "slow: takes more than a second or so; left out by make test-fast (-m 'not slow and not reproduction')",
     "reproduction: reproduces a published result on a dataset downloaded on demand; deselected by default, run with '-m reproduction' (see tests/reproduction/README.md)",
 ]
 filterwarnings = [

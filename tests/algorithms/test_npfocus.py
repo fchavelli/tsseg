@@ -123,6 +123,7 @@ def test_geometric_quantile_levels_are_symmetric_and_in_the_tails():
     assert levels[0] == pytest.approx(1 / (1 + 199 ** (1 - 1 / 15)))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("seed", range(3))
 def test_restart_and_replay_match_brute_force_with_probation(seed):
     rng = np.random.default_rng(seed)

@@ -26,7 +26,7 @@ returned when the entry was written. Their test is an ``xfail``, strict for
 deterministic detectors: once one is fixed, its test fails until its entry
 is removed.
 
-The test is marked ``slow``; ``pytest -m "not slow"`` leaves it out.
+The test is marked ``slow``; ``make test-fast`` leaves it out.
 """
 
 from __future__ import annotations

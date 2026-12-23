@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("name", ["snlds", "tscp2"])
 @pytest.mark.parametrize("protocol", [4, 5])
 def test_fitted_neural_pickle_roundtrip(name, protocol):

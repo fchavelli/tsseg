@@ -37,6 +37,7 @@ def _online_scores(x, **params):
     return np.array([stream.step(v)[1] for v in x])
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "params",
     [
@@ -85,6 +86,7 @@ def test_detects_mean_jumps_quickly():
     assert events.shape[0] <= 6
 
 
+@pytest.mark.slow
 def test_alarms_respect_the_refractory_period():
     x = _ar2_jumps(delta=2.0)
     for min_distance in (1, 20, 300):
@@ -126,6 +128,7 @@ def test_no_alarm_before_the_second_stage():
     assert ChangeFinderOnlineDetector().predict(x[:66]).shape[0] == 0
 
 
+@pytest.mark.slow
 def test_multivariate_is_the_l2_norm():
     rng = np.random.default_rng(1)
     X = np.column_stack([_ar2_jumps(seed=1), rng.standard_normal(4000)])

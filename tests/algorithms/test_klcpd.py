@@ -18,6 +18,7 @@ def _mean_shift(n: int = 300, cp: int = 150, seed: int = 0) -> np.ndarray:
     return X
 
 
+@pytest.mark.slow
 def test_exact_mmd_is_the_expectation_of_the_random_features():
     """The exact kernel MMD is the mean of the official code's estimate."""
     torch.manual_seed(0)
@@ -131,6 +132,7 @@ def test_generator_updates_follow_the_official_schedule(n_pairs, max_epochs, exp
     assert sum(updates) == expected
 
 
+@pytest.mark.slow
 def test_finds_a_mean_shift():
     X = _mean_shift()
     detector = KLCPDDetector(n_cps=1, max_epochs=20, random_state=0)
@@ -140,6 +142,7 @@ def test_finds_a_mean_shift():
     assert np.nanargmax(detector.scores_) == cps[0]
 
 
+@pytest.mark.slow
 def test_scores_layout_and_unsupervised_mode():
     X = _mean_shift()
     detector = KLCPDDetector(max_epochs=20, random_state=0)
