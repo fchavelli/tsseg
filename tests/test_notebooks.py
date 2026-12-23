@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Run the tutorial notebooks and check what their text says about the results."""
 
 import contextlib
