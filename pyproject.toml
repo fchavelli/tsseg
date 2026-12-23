@@ -95,9 +95,8 @@ all = [
     # 3.14 yet: raise this bound once both publish wheels for it.
     "tsseg[tscp2,snlds]; python_version < '3.14'",
 ]
-tglad = [
+tglad = [  # same content as "torch"; kept so that existing installs still resolve
     "torch>=2.0",
-    "networkx>=3.0",
 ]
 
 [project.urls]
@@ -145,7 +144,6 @@ target-version = "py310"
 # Vendored / third-party code — not our responsibility to lint
 extend-exclude = [
     "c/",
-    "tsseg/algorithms/tglad/vendor/",
     # ruptures v1.1.8 (vendored); its accel/ backend is tsseg's own code and is linted
     "tsseg/algorithms/ruptures/__init__.py",
     "tsseg/algorithms/ruptures/base.py",

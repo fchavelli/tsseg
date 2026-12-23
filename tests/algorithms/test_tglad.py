@@ -1,4 +1,4 @@
-"""Tests of TGLADDetector: training settings passed to uGLAD, predict on a new series (torch required)."""
+"""Tests of TGLADDetector: graph recovery, change of graph, predict on a new series."""
 
 from __future__ import annotations
 
@@ -7,117 +7,21 @@ import warnings
 import numpy as np
 import pytest
 
-pytest.importorskip("torch")
-pytest.importorskip("networkx")
+torch = pytest.importorskip("torch")
+
+from sklearn.covariance import graphical_lasso  # noqa: E402
 
 from tsseg.algorithms import TGLADDetector  # noqa: E402
-from tsseg.algorithms.tglad.vendor import ensure_vendor_imports  # noqa: E402
+from tsseg.algorithms.tglad import _core  # noqa: E402
+from tsseg.algorithms.tglad.detector import (  # noqa: E402
+    _graph_summaries,
+    _window_correlations,
+    _window_starts,
+)
 
-
-@pytest.fixture
-def uglad_calls(monkeypatch):
-    """Replace the uGLAD solver by a stub that records its arguments.
-
-    The stub returns an identity precision matrix per window, so that
-    ``fit`` runs without training anything.
-    """
-    ensure_vendor_imports()
-    from tsseg.algorithms.tglad.vendor.uGLAD import uglad
-
-    calls: list[dict] = []
-
-    def fake_fit(self, Xb, **kwargs):
-        calls.append(kwargs)
-        self.precision_ = [np.eye(np.asarray(X).shape[1]) for X in Xb]
-        return self
-
-    monkeypatch.setattr(uglad.uGLAD_multitask, "fit", fake_fit)
-    return calls
-
-
-def _series() -> np.ndarray:
-    return np.random.default_rng(0).normal(size=(400, 2))
-
-
-def test_default_epochs_match_the_authors_code(uglad_calls):
-    """2000 epochs by default, as in ``main.py`` of the tGLAD repository.
-
-    With 100 epochs, the soft threshold that GLAD learns can set every
-    partial correlation of a multivariate window to zero, and then no
-    change point is ever emitted.
-    """
-    detector = TGLADDetector(window_size=100, stride=50)
-    assert detector.epochs == 2000
-    detector.fit(_series())
-    assert uglad_calls
-    assert all(call["epochs"] == 2000 for call in uglad_calls)
-    assert all(call["lr"] == 0.001 and call["L"] == 5 for call in uglad_calls)
-
-
-def test_epochs_reach_the_solver(uglad_calls):
-    TGLADDetector(window_size=100, stride=50, batch_size=2, epochs=100).fit(_series())
-    # Seven windows in batches of two: four calls.
-    assert len(uglad_calls) == 4
-    assert all(call["epochs"] == 100 for call in uglad_calls)
-
-
-def test_fit_prints_nothing_by_default(capsys):
-    """``verbose=False`` (the default) keeps uGLAD quiet on stdout.
-
-    The vendored ``uGLAD_multitask.fit`` used to print three lines per
-    batch whatever ``verbose`` said ("Running uGLAD in multi-task mode",
-    "Processing the input table...", "Total runtime...").
-    """
-    TGLADDetector(window_size=100, stride=50, epochs=20).fit(_series())
-    assert capsys.readouterr().out == ""
-
-
-def test_verbose_prints_the_progress(capsys):
-    TGLADDetector(window_size=100, stride=50, epochs=20, verbose=True).fit(_series())
-    out = capsys.readouterr().out
-    assert "Running uGLAD in multi-task mode" in out
-    assert "epoch:0/20" in out
-    assert "Total runtime" in out
-
-
-@pytest.mark.parametrize("verbose", [False, True])
-def test_fewer_than_ten_epochs(verbose, capsys):
-    """The schema accepts ``epochs >= 1``; uGLAD printed every
-    ``int(epochs / 10)`` epochs, a modulo by zero below ten epochs."""
-    detector = TGLADDetector(window_size=100, stride=50, epochs=5, verbose=verbose)
-    detector.fit(_series())
-    assert detector.change_scores_.shape == (7,)
-    out = capsys.readouterr().out
-    assert ("epoch:0/5" in out) is verbose
-
-
-# predict() on a series other than the fitted one: it returned the change
-# points of fit whatever X.
-
-REFIT_WARNING = "differs from that given to fit"
 WINDOWS = {"window_size": 100, "stride": 50}
-
-
-@pytest.fixture
-def correlation_precisions(monkeypatch):
-    """Replace the uGLAD solver by the inverse correlation matrix of each window.
-
-    Deterministic and fast, unlike uGLAD, and the change points still follow
-    the changes of correlation of the series. Returns the list of the windows
-    given to the solver.
-    """
-    ensure_vendor_imports()
-    from tsseg.algorithms.tglad.vendor.uGLAD import uglad
-
-    windows: list[np.ndarray] = []
-
-    def fake_fit(self, Xb, **kwargs):
-        windows.extend(Xb)
-        self.precision_ = [np.linalg.inv(np.corrcoef(np.asarray(X).T)) for X in Xb]
-        return self
-
-    monkeypatch.setattr(uglad.uGLAD_multitask, "fit", fake_fit)
-    return windows
+# Ten times the default learning rate, to train in seconds.
+FAST = {"learning_rate": 0.01, "epochs": 300}
 
 
 def _correlated(*rhos: float) -> np.ndarray:
@@ -130,7 +34,232 @@ def _correlated(*rhos: float) -> np.ndarray:
     return np.concatenate(parts)
 
 
-def test_predict_on_another_series_of_the_same_length(correlation_precisions):
+def _sparse_correlation() -> np.ndarray:
+    """Sample correlation matrix of a Gaussian with a sparse precision matrix."""
+    precision = np.eye(5)
+    for i, j, value in ((0, 1, 0.4), (2, 3, -0.4), (3, 4, 0.3)):
+        precision[i, j] = precision[j, i] = value
+    x = np.random.default_rng(0).multivariate_normal(
+        np.zeros(5), np.linalg.inv(precision), 400
+    )
+    return np.corrcoef(x.T)
+
+
+# --- graph recovery ---------------------------------------------------------
+
+
+class _Constant(torch.nn.Module):
+    def __init__(self, value: float) -> None:
+        super().__init__()
+        self.value = value
+
+    def forward(self, x):
+        return torch.full((*x.shape[:-1], 1), self.value, dtype=x.dtype)
+
+
+def test_constant_penalties_give_the_graphical_lasso():
+    """With constant penalties, the unrolled updates solve the graphical lasso.
+
+    The penalty also applies to the diagonal, which amounts to adding it to
+    the diagonal of the matrix given to scikit-learn. ``Z`` equals ``Theta``
+    only in the limit of a large quadratic penalty, hence the tolerance.
+    """
+    S = _sparse_correlation()
+    rho, quadratic = 0.1, 100.0
+    model = _core._GLAD(5000, torch.Generator().manual_seed(0))
+    model.rho = _Constant(rho / quadratic)
+    model.penalty = _Constant(quadratic)
+    with torch.no_grad():
+        theta = model(torch.from_numpy(S)[None])[0][0].numpy()
+    _, expected = graphical_lasso(
+        S + rho * np.eye(5), alpha=rho, tol=1e-10, enet_tol=1e-10, max_iter=1000
+    )
+    assert (expected == 0).any()
+    np.testing.assert_allclose(theta, expected, atol=2e-3)
+
+
+def test_theta_update_is_the_minimum_and_its_gradient_is_exact():
+    generator = torch.Generator().manual_seed(0)
+    Y = torch.randn(3, 4, 4, dtype=torch.float64, generator=generator)
+    Y = (Y + Y.mT) / 2
+    # repeated eigenvalues, where the gradient of eigh is not defined
+    Y[1] = 2 * torch.eye(4)
+    Y[2] = torch.diag(torch.tensor([1.0, 1.0, -3.0, -3.0]))
+    c = torch.tensor([5.0, 8.0, 100.0], dtype=torch.float64)
+
+    theta, log_det = _core._ThetaUpdate.apply(Y, c)
+    # stationarity of the subproblem in Theta: Theta^2 + Y Theta = c / 4 I
+    expected = (c / 4)[:, None, None] * torch.eye(4, dtype=torch.float64)
+    torch.testing.assert_close(theta @ theta + Y @ theta, expected)
+    assert (torch.linalg.eigvalsh(theta) > 0).all()
+    torch.testing.assert_close(log_det, torch.logdet(theta))
+
+    def update(Y, c):
+        return _core._ThetaUpdate.apply((Y + Y.mT) / 2, c)
+
+    assert torch.autograd.gradcheck(update, (Y.requires_grad_(), c.requires_grad_()))
+
+
+def test_training_reaches_the_minimum_of_the_loss():
+    """The minimum of -log det Theta + <S, Theta> is the inverse of S."""
+    S = _sparse_correlation()[None]
+    trained = _core.recover_precisions(S, n_iterations=5, seed=0, **FAST)
+    np.testing.assert_allclose(trained, np.linalg.inv(S), atol=0.05)
+
+
+def test_a_failed_recovery_raises():
+    S = _sparse_correlation()[None]
+    S[0, 0, 0] = np.nan
+    with pytest.raises(FloatingPointError, match="graph recovery diverged"):
+        _core.recover_precisions(
+            S, epochs=2, learning_rate=0.001, n_iterations=5, seed=0
+        )
+
+
+def test_random_state_seeds_the_training_and_only_it():
+    x = _correlated(0.9, -0.9)
+    options = {**WINDOWS, "epochs": 20}
+    state = torch.get_rng_state()
+    scores = TGLADDetector(**options).fit(x).change_scores_
+    assert torch.equal(torch.get_rng_state(), state)
+    again = TGLADDetector(random_state=0, **options).fit(x).change_scores_
+    np.testing.assert_array_equal(scores, again)
+    other = TGLADDetector(random_state=1, **options).fit(x).change_scores_
+    assert not np.array_equal(scores, other)
+
+
+# --- windows and scores -----------------------------------------------------
+
+
+def test_last_window_ends_with_the_series():
+    np.testing.assert_array_equal(_window_starts(317, 100, 100), [0, 100, 200, 217])
+    np.testing.assert_array_equal(_window_starts(300, 100, 100), [0, 100, 200])
+    np.testing.assert_array_equal(_window_starts(100, 100, 100), [0])
+
+
+def test_correlations_of_constant_and_collinear_channels():
+    x = np.random.default_rng(0).normal(size=(200, 3))
+    x[:100, 1] = 0.1
+    x[:, 2] = 1e200 * x[:, 0]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        S = _window_correlations(x, np.array([0, 100]), 100, 0.1)
+    # the constant channel has no edge; the smallest eigenvalue is 0.1
+    np.testing.assert_allclose(S[0], [[1.1, 0, 1], [0, 1.1, 0], [1, 0, 1.1]])
+    np.testing.assert_allclose(np.linalg.eigvalsh(S)[:, 0], 0.1)
+
+
+def test_summary_is_the_sum_of_partial_correlations():
+    """Against the correlation of the residuals of two regressions."""
+    x = np.random.default_rng(0).normal(size=(500, 3)) @ [
+        [1, 1, 0],
+        [0, 1, 1],
+        [0, 0, 1],
+    ]
+    x = x - x.mean(axis=0)
+    expected = 0.0
+    for p, q, r in ((0, 1, 2), (0, 2, 1), (1, 2, 0)):
+        residuals = [
+            x[:, i] - x[:, r] * (x[:, i] @ x[:, r]) / (x[:, r] @ x[:, r])
+            for i in (p, q)
+        ]
+        expected += np.corrcoef(*residuals)[0, 1]
+    summary = _graph_summaries(np.linalg.inv(np.cov(x.T))[None])
+    np.testing.assert_allclose(summary, [expected])
+
+
+def test_change_of_graph_is_detected_at_the_transitions():
+    detector = TGLADDetector(**WINDOWS, **FAST).fit(_correlated(0.9, -0.9))
+    # the windows over the transition start at 100 + 50 k: the score is high
+    # where the sum of partial correlations starts and stops falling
+    assert set(detector.change_points_) <= {100, 150, 200}
+    assert len(detector.change_points_)
+    stationary = TGLADDetector(**WINDOWS, **FAST).fit(_correlated(0.9, 0.9))
+    assert len(stationary.change_points_) == 0
+    assert stationary.change_scores_.max() < detector.change_scores_.max() / 5
+
+
+def test_unit_and_offset_of_a_channel_do_not_matter():
+    x = _correlated(0.9, -0.9)
+    options = {**WINDOWS, "epochs": 20}
+    scores = TGLADDetector(**options).fit(x).change_scores_
+    rescaled = TGLADDetector(**options).fit(x * [1e4, 1e-3] + [5, -2]).change_scores_
+    np.testing.assert_allclose(rescaled, scores, atol=1e-8)
+
+
+def test_univariate_summary_is_the_precision_of_the_scaled_window():
+    x = np.random.default_rng(0).normal(size=300)
+    x[200:] = 3.0
+    detector = TGLADDetector(window_size=100, stride=100).fit(x)
+    scaled = [(w - w.min()) / np.ptp(w) for w in (x[:100], x[100:200])]
+    summaries = [1 / scaled[0].var(), 1 / scaled[1].var(), 1 / detector.eval_offset]
+    expected = [0, abs(summaries[0] - 2 * summaries[1] + summaries[2]), 0]
+    np.testing.assert_allclose(detector.change_scores_, expected)
+
+
+# --- training settings ------------------------------------------------------
+
+
+@pytest.fixture
+def solver_calls(monkeypatch):
+    """Replace the solver by the inverse of the matrices, and record its calls.
+
+    Deterministic and fast, and the change points still follow the changes of
+    correlation of the series. Returns one dict per batch: the arguments, and
+    the matrices under ``"S"``.
+    """
+    calls: list[dict] = []
+
+    def inverse(S, **kwargs):
+        calls.append({"S": S, **kwargs})
+        return np.linalg.inv(S)
+
+    monkeypatch.setattr(_core, "recover_precisions", inverse)
+    return calls
+
+
+def _series() -> np.ndarray:
+    return np.random.default_rng(0).normal(size=(400, 2))
+
+
+def test_default_training_settings(solver_calls):
+    TGLADDetector(**WINDOWS).fit(_series())
+    assert [len(call.pop("S")) for call in solver_calls] == [7]
+    assert solver_calls[0] == {
+        "epochs": 2000,
+        "learning_rate": 0.001,
+        "n_iterations": 5,
+        "seed": 0,
+        "verbose": False,
+    }
+
+
+def test_settings_reach_the_solver_for_each_batch(solver_calls):
+    TGLADDetector(batch_size=2, epochs=100, random_state=3, **WINDOWS).fit(_series())
+    assert [len(call["S"]) for call in solver_calls] == [2, 2, 2, 1]
+    assert all(call["epochs"] == 100 and call["seed"] == 3 for call in solver_calls)
+
+
+@pytest.mark.parametrize("epochs", [5, 20])
+@pytest.mark.parametrize("verbose", [False, True])
+def test_verbose_prints_the_loss(epochs, verbose, capsys):
+    detector = TGLADDetector(epochs=epochs, verbose=verbose, **WINDOWS).fit(_series())
+    assert detector.change_scores_.shape == (7,)
+    out = capsys.readouterr().out
+    if verbose:
+        assert f"epoch 0/{epochs}: loss" in out
+        assert "trained on 7 windows" in out
+    else:
+        assert out == ""
+
+
+# predict() on a series other than the fitted one: it returned the change
+# points of fit whatever X.
+
+REFIT_WARNING = "differs from that given to fit"
+
+
+def test_predict_on_another_series_of_the_same_length(solver_calls):
     x1, x2 = _correlated(0.9, -0.9), _correlated(-0.9, 0.9)
     expected = TGLADDetector(**WINDOWS).fit_predict(x2)
     detector = TGLADDetector(**WINDOWS).fit(x1)
@@ -143,7 +272,7 @@ def test_predict_on_another_series_of_the_same_length(correlation_precisions):
     np.testing.assert_array_equal(detector.change_scores_, scores)
 
 
-def test_predict_on_a_shorter_series(correlation_precisions):
+def test_predict_on_a_shorter_series(solver_calls):
     # predict() used to return [100, 150, 200] on a series of 200 points
     x1 = _correlated(0.9, -0.9)
     expected = TGLADDetector(**WINDOWS).fit_predict(x1[:200])
@@ -154,7 +283,7 @@ def test_predict_on_a_shorter_series(correlation_precisions):
     assert np.all(cps < 200)
 
 
-def test_predict_after_the_fit_series_is_modified_in_place(correlation_precisions):
+def test_predict_after_the_fit_series_is_modified_in_place(solver_calls):
     x = _correlated(0.9, -0.9)
     expected = TGLADDetector(**WINDOWS).fit_predict(_correlated(-0.9, 0.9))
     detector = TGLADDetector(**WINDOWS).fit(x)
@@ -163,14 +292,14 @@ def test_predict_after_the_fit_series_is_modified_in_place(correlation_precision
         np.testing.assert_array_equal(detector.predict(x), expected)
 
 
-def test_predict_on_the_fit_series_reuses_the_fit(correlation_precisions):
+def test_predict_on_the_fit_series_reuses_the_fit(solver_calls):
     x = _correlated(0.9, -0.9)
     detector = TGLADDetector(**WINDOWS).fit(x)
-    n_windows = len(correlation_precisions)
+    n_batches = len(solver_calls)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         # equal values in a new array are the series given to fit
         cps = detector.predict(x.copy())
     np.testing.assert_array_equal(cps, detector.change_points_)
     # no new training
-    assert len(correlation_precisions) == n_windows
+    assert len(solver_calls) == n_batches

@@ -1,9 +1,8 @@
-"""TGLAD change point detector."""
+"""tGLAD change point detector (Imani and Shrivastava, AALTD 2023)."""
 
 from __future__ import annotations
 
 import warnings
-from dataclasses import dataclass
 
 import numpy as np
 
@@ -16,98 +15,183 @@ from ..param_schema import (
     Interval,
     ParamDef,
 )
-from .vendor import ensure_vendor_imports
+
+__all__ = ["TGLADDetector"]
 
 
-@dataclass
-class _WindowSummary:
-    """Cached results for a processed sliding window."""
+def _window_starts(n_timepoints: int, window_size: int, stride: int) -> np.ndarray:
+    """Starts of the windows; the last window ends with the series."""
+    last = n_timepoints - window_size
+    starts = np.arange(0, last + 1, stride)
+    return starts if starts[-1] == last else np.append(starts, last)
 
-    start: int
-    stop: int
-    precision: np.ndarray
-    score: float
+
+def _centred_windows(X: np.ndarray, starts: np.ndarray, window_size: int):
+    """Yield each window with its channels min-max scaled, then centred.
+
+    A channel that is constant in a window gives zeros.
+    """
+    for start in starts:
+        window = X[start : start + window_size]
+        low = window.min(axis=0)
+        span = window.max(axis=0) - low
+        scaled = (window - low) / np.where(span > 0, span, 1.0)
+        yield (scaled - scaled.mean(axis=0)) * (span > 0)
+
+
+def _window_correlations(
+    X: np.ndarray, starts: np.ndarray, window_size: int, eval_offset: float
+) -> np.ndarray:
+    """Correlation matrix of the channels in each window.
+
+    A channel that is constant in a window is uncorrelated with the others.
+    When the smallest eigenvalue is below ``eval_offset``, the diagonal is
+    raised by the difference.
+    """
+    n_channels = X.shape[1]
+    correlations = np.empty((len(starts), n_channels, n_channels))
+    for i, window in enumerate(_centred_windows(X, starts, window_size)):
+        norms = np.sqrt((window**2).sum(axis=0))
+        window = window / np.where(norms > 0, norms, 1.0)
+        correlations[i] = window.T @ window
+        np.fill_diagonal(correlations[i], 1.0)
+    smallest = np.linalg.eigvalsh(correlations)[:, 0]
+    shift = np.maximum(eval_offset - smallest, 0.0)
+    return correlations + shift[:, None, None] * np.eye(n_channels)
+
+
+def _single_channel_summaries(
+    X: np.ndarray, starts: np.ndarray, window_size: int, eval_offset: float
+) -> np.ndarray:
+    """Precision of the only channel, min-max scaled, in each window.
+
+    The minimum of the uGLAD loss for a variance ``s`` is ``1 / s``: there is
+    nothing to train. A constant window takes ``eval_offset`` as variance.
+    """
+    variances = np.array(
+        [(window**2).mean() for window in _centred_windows(X, starts, window_size)]
+    )
+    return 1.0 / np.where(variances > 0, variances, eval_offset)
+
+
+def _graph_summaries(precisions: np.ndarray) -> np.ndarray:
+    """Sum of the partial correlations of each graph, each pair counted once."""
+    scale = np.sqrt(np.diagonal(precisions, axis1=1, axis2=2))
+    partial = -precisions / (scale[:, :, None] * scale[:, None, :])
+    rows, columns = np.triu_indices(precisions.shape[1], k=1)
+    return partial[:, rows, columns].sum(axis=1)
+
+
+def _second_differences(summaries: np.ndarray) -> np.ndarray:
+    """Absolute second difference at each window, 0 at the first and the last."""
+    scores = np.zeros(len(summaries))
+    if len(summaries) > 2:
+        scores[1:-1] = np.abs(np.diff(summaries, n=2))
+    return scores
+
+
+def _select(
+    scores: np.ndarray, starts: np.ndarray, threshold: float, min_spacing: int
+) -> np.ndarray:
+    """Starts of the windows whose score reaches ``threshold``, spaced out."""
+    change_points: list[int] = []
+    for start in starts[scores >= threshold]:
+        if not change_points or start - change_points[-1] >= min_spacing:
+            change_points.append(int(start))
+    return np.asarray(change_points, dtype=np.int64)
 
 
 class TGLADDetector(BaseSegmenter):
-    """Graph-difference based change point detector using uGLAD.
+    r"""Change point detection from the conditional independence graphs of windows.
 
-    The detector follows the batching procedure described in the original
-    `tGLAD <https://github.com/Harshs27/tGLAD>`_ repository. The time-series is
-    converted to overlapping windows, each window yields a precision matrix via
-    the :class:`uGLAD` multitask solver.
+    The series is cut into overlapping windows. For each window, tGLAD
+    estimates a precision matrix :math:`\Theta`, whose partial correlations
+    :math:`-\Theta_{pq} / \sqrt{\Theta_{pp} \Theta_{qq}}` are the edges of a
+    conditional independence graph over the channels. The precision matrices
+    of a batch of windows come from one uGLAD model: a graphical lasso solver
+    unrolled into a small network, trained on that batch without labels.
 
-    The change point score is calculated based on the second derivative of the
-    sum of partial correlations derived from the precision matrices, faithfully
-    mirroring the original implementation. Change points are emitted whenever
-    the score reaches ``threshold``.
+    The score of a window is the absolute second difference, across windows,
+    of the sum of the partial correlations (steps C1 and C2 of the paper). A
+    change point is the start of each window whose score reaches
+    ``threshold``.
 
     Parameters
     ----------
     window_size : int, default=512
-        Number of time steps per uGLAD window.
+        Number of time steps per window.
     stride : int, default=128
-        Step between successive windows.
+        Step between successive windows. The last window ends with the series.
     batch_size : int, default=8
-        Number of windows processed together by the multitask solver.
+        Number of successive windows that share one uGLAD model.
     threshold : float, default=0.5
-        Minimum window score (absolute second difference, across windows, of
-        the sum of partial correlations) that triggers a change point.
+        Minimum score of a window that gives a change point.
     min_spacing : int, optional
-        Minimum distance (in samples) required between two emitted change
-        points. Defaults to the stride when ``None``.
+        Minimum distance (in samples) between two change points. Defaults to
+        ``stride`` when ``None``.
     epochs : int, default=2000
-        Number of uGLAD training epochs per batch, as in ``main.py`` of the
-        authors' repository. Fewer epochs run faster but can leave every
-        partial correlation at zero, and then no change point is found (see
-        Notes).
+        Number of training epochs per batch. Fewer epochs run faster but
+        shrink the partial correlations, and with them the scores (see Notes).
     learning_rate : float, default=0.001
-        Optimiser learning rate.
+        Learning rate of Adam.
     glad_iterations : int, default=5
-        Number of unrolled GLAD iterations (``L`` in the paper).
-    eval_offset : float, default=0.1
-        Eigenvalue regularisation applied to batch covariance matrices.
+        Number of unrolled iterations of GLAD (``L`` in the uGLAD paper).
+    eval_offset : float, default=0.01
+        Smallest eigenvalue allowed for the correlation matrix of a window:
+        when it is lower (nearly collinear channels), the diagonal is raised
+        by the difference.
+    random_state : int or None, default=None
+        Seed of the initial weights of the uGLAD models. ``None`` uses 0, so
+        the detector is deterministic by default.
     verbose : bool, default=False
-        If true, uGLAD prints its progress on stdout for each batch: input
-        checks, the loss every tenth of the epochs and the runtime. If false,
-        nothing is printed.
+        Print the training loss about ten times per batch, and the runtime.
     axis : int, default=0
-        Time axis of ``X``. ``0`` assumes ``(n_timepoints, n_features)``.
+        Time axis of ``X``. ``0`` assumes ``(n_timepoints, n_channels)``.
+
+    Attributes
+    ----------
+    change_points_ : np.ndarray
+        Change points of the series given to ``fit``.
+    change_scores_ : np.ndarray
+        Score of each window; 0 for the first and the last, which have no
+        second difference.
 
     Notes
     -----
-    Each batch of windows trains a new uGLAD model, and uGLAD scales each
-    channel of each window to ``[0, 1]`` (min-max) before it estimates the
-    precision matrix.
-
-    - Training length: GLAD shrinks the off-diagonal entries of the
-      precision matrix by a soft threshold that it learns. After too few
-      epochs, this threshold can set every partial correlation of a window
-      to zero; when it does so in every window, all summaries are 0 and no
-      change point is found. With 100 epochs this happened on a two-channel
-      series with two clear mean shifts, and on 96 to 100 % of the windows
-      of the first three MoCap trials (four channels, default
-      ``window_size``). 2000 epochs take about 20 times longer.
-    - Several change points per transition: every window whose score
-      reaches ``threshold`` gives a change point at its start, at least
+    - Scale: a graph is estimated from the correlation matrix of its window,
+      so the result does not depend on the unit of a channel. A channel that
+      is constant in a window has no edge there.
+    - Training length: the loss of uGLAD (eq. 5 of [2]_) has no sparsity
+      penalty; its minimum is the inverse of the correlation matrix. The
+      soft thresholds of the network, which are learned, shrink the partial
+      correlations at first and less and less as the training goes on. Fewer
+      epochs thus give smaller scores, for the same ``threshold``.
+    - Several change points per transition: every window whose score reaches
+      ``threshold`` gives a change point at its start, at least
       ``min_spacing`` apart, so the windows around one transition can give
-      one each. The authors' code instead marks the ``window_size`` points
-      on each side of each such window as a transition, so that the marked
-      intervals merge.
-    - Univariate series: there is no partial correlation, and the summary
-      of a window falls back to the precision of its single channel (this
-      fallback is not in the authors' code). The min-max scaling removes the
-      scale of the window, so this precision does not follow the variance of
-      the signal, only the shape of the distribution of the window's
-      values. After 100 epochs it is far from converged and jumps from one
-      batch to the next; after 2000 it varies from one window to the next,
-      within a stationary segment too, by far more than the default
-      ``threshold``, so that most windows give a change point.
+      one each. The allocation algorithm of the paper instead marks the
+      points around each such window as a transition.
+    - Univariate series: one channel has no partial correlation. The summary
+      of a window is then the precision of that channel after min-max scaling
+      in the window, a fallback that is not in the papers. It follows the
+      shape of the distribution of the values in the window, not their
+      variance, and varies by far more than the default ``threshold`` within
+      a stationary segment, so that most windows give a change point.
 
     TGLAD segments the series given to ``fit``: ``predict(X)`` returns those
     change points when ``X`` has the same values, and otherwise segments ``X``
     with a new fit (new uGLAD models, trained on ``X``), with a warning,
     leaving the fitted attributes unchanged.
+
+    References
+    ----------
+    .. [1] S. Imani and H. Shrivastava, "Are uGLAD? Time will tell!", AALTD
+       workshop at ECML-PKDD, 2023. https://arxiv.org/abs/2303.11647
+    .. [2] H. Shrivastava, U. Chajewska, R. Abraham and X. Chen, "uGLAD:
+       Sparse graph recovery by optimizing deep unrolled networks", 2022.
+       https://arxiv.org/abs/2205.11610
+    .. [3] H. Shrivastava et al., "GLAD: Learning sparse graph recovery",
+       ICLR 2020. https://arxiv.org/abs/1906.00271
     """
 
     _tags = {
@@ -116,16 +200,15 @@ class TGLADDetector(BaseSegmenter):
         "fit_is_empty": False,
         "returns_dense": True,
         "detector_type": "change_point_detection",
-        "python_dependencies": ["torch", "networkx"],
+        "python_dependencies": ["torch"],
         "capability:unsupervised": True,
         "capability:semi_supervised": False,
-        "non_deterministic": True,
     }
 
     _parameter_schema = {
         "window_size": ParamDef(
             constraint=Interval(int, 1, None, Closed.LEFT),
-            description="Number of time steps per uGLAD window.",
+            description="Number of time steps per window.",
             group="windowing",
         ),
         "stride": ParamDef(
@@ -135,7 +218,7 @@ class TGLADDetector(BaseSegmenter):
         ),
         "batch_size": ParamDef(
             constraint=Interval(int, 1, None, Closed.LEFT),
-            description="Windows processed together by the multitask solver.",
+            description="Number of successive windows that share one uGLAD model.",
             group="training",
         ),
         "threshold": ParamDef(
@@ -149,12 +232,12 @@ class TGLADDetector(BaseSegmenter):
         ),
         "epochs": ParamDef(
             constraint=Interval(int, 1, None, Closed.LEFT),
-            description="Number of uGLAD training epochs per batch.",
+            description="Number of training epochs per batch.",
             group="training",
         ),
         "learning_rate": ParamDef(
             constraint=Interval(float, 0, None, Closed.NEITHER),
-            description="Optimiser learning rate.",
+            description="Learning rate of Adam.",
             group="training",
         ),
         "glad_iterations": ParamDef(
@@ -164,18 +247,21 @@ class TGLADDetector(BaseSegmenter):
         ),
         "eval_offset": ParamDef(
             constraint=Interval(float, 0, None, Closed.NEITHER),
-            description="Eigenvalue regularisation for batch covariance.",
+            description="Smallest eigenvalue allowed for a window correlation matrix.",
+        ),
+        "random_state": ParamDef(
+            constraint=Interval(int, 0, None, Closed.LEFT),
+            description="Seed of the initial weights (None uses 0).",
+            group="training",
+            nullable=True,
         ),
         "verbose": ParamDef(
             constraint=HasType((bool,)),
-            description="Print progress information.",
+            description="Print the training loss.",
             ui_hidden=True,
         ),
         "_cross_constraints": [
-            DependsOn(
-                "stride <= window_size",
-                "stride must be <= window_size",
-            ),
+            DependsOn("stride <= window_size", "stride must be <= window_size"),
             DataDependent(
                 "window_size <= n_samples",
                 "Series must have at least window_size samples",
@@ -192,71 +278,73 @@ class TGLADDetector(BaseSegmenter):
         threshold: float = 0.5,
         min_spacing: int | None = None,
         epochs: int = 2000,
-        learning_rate: float = 0.001,
+        learning_rate: float = 1e-3,
         glad_iterations: int = 5,
-        eval_offset: float = 0.1,
+        eval_offset: float = 0.01,
+        random_state: int | None = None,
         verbose: bool = False,
         axis: int = 0,
     ) -> None:
-        self.window_size = int(window_size)
-        self.stride = int(stride)
-        self.batch_size = int(batch_size)
-        self.threshold = float(threshold)
-        self.min_spacing = None if min_spacing is None else int(min_spacing)
-        self.epochs = int(epochs)
-        self.learning_rate = float(learning_rate)
-        self.glad_iterations = int(glad_iterations)
-        self.eval_offset = float(eval_offset)
-        self.verbose = bool(verbose)
-
-        if self.window_size <= 0:
-            raise ValueError("window_size must be a positive integer")
-        if self.stride <= 0:
-            raise ValueError("stride must be a positive integer")
-        if self.batch_size <= 0:
-            raise ValueError("batch_size must be a positive integer")
-        if self.epochs <= 0:
-            raise ValueError("epochs must be a positive integer")
-        if self.glad_iterations <= 0:
-            raise ValueError("glad_iterations must be a positive integer")
-
+        self.window_size = window_size
+        self.stride = stride
+        self.batch_size = batch_size
+        self.threshold = threshold
+        self.min_spacing = min_spacing
+        self.epochs = epochs
+        self.learning_rate = learning_rate
+        self.glad_iterations = glad_iterations
+        self.eval_offset = eval_offset
+        self.random_state = random_state
+        self.verbose = verbose
         super().__init__(axis=axis)
 
-    # ------------------------------------------------------------------
-    # BaseSegmenter hooks
-    # ------------------------------------------------------------------
-
-    def _fit(self, X: np.ndarray, y=None):
-        # a copy: an array modified in place after fit is a new series
-        self._X = X.copy()
-        X2d = self._ensure_2d(X)
-        windows, _ = self._build_windows(X2d)
-        summaries = self._compute_precision_batch(windows)
-
-        change_points = self._scores_to_cps(summaries, X2d.shape[0])
-
-        self._window_summaries = summaries
-        self._change_points = change_points
+    def _fit(self, X, y=None):
+        X = np.array(X, dtype=np.float64)
+        starts = _window_starts(len(X), self.window_size, self.stride)
+        if X.shape[1] == 1:
+            summaries = _single_channel_summaries(
+                X, starts, self.window_size, self.eval_offset
+            )
+        else:
+            summaries = _graph_summaries(self._precisions(X, starts))
+        spacing = self.stride if self.min_spacing is None else self.min_spacing
+        self._X = X
+        self.change_scores_ = _second_differences(summaries)
+        self.change_points_ = _select(
+            self.change_scores_, starts, self.threshold, spacing
+        )
         return self
 
-    def _predict(self, X: np.ndarray):
+    def _precisions(self, X: np.ndarray, starts: np.ndarray) -> np.ndarray:
+        """Precision matrix of each window, from one uGLAD model per batch."""
+        from . import _core
+
+        correlations = _window_correlations(
+            X, starts, self.window_size, self.eval_offset
+        )
+        return np.concatenate(
+            [
+                _core.recover_precisions(
+                    correlations[first : first + self.batch_size],
+                    epochs=self.epochs,
+                    learning_rate=self.learning_rate,
+                    n_iterations=self.glad_iterations,
+                    seed=self.random_state or 0,
+                    verbose=self.verbose,
+                )
+                for first in range(0, len(starts), self.batch_size)
+            ]
+        )
+
+    def _predict(self, X):
         """Return the change points of ``X``.
 
-        Parameters
-        ----------
-        X : np.ndarray
-            The time series. If its values differ from those given to ``fit``,
-            it is segmented with a new fit, with a warning, and the fitted
-            attributes are left unchanged.
-
-        Returns
-        -------
-        np.ndarray
-            The change points of ``X``, sorted in ascending order.
+        If the values of ``X`` differ from those given to ``fit``, ``X`` is
+        segmented with a new fit, with a warning, and the fitted attributes
+        are left unchanged.
         """
-        self._check_is_fitted()
         if np.array_equal(X, self._X):
-            return self._change_points.copy()
+            return self.change_points_.copy()
         warnings.warn(
             "Input data X differs from that given to fit(): segmenting X with "
             "a new fit, without updating the fitted attributes. To store them, "
@@ -265,161 +353,4 @@ class TGLADDetector(BaseSegmenter):
             stacklevel=3,
         )
         # X is already time-major, whatever self.axis
-        return self.clone().fit(X, axis=0)._change_points.copy()
-
-    # ------------------------------------------------------------------
-    # Internal helpers
-    # ------------------------------------------------------------------
-
-    def _ensure_2d(self, X: np.ndarray) -> np.ndarray:
-        if X.ndim == 1:
-            return X[:, np.newaxis]
-        if X.ndim != 2:
-            raise ValueError(
-                "TGLADDetector expects 1D or 2D input arrays after preprocessing."
-            )
-        return X
-
-    def _build_windows(self, X: np.ndarray) -> tuple[list[np.ndarray], list[int]]:
-        n_samples = X.shape[0]
-        if n_samples < self.window_size:
-            raise ValueError(
-                "window_size must not exceed the number of time points. "
-                f"Received window_size={self.window_size}, n_samples={n_samples}."
-            )
-
-        stride = max(self.stride, 1)
-        windows: list[np.ndarray] = []
-        starts: list[int] = []
-        for start in range(0, n_samples - self.window_size + 1, stride):
-            stop = start + self.window_size
-            windows.append(X[start:stop])
-            starts.append(start)
-        # Ensure final tail window is included for coverage
-        if starts[-1] + self.window_size < n_samples:
-            start = n_samples - self.window_size
-            windows.append(X[start:n_samples])
-            starts.append(start)
-        self._window_starts = np.asarray(starts, dtype=int)
-        return windows, starts
-
-    def _get_partial_correlation_sum(self, precision: np.ndarray) -> float:
-        """Compute sum of upper triangle of partial correlation matrix.
-
-        For univariate data (D=1) the partial-correlation matrix has no
-        off-diagonal entries, so we fall back to the scalar precision value.
-        uGLAD min-max scales each window, so this value does not track the
-        variance of the signal, only the shape of the distribution of the
-        window's values (see the Notes of the class).
-        """
-        d = precision.shape[0]
-
-        if d == 1:
-            # Univariate fallback, not in the authors' code: the precision of
-            # the min-max scaled window, blind to a change of scale alone.
-            return float(precision[0, 0])
-
-        # Formula: rho_ij = -p_ij / sqrt(p_ii * p_jj)
-        diag = np.diag(precision)
-        # Outer product to get denominator matrix
-        denom = np.sqrt(np.outer(diag, diag))
-        # Avoid division by zero
-        denom[denom < 1e-10] = 1e-10
-
-        rho = -precision / denom
-
-        # We only care about upper triangle, i < j
-        mask = np.triu(np.ones((d, d), dtype=bool), k=1)
-        weights = rho[mask]
-
-        # Round to 5 decimal places as in original code
-        weights = np.round(weights, 5)
-
-        return float(np.sum(weights))
-
-    def _compute_precision_batch(
-        self, windows: list[np.ndarray]
-    ) -> list[_WindowSummary]:
-        summaries: list[_WindowSummary] = []
-        batch: list[np.ndarray] = []
-
-        for window in windows:
-            batch.append(window)
-            if len(batch) == self.batch_size:
-                summaries.extend(self._run_single_batch(batch))
-                batch = []
-        if batch:
-            summaries.extend(self._run_single_batch(batch))
-
-        # Compute partial correlation sums (W)
-        # This mirrors the 'distance_graph' logic in the original code which sums edge weights.
-        # Since original code uses sparsity=1, all edges are included.
-        W = [self._get_partial_correlation_sum(s.precision) for s in summaries]
-
-        # Compute scores based on 2nd derivative of W
-        # score[k] = |(W_{k+1} - W_k) - (W_k - W_{k-1})|
-        for idx, summary in enumerate(summaries):
-            summary.start = int(self._window_starts[idx])
-            summary.stop = summary.start + self.window_size
-
-            if idx == 0 or idx >= len(summaries) - 1:
-                summary.score = 0.0
-            else:
-                diff_next = W[idx + 1] - W[idx]
-                diff_prev = W[idx] - W[idx - 1]
-                summary.score = abs(diff_next - diff_prev)
-
-        return summaries
-
-    def _run_single_batch(self, batch: list[np.ndarray]) -> list[_WindowSummary]:
-        ensure_vendor_imports()  # torch is optional: checked at construction
-        from .vendor.uGLAD.uglad import uGLAD_multitask
-
-        model = uGLAD_multitask()
-        model.fit(
-            batch,
-            eval_offset=self.eval_offset,
-            centered=False,
-            epochs=self.epochs,
-            lr=self.learning_rate,
-            L=self.glad_iterations,
-            verbose=self.verbose,
-        )
-        precisions = model.precision_
-        return [
-            _WindowSummary(start=0, stop=0, precision=precision, score=0.0)
-            for precision in precisions
-        ]
-
-    def _scores_to_cps(
-        self, summaries: list[_WindowSummary], n_samples: int
-    ) -> np.ndarray:
-        change_points: list[int] = []
-        min_spacing = self.min_spacing or self.stride
-        last_cp = -np.inf
-        for summary in summaries:
-            if summary.score < self.threshold:
-                continue
-            cp = min(summary.start, n_samples - 1)
-            if cp - last_cp >= min_spacing:
-                change_points.append(int(cp))
-                last_cp = cp
-        return np.asarray(sorted(set(change_points)), dtype=int)
-
-    # ------------------------------------------------------------------
-    # Public diagnostics
-    # ------------------------------------------------------------------
-
-    @property
-    def change_points_(self) -> np.ndarray:
-        """Return change points detected during :meth:`fit`."""
-
-        self._check_is_fitted()
-        return self._change_points.copy()
-
-    @property
-    def change_scores_(self) -> np.ndarray:
-        """Score of each window (0 for the first and the last)."""
-
-        self._check_is_fitted()
-        return np.asarray([summary.score for summary in self._window_summaries])
+        return self.clone().fit(X, axis=0).change_points_

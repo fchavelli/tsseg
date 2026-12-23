@@ -112,14 +112,12 @@ KNOWN_FAILURES: dict[str, str] = {
         "the shift at 700 scores at the level of the noise"
     ),
     "TGLADDetector": (
-        "unsupervised, with the suite's window_size=100, stride=50, "
-        "epochs=100: F1 0.40 to 0.80 over eight torch seeds, change points at "
-        "350-400 and 750-800, where batches of windows meet; [128, 256, 384] "
-        "with the defaults, every window that has a score. On a univariate "
-        "series the summary of a window is the precision of its min-max "
-        "scaled channel: after 100 epochs it follows the training of each "
-        "batch, after 2000 it varies from window to window by far more than "
-        "threshold"
+        "unsupervised, every window that has a score, with the suite's "
+        "windows and with the defaults ([128, 256, 384]): the summary of a "
+        "univariate window is the precision of its min-max scaled channel, "
+        "which varies from window to window by far more than threshold, and "
+        "the papers have no univariate variant. On the two-channel series, "
+        "with the suite's windows, [200, 250, 650, 700] (F1 0.67)"
     ),
     # --- state detectors -----------------------------------------------
     "ClapDetector": (

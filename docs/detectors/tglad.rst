@@ -8,44 +8,51 @@ Description
 
 tGLAD segments multivariate time series by tracking the evolution of
 conditional independence (CI) graphs over time.  A sliding window converts the
-series into overlapping intervals; the uGLAD sparse graph recovery model
-(multitask mode) recovers a precision matrix (CI graph) for each interval
-simultaneously.  Following the authors' code, the score of a window is the
-absolute second difference, across windows, of the sum of its partial
-correlations (for a univariate series, tsseg uses the precision of the single
-channel).  In place of the allocation algorithm of the paper, tsseg returns the
-start of each window whose score reaches ``threshold``, keeping change points
-at least ``min_spacing`` apart.
+series into overlapping intervals.  For each interval, uGLAD estimates a
+precision matrix :math:`\Theta`, whose partial correlations
+:math:`-\Theta_{pq} / \sqrt{\Theta_{pp} \Theta_{qq}}` are the edges of the CI
+graph.  The score of a window is the absolute second difference, across
+windows, of the sum of its partial correlations.  In place of the allocation
+algorithm of the paper, tsseg returns the start of each window whose score
+reaches ``threshold``, keeping change points at least ``min_spacing`` apart.
 
-Each batch of windows trains a new uGLAD model, and uGLAD scales each channel
-of each window to :math:`[0, 1]` (min-max) first.  What to expect:
+uGLAD unrolls the alternating minimisation of the graphical lasso into a small
+network: ``glad_iterations`` closed-form updates of :math:`\Theta`, each
+followed by a soft threshold.  The threshold of each entry and the quadratic
+penalty of each iteration are the outputs of two networks of a few units.
+Each batch of ``batch_size`` successive windows trains one such model, without
+labels, to minimise the mean over its windows of
+:math:`-\log\det\Theta + \langle S, \Theta \rangle`, where :math:`S` is the
+correlation matrix of the window.  What to expect:
 
-- **Training length.**  GLAD shrinks the off-diagonal entries of the precision
-  matrix by a soft threshold that it learns.  After too few epochs, this
-  threshold can set every partial correlation of a window to zero; when it
-  does so in every window, all scores are 0 and no change point is found.
-  With 100 epochs, this happened on a two-channel series with two clear mean
-  shifts, and on 96 to 100 % of the windows of the first three MoCap trials
-  (four channels, default ``window_size``).  ``epochs`` is therefore 2000 by
-  default, as in the authors' code; training takes about 20 times longer
-  than with 100.
-- **Several change points per transition.**  The windows around a transition
-  can each reach ``threshold`` and give a change point at their start.  The
-  authors' code instead marks the ``window_size`` points on each side of each
-  such window as a transition, so that the marked intervals merge.
-- **Univariate series.**  Without partial correlations, the summary of a
-  window is the precision of its single channel, a fallback that is not in
-  the authors' code.  Because of the min-max scaling, it does not follow the
-  variance of the signal, only the shape of the distribution of the window's
-  values; after 2000 epochs it varies from one window to the next, within a
-  stationary segment too, by far more than the default ``threshold``, so
-  that most windows give a change point.
+- **Training length.**  This loss has no sparsity penalty: its minimum is the
+  inverse of :math:`S`.  The thresholds of the network shrink the partial
+  correlations at first, then less and less.  On the first MoCap trial (four
+  channels, default windows), they reach 51 % of their limit after 100 epochs,
+  85 % after 1000 and 97 % with the default 2000.  Fewer epochs thus give
+  smaller scores, and ``threshold`` must follow.
+- **Several change points per transition.**  The sum of partial correlations
+  moves while the window slides over a transition, and the score is high where
+  this move starts and stops: up to one ``window_size`` before the transition.
+  Each of these windows can give a change point.  The allocation algorithm of
+  the paper instead marks the points around each such window as a transition,
+  so that the marked intervals merge.
+- **Changes of mean.**  A shift that leaves the correlations unchanged is seen
+  only by the windows that straddle it, where it correlates the channels that
+  shift together.
+- **Univariate series.**  One channel has no partial correlation.  The summary
+  of a window is then the precision of that channel after min-max scaling in
+  the window, a fallback that is not in the papers (tGLAD leaves univariate
+  series to future work).  It follows the shape of the distribution of the
+  values in the window, not their variance: on 20,000 points of white noise,
+  with ``window_size=100`` and ``stride=50``, 94 % of the windows reach the
+  default ``threshold``.  Prefer another detector for a univariate series.
 
 | **Type:** change point detection
 | **Supervision:** fully unsupervised
 | **Scope:** multivariate; univariate accepted (fallback summary, see above)
 | **Complexity:** :math:`O(d^{3}\,n)` per training epoch
-| **Requires:** PyTorch, networkx
+| **Requires:** PyTorch
 
 .. note::
 
@@ -68,15 +75,15 @@ Parameters
    * - ``window_size``
      - int
      - ``512``
-     - Time steps per uGLAD window.
+     - Time steps per window.
    * - ``stride``
      - int
      - ``128``
-     - Step between successive windows.
+     - Step between successive windows; the last one ends with the series.
    * - ``batch_size``
      - int
      - ``8``
-     - Windows processed together by the multitask solver.
+     - Successive windows that share one uGLAD model.
    * - ``threshold``
      - float
      - ``0.5``
@@ -88,23 +95,29 @@ Parameters
    * - ``epochs``
      - int
      - ``2000``
-     - uGLAD training epochs per batch (2000 in the authors' code).
+     - Training epochs per batch.
    * - ``learning_rate``
      - float
      - ``0.001``
-     - Optimiser learning rate.
+     - Learning rate of Adam.
    * - ``glad_iterations``
      - int
      - ``5``
      - Unrolled GLAD iterations.
    * - ``eval_offset``
      - float
-     - ``0.1``
-     - Eigenvalue regularisation for batch covariance.
+     - ``0.01``
+     - Smallest eigenvalue allowed for the correlation matrix of a window; the
+       diagonal is raised when it is lower.
+   * - ``random_state``
+     - int / None
+     - ``None``
+     - Seed of the initial weights; ``None`` uses 0, so that the detector is
+       deterministic by default.
    * - ``verbose``
      - bool
      - ``False``
-     - Print progress information.
+     - Print the training loss and the runtime.
    * - ``axis``
      - int
      - ``0``
@@ -120,15 +133,27 @@ Usage
    detector = TGLADDetector(window_size=256, stride=64, threshold=0.4)
    change_points = detector.fit_predict(X)
 
-**Implementation:** Re-coding, with NumPy, of the scoring in ``main.py`` of the
-authors' repository (`Harshs27/tGLAD <https://github.com/Harshs27/tGLAD>`_),
-around the uGLAD multitask solver of that repository, vendored in
-``tsseg/algorithms/tglad/vendor/uGLAD/`` (imports made relative).  uGLAD is
-under the uGLAD Non-Commercial License, which allows non-commercial use only; a
-copy is in ``tsseg/algorithms/tglad/vendor/LICENSE``.  *Origin: wrapper around
-vendored third-party code.*
+**Implementation:** Written for tsseg in PyTorch and NumPy from the equations
+of the three papers below, without the authors' code: the GLAD cell (GLAD,
+eq. 6 to 8 and Algorithm 1; network sizes of the uGLAD paper, Section 7.1), the
+multitask loss (uGLAD, eq. 5 and 7) and the scores (tGLAD, steps C1 and C2).
+Choices the papers leave open: each window enters as a correlation matrix,
+which makes the result independent of the unit of each channel; each pair of
+channels counts once in the sums, where the paper counts it twice; the initial
+weights are drawn by the Xavier uniform rule, with zero biases; the
+gradient of the matrix square root is taken in closed form in the eigenbasis.
+With constant penalties, the updates reproduce the graphical lasso of
+scikit-learn.  Up to version 0.5.3, tsseg bundled the authors' uGLAD solver;
+see the :doc:`changelog </changelog>` for what changed.  *Origin: new code.*
 
-**Reference:** Imani & Shrivastava (2023), *Are uGLAD?  Time will tell!*
+**References:**
+
+- Imani & Shrivastava (2023), `Are uGLAD?  Time will tell!
+  <https://arxiv.org/abs/2303.11647>`_
+- Shrivastava, Chajewska, Abraham & Chen (2022), `uGLAD: Sparse graph recovery
+  by optimizing deep unrolled networks <https://arxiv.org/abs/2205.11610>`_
+- Shrivastava et al. (2020), `GLAD: Learning sparse graph recovery
+  <https://arxiv.org/abs/1906.00271>`_, ICLR
 
 API reference
 -------------

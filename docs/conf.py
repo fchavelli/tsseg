@@ -114,7 +114,6 @@ autodoc_mock_imports = [
     "claspy",
     "keras",
     "keras_tcn",
-    "networkx",
     "numba",
     "pmdarima",
     "prophet",
