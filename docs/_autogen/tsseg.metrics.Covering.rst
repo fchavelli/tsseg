@@ -4,20 +4,6 @@
 .. currentmodule:: tsseg.metrics
 
 .. autoclass:: Covering
-
-   
-   .. automethod:: __init__
-
-   
-   .. rubric:: Methods
-
-   .. autosummary::
-   
-      ~Covering.__init__
-      ~Covering.compute
-   
-   
-
-   
-   
-   
+   :members:
+   :inherited-members:
+   :show-inheritance:

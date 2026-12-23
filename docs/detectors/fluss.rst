@@ -125,7 +125,6 @@ Keogh (2017, 2019), *Domain Agnostic Online Semantic Segmentation*, ICDM / DMKD.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.fluss.detector
+.. autoclass:: tsseg.algorithms.FLUSSDetector
    :members:
    :show-inheritance:
-   :undoc-members:

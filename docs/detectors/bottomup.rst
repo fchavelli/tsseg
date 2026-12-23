@@ -115,7 +115,6 @@ is done first, on both backends.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.bottomup.detector
+.. autoclass:: tsseg.algorithms.BottomUpDetector
    :members:
    :show-inheritance:
-   :undoc-members:

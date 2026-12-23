@@ -148,7 +148,6 @@ the paper's figure does not separate).
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.l1tf.detector
+.. autoclass:: tsseg.algorithms.TrendFilteringDetector
    :members:
    :show-inheritance:
-   :undoc-members:

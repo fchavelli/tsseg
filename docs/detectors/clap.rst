@@ -125,7 +125,6 @@ API reference
    :show-inheritance:
    :undoc-members:
 
-.. automodule:: tsseg.algorithms.clap.clap_detector
+.. autoclass:: tsseg.algorithms.ClapDetector
    :members:
    :show-inheritance:
-   :undoc-members:

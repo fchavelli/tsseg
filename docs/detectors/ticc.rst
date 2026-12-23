@@ -118,10 +118,9 @@ Covariance-Based Clustering of Multivariate Time Series Data*, KDD.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.ticc.detector
+.. autoclass:: tsseg.algorithms.TiccDetector
    :members:
    :show-inheritance:
-   :undoc-members:
 
 .. automodule:: tsseg.algorithms.ticc.ticc
    :members:

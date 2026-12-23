@@ -4,20 +4,6 @@
 .. currentmodule:: tsseg.metrics
 
 .. autoclass:: AdjustedRandIndex
-
-   
-   .. automethod:: __init__
-
-   
-   .. rubric:: Methods
-
-   .. autosummary::
-   
-      ~AdjustedRandIndex.__init__
-      ~AdjustedRandIndex.compute
-   
-   
-
-   
-   
-   
+   :members:
+   :inherited-members:
+   :show-inheritance:

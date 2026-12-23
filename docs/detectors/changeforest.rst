@@ -156,3 +156,10 @@ package, which match the paper's main simulations.
 
 **Reference:** Londschien, Bühlmann and Kovács (2023), *Random Forests for
 Change Point Detection*, Journal of Machine Learning Research 24(216).
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.ChangeForestDetector
+   :members:
+   :show-inheritance:

@@ -306,6 +306,10 @@ module installed by an extra not yet in ``EXTRAS``
 (``tsseg/algorithms/_dependencies.py``) is added there, so that the error
 message names the extra.
 
+The page of the detector, ``docs/detectors/<name>.rst``, ends with an "API
+reference" section that holds ``.. autoclass:: tsseg.algorithms.<Name>Detector``.
+The documentation build fails when a public class or function has no entry.
+
 Reproduction tests
 ^^^^^^^^^^^^^^^^^^
 

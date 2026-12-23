@@ -235,3 +235,10 @@ https://proceedings.neurips.cc/paper/2021/hash/c348616cd8a86ee661c7c98800678fad-
 
 Agarwal, A., Alomar, A. and Shah, D. (2020). On multivariate singular
 spectrum analysis and its variants. arXiv:2006.13448.
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.MSSADetector
+   :members:
+   :show-inheritance:

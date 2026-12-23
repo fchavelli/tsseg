@@ -147,7 +147,6 @@ estimation for robust distribution comparison*, Neural Computation 25(5).
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.rulsif.detector
+.. autoclass:: tsseg.algorithms.RuLSIFDetector
    :members:
    :show-inheritance:
-   :undoc-members:

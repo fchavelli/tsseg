@@ -167,3 +167,10 @@ References
 Keriven, N., Garreau, D. and Poli, I. (2020). NEWMA: a new method for
 scalable model-free online change-point detection. *IEEE Transactions on
 Signal Processing*, 68, 3168–3179. https://arxiv.org/abs/1805.08061
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.NEWMADetector
+   :members:
+   :show-inheritance:

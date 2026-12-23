@@ -203,7 +203,6 @@ large networks*, J. Stat. Mech. (Louvain).
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.laplacian.detector
+.. autoclass:: tsseg.algorithms.LaplacianDetector
    :members:
    :show-inheritance:
-   :undoc-members:

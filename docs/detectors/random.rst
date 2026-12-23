@@ -100,7 +100,6 @@ reproduces the segmentation when fitting a series of the same length.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.random.detector
+.. autoclass:: tsseg.algorithms.RandomDetector
    :members:
    :show-inheritance:
-   :undoc-members:

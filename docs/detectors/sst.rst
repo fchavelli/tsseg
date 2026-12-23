@@ -148,7 +148,6 @@ change point detection*, IEEE Access 13.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.sst.detector
+.. autoclass:: tsseg.algorithms.SSTDetector
    :members:
    :show-inheritance:
-   :undoc-members:

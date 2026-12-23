@@ -383,7 +383,6 @@ Variational Inference for Switching Nonlinear Dynamical Systems*, ICML.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.snlds.detector
+.. autoclass:: tsseg.algorithms.SNLDSDetector
    :members:
    :show-inheritance:
-   :undoc-members:

@@ -204,3 +204,10 @@ Series B*, 84(1), 234–266. doi:10.1111/rssb.12447.
 Chen, Y., Wang, T. and Samworth, R. J. (2020). ocd: High-Dimensional
 Multiscale Online Changepoint Detection. R package version 1.1.
 https://CRAN.R-project.org/package=ocd.
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.OCDDetector
+   :members:
+   :show-inheritance:

@@ -117,10 +117,9 @@ series segmentation*, DMKD.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.clap.clasp_detector
+.. autoclass:: tsseg.algorithms.ClaspDetector
    :members:
    :show-inheritance:
-   :undoc-members:
 
 .. automodule:: tsseg.algorithms.clap.clasp_knn
    :show-inheritance:

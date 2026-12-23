@@ -117,7 +117,6 @@ Statistician.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.prophet.detector
+.. autoclass:: tsseg.algorithms.ProphetDetector
    :members:
    :show-inheritance:
-   :undoc-members:
