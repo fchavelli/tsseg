@@ -251,3 +251,55 @@ def test_single_column_base_with_given_shift_and_threshold():
 def test_schema_rejects(params):
     with pytest.raises(ValueError):
         MSSADetector(**params).update(np.zeros(5))
+
+
+def _standardise(X, start, T0):
+    base = X[start : start + T0]
+    return (X - base.mean(axis=0)) / base.std(axis=0)
+
+
+@pytest.mark.parametrize("moving", [False, True])
+def test_normalize_standardises_each_run_on_its_first_base(moving):
+    X = _shapes(channels=3) * [1.0, 50.0, 0.02] + [0.0, 1e3, -5.0]
+    T0, params = 120, {"base_size": 120, "lag": 10, "moving_window": moving}
+    trace, times = _stream_trace(MSSADetector(normalize=True, **params), X)
+    assert len(times) >= 2
+    # Each run is the unnormalised detector on the series standardised on the
+    # base of that run.
+    for start, stop in zip([0, *times], [*times, len(X)], strict=True):
+        if stop - start <= T0:
+            continue
+        Y = _standardise(X, start, T0)[start:stop]
+        expected, _ = _stream_trace(MSSADetector(**params), Y)
+        np.testing.assert_allclose(trace[start:stop], expected, atol=1e-9, rtol=1e-6)
+
+
+def test_normalize_ignores_the_units_of_the_channels():
+    X = _shapes(channels=2)
+    Y = X * [1e4, 1e-3] + [7.0, -300.0]
+    detect = MSSADetector(base_size=120, normalize=True).fit_predict
+    found = detect(X)
+    assert found.size
+    np.testing.assert_array_equal(detect(Y), found)
+
+
+def test_normalize_finds_a_change_in_a_small_channel():
+    """The noise of a channel on a large scale hides it without normalize."""
+    rng = np.random.default_rng(0)
+    t = np.arange(1200)
+    small = np.where(t < 600, np.sin(t / 8), np.sin(t / 2.5))
+    X = np.column_stack([small, np.sin(t / 8)])
+    X = (X + 0.05 * rng.standard_normal(X.shape)) * [1.0, 1e3]
+    plain = MSSADetector(rank=2).fit_predict(X)
+    normalised = MSSADetector(rank=2, normalize=True).fit_predict(X)
+    assert not np.any((plain >= 600) & (plain < 700))
+    assert np.any((normalised >= 600) & (normalised < 700))
+
+
+@pytest.mark.parametrize("value", [0.0, 0.1, 1e6])
+def test_normalize_with_a_constant_channel(value):
+    X = np.column_stack([_shapes()[:, 0], np.full(1200, value)])
+    alone = MSSADetector(base_size=120, normalize=True).fit_predict(X[:, :1])
+    # The constant channel adds no distance; the energy rule sees zeros.
+    both = MSSADetector(base_size=120, normalize=True).fit_predict(X)
+    np.testing.assert_array_equal(both, alone)

@@ -87,6 +87,10 @@ New
   ``list_detectors(detector_type="state_detection", available=True)``. It
   imports no detector and no optional dependency. See
   :ref:`choosing a detector <list-detectors>`.
+* ``MSSADetector`` gains ``normalize`` (default ``False``, outputs unchanged):
+  ``True`` standardises each channel on the first base matrix of each run, so
+  that channels in different units weigh the same in the distance. The paper
+  does not describe this step.
 
 Detector corrections
 ~~~~~~~~~~~~~~~~~~~~
