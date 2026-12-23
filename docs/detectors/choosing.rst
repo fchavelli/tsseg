@@ -2,8 +2,8 @@ Choosing a detector
 ===================
 
 Four questions narrow the choice. The tables at the end of this page answer
-them for every detector; they are generated from the tags and constructors of
-the code when this documentation is built.
+them for every detector, and so does ``tsseg.list_detectors`` from Python (see
+:ref:`list-detectors`); both follow the tags and constructors of the code.
 
 1. **Change points or states?** A change point detector returns where the
    behaviour of the series changes (sorted indices). A state detector returns
@@ -88,6 +88,40 @@ column *TSB-SEG* were not evaluated by the benchmark. In that column, *main*
 marks the main pool, run on every series and ranked, and *extended* the
 methods that cannot run on every series. Every run of the benchmark is
 published (CC BY 4.0) in its repository.
+
+.. _list-detectors:
+
+From Python
+-----------
+
+:func:`tsseg.list_detectors` answers the same questions in code. It imports no
+detector and no optional dependency. For the state detectors that accept
+several channels and run on this machine:
+
+.. code-block:: python
+
+   import tsseg
+
+   found = tsseg.list_detectors(
+       detector_type="state_detection", multivariate=True, available=True
+   )
+   for info in found:
+       print(info["name"], info["guided_by"])
+
+   detector_class = getattr(tsseg.algorithms, found[0]["name"])
+
+What to install for the others:
+
+.. code-block:: python
+
+   for info in tsseg.list_detectors(available=False):
+       print(info["name"], f"tsseg[{','.join(info['extras'])}]")
+
+The records are plain dictionaries: ``json.dumps(tsseg.list_detectors())``
+exports them, and ``pandas.DataFrame(tsseg.list_detectors())`` makes a table.
+They also hold ``RandomDetector``, a baseline that the tables below leave out.
+
+.. autofunction:: tsseg.list_detectors
 
 Offline change point detectors
 ------------------------------

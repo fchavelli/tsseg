@@ -76,6 +76,17 @@ Breaking changes and migration
   an earlier version must be fitted again. Versions up to 0.5.3 keep the
   solver under its own license.
 
+New
+~~~
+
+* ``tsseg.list_detectors`` lists the public detectors and what each one
+  accepts: task, online mode, channels, unsupervised or guided mode and the
+  parameters that guide it, optional modules and the extras that install them.
+  Its filters combine, as in
+  ``list_detectors(detector_type="state_detection", available=True)``. It
+  imports no detector and no optional dependency. See
+  :ref:`choosing a detector <list-detectors>`.
+
 Detector corrections
 ~~~~~~~~~~~~~~~~~~~~
 

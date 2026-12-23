@@ -62,7 +62,8 @@ Record user-visible changes under **Unreleased** in `docs/changelog.rst`.
 When adding a detector, follow the
 [detector and test requirements](https://fchavelli.github.io/tsseg/guides/contributing.html#algorithm-test-suite):
 use the common estimator interface, export it in `tsseg.algorithms.__all__`,
-document its parameters and dependencies, and add its documentation page.
+run `make catalog`, document its parameters and dependencies, and add its
+documentation page.
 Document the origin of any adapted or vendored implementation and preserve its
 license and attribution notices. Only contribute third-party code with a
 license compatible with the project.

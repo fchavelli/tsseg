@@ -30,6 +30,12 @@ def data() -> None:
     assert_type(tsseg.load_mocap("01"), tuple[np.ndarray, np.ndarray])
 
 
+def catalog() -> None:
+    offline = tsseg.list_detectors(detector_type="state_detection", online=False)
+    assert_type(offline[0]["name"], str)
+    assert_type(offline[0]["guided_by"], list[str])
+
+
 def detectors(X: np.ndarray, y: np.ndarray) -> None:
     """The methods that return the detector keep its class."""
     detector = PeltDetector(penalty=10.0)
