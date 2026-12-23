@@ -22,8 +22,9 @@ m = 2,670) and the values of Figure 10 (``forgetting_factor=0.00606``,
 ``n_features=3457``). The data is the paper's synthetic generator: no
 download.
 
-Result (2026-12-04): defaults 0.10 false alarm per change, delay 81.1 points,
-no missed change; Figure 10 values 0.12, 53.7, none. Delays are of the
+Result (2026-12-23, ``min_distance`` at its default): defaults 0.04 false
+alarm per change, delay 81.1 points, no missed change; Figure 10 values 0.04,
+53.7, none (0.10 and 0.12 false alarm with ``min_distance=0``). Delays are of the
 order of the paper's (90); false alarms and missed changes are fewer, which
 the unstated mixture parameters can explain (changes of means of scale 10
 are large; the median trick gives a bandwidth of about 132 here, 200.15 in

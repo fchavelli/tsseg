@@ -12,7 +12,8 @@ Unreleased
 Upgrading from 0.5.3: this release removes APIs deprecated since 0.3.0,
 0.3.1 and 0.5.0. Code that runs on 0.5.3 without a ``FutureWarning`` from
 them is unaffected. The outputs of the remaining detectors are unchanged,
-except for ``TGLADDetector`` and some ``TiccDetector`` fits (see below). The deprecations of 0.5.2
+except for ``TGLADDetector``, some ``TiccDetector`` fits and the online
+detectors listed under *Detector corrections*. The deprecations of 0.5.2
 (``DynpDetector(semi_supervised=...)``, ``tsseg.data.datasets.fetch_dataset``
 and its module constants) and the inactive parameters that warn at ``fit``
 stay for at least one more release.
@@ -90,6 +91,14 @@ New
 Detector corrections
 ~~~~~~~~~~~~~~~~~~~~
 
+* ``NEWMADetector`` no longer repeats its alarm each time the statistic crosses
+  the threshold again. The new parameter ``min_distance`` drops an alarm that
+  comes less than that many points after the previous one; its default is
+  ``window_size // 2``, and ``min_distance=0`` gives the 0.5.3 outputs. On
+  white noise, the defaults go from about 14 alarms per 1,000 points to 3. On
+  the synthetic stream of the paper, false alarms go from 0.10 to 0.04 per
+  change, with the same delay and no missed change. A change that closely
+  follows a false alarm can now be missed.
 * ``TSCP2Detector`` compiles its training step instead of running it eagerly.
   A step is about 2.5 times faster on a CPU (4,000 points, 6 channels, 4
   threads), after a few seconds of compilation at each fit. The computation is

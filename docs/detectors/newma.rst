@@ -32,8 +32,9 @@ the mean and standard deviation of :math:`S_t^2`.
 The forgetting factors follow from ``window_size`` by the paper's heuristic,
 the number of features from the forgetting factors, and the kernel bandwidth
 from the warm-up points (median trick). An event is emitted at the first
-point of each excursion above the threshold, at its detection time: NEWMA
-does not estimate where a change starts.
+point of each excursion above the threshold, at its detection time (NEWMA
+does not estimate where a change starts), unless it comes less than
+``min_distance`` points after the previous event.
 
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
@@ -86,6 +87,11 @@ Parameters
      - ``1.64``
      - Coefficient :math:`a` of the adaptive threshold (the paper's
        example)
+   * - ``min_distance``
+     - ``None``
+     - Alarms less than ``min_distance`` points after the previous one are
+       dropped as repeated reports of the same change; ``None``:
+       ``window_size // 2``, ``0``: none is dropped
    * - ``random_state``
      - ``None``
      - Seed of the random frequencies
@@ -116,9 +122,9 @@ Usage
 The adaptive threshold targets 5% of the points above it if :math:`S_t^2`
 were Gaussian, the paper's heuristic (it is closer to a weighted chi-square):
 on univariate white noise, about 8.5% are above it, and the defaults emit
-about 13 events per 1,000 points after the warm-up (``threshold_coef=3``:
-about 4). The threshold also learns from the changes of the stream: on a re-creation of
-the paper's synthetic stream, with a change every 2,000 points, it emits 0.1
+about 3 events per 1,000 points after the warm-up (``threshold_coef=3``:
+about 1.4), and about 14 with ``min_distance=0``. The threshold also learns from the changes of the stream: on a re-creation of
+the paper's synthetic stream, with a change every 2,000 points, it emits 0.04
 false alarm per change. Raising ``threshold_coef`` increases the adaptive
 cutoff. For an alarm budget, count the alarms at your warm-up length and
 horizon as described in :ref:`online-threshold`. The
@@ -141,7 +147,8 @@ Implementation notes
   :math:`\alpha`, which the paper does not give, defaults to
   :math:`\lambda`.
 - The paper flags every point above the threshold; here an event is emitted
-  where the flags start.
+  where the flags start. A statistic close to the threshold crosses it many
+  times, hence ``min_distance`` (tsseg's choice).
 - The heuristic of Section 3.3, as written, gives
   :math:`\Lambda^\star = 0.00811` for :math:`B = 250`; the paper's Figure 10
   reports 0.00606 (and :math:`m = 3457`) for the same window.
@@ -150,8 +157,8 @@ Implementation notes
   distribution).
 - Reproduction (``tests/reproduction/test_newma_synthetic.py``), on the
   paper's synthetic Gaussian mixture stream (Section 6.2, 50 changes, its
-  unstated parameters chosen): defaults 0.10 false alarm per change, delay
-  81 points, no missed change; values of Figure 10: 0.12, 54, none. The
+  unstated parameters chosen): defaults 0.04 false alarm per change, delay
+  81 points, no missed change; values of Figure 10: 0.04, 54, none. The
   paper's Figure 11(a) shows about 1.9, 90 and 0.4% for NEWMA-RFF.
 
 References

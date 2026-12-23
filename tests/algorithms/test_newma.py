@@ -111,7 +111,11 @@ def test_default_values_for_the_paper_window():
 def test_statistic_threshold_and_events_match_the_algorithms(threshold, d):
     X = _shifts(seed=d, d=d)
     det = NEWMADetector(
-        window_size=40, n_warmup=100, threshold=threshold, random_state=3
+        window_size=40,
+        n_warmup=100,
+        threshold=threshold,
+        min_distance=0,
+        random_state=3,
     )
     stats, events = [], []
     for x in X:
@@ -164,6 +168,23 @@ def test_detects_mean_and_variance_changes():
         assert np.any((times >= cp) & (times < cp + 200)), times
 
 
+@pytest.mark.parametrize("min_distance", [None, 25])
+def test_repeated_alarms_are_dropped(min_distance):
+    X = _shifts(seed=8, n=1500, d=1)
+    params = {"window_size": 100, "random_state": 0}
+    every = NEWMADetector(min_distance=0, **params).update(X)
+    det = NEWMADetector(min_distance=min_distance, **params)
+    blocks = [det.update(X[i : i + 37]) for i in range(0, len(X), 37)]
+    events = np.concatenate(blocks)
+    gap = 50 if min_distance is None else min_distance
+    kept = []
+    for event in every:
+        if not kept or event["position"] - kept[-1]["position"] >= gap:
+            kept.append(event)
+    np.testing.assert_array_equal(events, np.array(kept))
+    assert 0 < len(events) < len(every)
+
+
 def test_random_state_and_non_deterministic_tag():
     X = _shifts(seed=7, d=2)
     a = NEWMADetector(window_size=40, random_state=1).predict(X)
@@ -200,6 +221,7 @@ def test_invalid_forgetting_factor_for_the_window():
         {"adaptive_rate": 0.0},
         {"threshold_coef": -1.0},
         {"bandwidth": 0.0},
+        {"min_distance": -1},
     ],
 )
 def test_invalid_parameters(params):
