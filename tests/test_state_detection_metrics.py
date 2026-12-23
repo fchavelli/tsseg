@@ -486,6 +486,18 @@ class TestWeightedNormalizedMutualInformation:
             two_states, two_states, weights
         ) == pytest.approx(1.0)
 
+    def test_custom_distance_function(self):
+        """With equal weights, the weighted scores are the unweighted ones."""
+        y_true, y_pred = np.repeat([0, 1], 10), np.repeat([0, 1], [8, 12])
+        wnmi = WeightedNormalizedMutualInformation(distance_func=np.ones_like)
+        assert wnmi(y_true, y_pred)["score"] == pytest.approx(
+            normalized_mutual_info_score(y_true, y_pred)
+        )
+        wari = WeightedAdjustedRandIndex(distance_func=np.ones_like)
+        assert wari(y_true, y_pred)["score"] == pytest.approx(
+            adjusted_rand_score(y_true, y_pred)
+        )
+
     def test_unknown_average_method(self):
         with pytest.raises(ValueError, match="average_method"):
             WeightedNormalizedMutualInformation(average_method="median").compute(

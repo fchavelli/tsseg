@@ -102,6 +102,15 @@ minutes. It does not run the detectors that are slow to train or compile
 (``SLOW_DETECTORS`` in ``tests/algorithms/conftest.py``): for these, use the
 selection above. The CI runs the slow tests too.
 
+To see which lines and branches a selection leaves out, add ``--cov``:
+
+.. code-block:: bash
+
+    pytest --cov --cov-report=term-missing:skip-covered tests/test_metrics.py
+
+Code that numba compiles is reported as not run, even when it was. To find what
+a test should check, prefer a wrong input or a broken detector to a missing line.
+
 The general suite can skip tests for missing optional dependencies.
 A separate workflow runs on pull requests that touch the package, tests,
 dependency declarations or the workflow itself. It also runs on manual

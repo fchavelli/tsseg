@@ -61,6 +61,11 @@ def test_scored_intervals_are_validated_and_touching_ones_merged() -> None:
     for bad in ([], [(3, 3)], [(-1, 2)], [(0, 11)], [(4, 6), (0, 2)], [(0, 5), (4, 8)]):
         with pytest.raises(ValueError):
             _check_intervals(bad, 10)
+    for bad in ([(0, 3, 5)], [4], [(0, 5), None]):
+        with pytest.raises(ValueError, match=r"sequence of \(start, end\) pairs"):
+            _check_intervals(bad, 10)
+    with pytest.raises(ValueError, match="one-dimensional"):
+        scored_islands([[0], [1]])
 
 
 @pytest.mark.parametrize("seed", range(5))
