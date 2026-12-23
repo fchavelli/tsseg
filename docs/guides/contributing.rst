@@ -337,6 +337,21 @@ warning is an error, and writes the HTML pages to ``docs/_build/html``:
 It rereads every source file (``-E``), so that a rebuild in an existing
 directory reports the warnings of unchanged files, as the fresh CI build does.
 
+The notebooks of ``examples/notebooks`` are stored with their outputs, so that
+they can be read on GitHub. ``tests/test_notebooks.py`` runs their code and
+fails when they print something else than the stored text. Run them again after
+such a change, in an environment that contains only tsseg and these tools:
+
+.. code-block:: bash
+
+    pip install . matplotlib nbconvert ipykernel
+    jupyter nbconvert --to notebook --execute --inplace \
+        --ExecutePreprocessor.record_timing=False examples/notebooks/*.ipynb
+
+Colab installs the latest release from PyPI, and so does Binder, from
+``.binder/requirements.txt``. A notebook can only use what that release
+contains.
+
 Packaging
 ---------
 

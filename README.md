@@ -202,6 +202,15 @@ python -m examples.gallery.jekyll
 python -m examples.gallery.run_all --output /tmp/tsseg-gallery
 ```
 
+Two notebooks run in the browser, with nothing to install:
+
+- **Three questions about one time series**: change points, states and online alarms on simulated sensors.<br>
+  [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fchavelli/tsseg/blob/main/examples/notebooks/three_questions.ipynb)
+  [![Open in Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/fchavelli/tsseg/main?labpath=examples%2Fnotebooks%2Fthree_questions.ipynb)
+- **Storm surge at a tide gauge**: the same questions on hourly sea levels around Hurricane Sandy.<br>
+  [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fchavelli/tsseg/blob/main/examples/notebooks/tide_gauge.ipynb)
+  [![Open in Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/fchavelli/tsseg/main?labpath=examples%2Fnotebooks%2Ftide_gauge.ipynb)
+
 ## Algorithms
 
 **Unsup.**: runs without being told the number of change points or states.

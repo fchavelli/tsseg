@@ -1,0 +1,4 @@
+# Environment of the notebooks in examples/notebooks on mybinder.org.
+# Without this folder, Binder would install everything in environment.yml.
+matplotlib
+tsseg>=0.5.3

@@ -87,6 +87,9 @@ New
   ``list_detectors(detector_type="state_detection", available=True)``. It
   imports no detector and no optional dependency. See
   :ref:`choosing a detector <list-detectors>`.
+* Two notebooks open in Colab and Binder from the :doc:`examples
+  <examples/index>`. They ask for change points, states and online alarms, on
+  simulated sensors and on the tide gauge of The Battery.
 
 Detector corrections
 ~~~~~~~~~~~~~~~~~~~~

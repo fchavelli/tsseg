@@ -2,7 +2,8 @@
 
 This quick guide shows how to install `tsseg`, load a time series and run a
 segmentation detector. The instructions assume Python 3.10+ and a virtual
-environment.
+environment. To try tsseg in the browser instead, open the notebooks of the
+[Examples](../examples/index) section in Colab or Binder.
 
 ## Installation
 
