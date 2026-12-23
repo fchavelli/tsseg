@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause
 """KL-CPD change-point detector (Chang, Li, Yang and Poczos, ICLR 2019)."""
 
 from __future__ import annotations

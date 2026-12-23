@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Channel validation for detectors that reuse a trained window encoder."""
 
 import numpy as np

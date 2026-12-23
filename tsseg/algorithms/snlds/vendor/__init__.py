@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND Apache-2.0
 """Vendored CAVI-SNLDS code (Dong et al., ICML 2020), Apache License 2.0.
 
 Copied from Google Research's ``snlds`` package

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """The core modules and typical user code pass mypy.
 
 tsseg ships ``py.typed`` (PEP 561), so type checkers read its annotations in

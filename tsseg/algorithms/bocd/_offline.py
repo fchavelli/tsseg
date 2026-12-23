@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND MIT
 """Offline Gaussian partitions under a Normal-inverse-Wishart prior."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Prediction output contract tests.
 
 This module verifies that ``fit_predict`` and ``fit`` + ``predict`` produce

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of GaussianHMMDetector: EM and Viterbi against hmmlearn, and behaviour."""
 
 import numpy as np

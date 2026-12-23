@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Recurring generation mixes in Great Britain, January 2024: CLaP."""
 
 from examples.gallery._data import load

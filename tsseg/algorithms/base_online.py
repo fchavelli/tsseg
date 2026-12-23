@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Base class for online (streaming) change point detectors.
 
 An online detector ingests a series point by point, or block by block, with

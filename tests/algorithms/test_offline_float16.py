@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Supported half-precision inputs reach offline numerical kernels safely."""
 
 from __future__ import annotations

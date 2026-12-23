@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """
 tsseg: A Python library for time series segmentation, compatible with aeon.
 

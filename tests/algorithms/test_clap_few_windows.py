@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """CLaP on series with fewer than two windows between its change points.
 
 ``CLaP._cross_val_classifier`` returned ``np.copy([y])`` when fewer than two

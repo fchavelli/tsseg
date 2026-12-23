@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND MIT
 """gridcp: online change point detection on a dynamic geometric grid.
 
 The grid update and the per-coordinate Gaussian scores follow the authors'

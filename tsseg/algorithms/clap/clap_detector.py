@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause
 """
 This module provides a wrapper for the CLaP algorithm to integrate it
 with the tsseg library's API.

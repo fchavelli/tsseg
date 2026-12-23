@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Validation of the refactored IGTS detector.
 
 Tests cover:

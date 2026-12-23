@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """NEWMA: model-free online change point detection with two EWMAs.
 
 Reimplemented from the paper only (Keriven, Garreau and Poli, IEEE TSP 2020,

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Checks on the dependencies declared in ``pyproject.toml``.
 
 Every library a detector declares in its ``python_dependencies`` tag must be

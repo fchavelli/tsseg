@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND MIT
 """RuLSIF change-point detector (Liu, Yamada, Collier and Sugiyama, 2013)."""
 
 from __future__ import annotations

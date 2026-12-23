@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Checks on the package data that ``pyproject.toml`` puts in the wheel.
 
 setuptools ships the non-Python files of ``tsseg`` that the

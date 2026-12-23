@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-2-Clause
 # Adapted from https://github.com/davidhallac/TICC (BSD 2-Clause, see LICENSE).
 #
 # Changes from the original solver:

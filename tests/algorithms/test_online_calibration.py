@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Threshold calibration on the start of the stream (``n_calibration``).
 
 FOCuS, NP-FOCuS, gridcp and Bagel set their threshold on a training period

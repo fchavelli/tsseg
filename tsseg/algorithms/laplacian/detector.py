@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause AND ISC
 """Laplacian segmentation detector (McFee & Ellis, ISMIR 2014)."""
 
 from __future__ import annotations

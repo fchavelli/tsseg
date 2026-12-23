@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Rebuild the small numeric snapshots from the original public sources.
 
 Run from the repository root::

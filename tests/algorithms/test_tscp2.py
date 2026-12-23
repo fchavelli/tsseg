@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Behavioural tests of TSCP2Detector (TensorFlow and ``tcn`` required)."""
 
 from __future__ import annotations

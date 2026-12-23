@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of the streaming evaluation of FLOSS on the TSSB benchmark.
 
 Publications: S. Gharghabi et al., *Matrix Profile VIII: Domain Agnostic

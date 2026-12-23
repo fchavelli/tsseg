@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """BEAST (Bayesian Estimator of Abrupt change, Seasonality, and Trend) detector."""
 
 from __future__ import annotations

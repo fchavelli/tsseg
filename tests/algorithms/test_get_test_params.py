@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Test parameter sets declared by the detectors.
 
 A detector may define ``_get_test_params()`` (aeon convention): a dict, or a

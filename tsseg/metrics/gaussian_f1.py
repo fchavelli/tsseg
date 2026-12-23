@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Experimental fuzzy F1 metric for change point detection.
 
 This module introduces a differentiable alternative to the classic F1-score.

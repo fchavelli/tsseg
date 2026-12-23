@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """License notices of the third-party code that tsseg adapts.
 
 aeon is distributed under the BSD 3-Clause License, whose first condition asks

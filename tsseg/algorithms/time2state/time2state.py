@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND Apache-2.0 AND MIT
 """Time2State encoder, loss and clustering, from the reference implementation.
 
 Taken from https://github.com/Lab-ANT/Time2State (MIT licence). The causal

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Ground truth and signal properties of the teaching generators."""
 
 import numpy as np

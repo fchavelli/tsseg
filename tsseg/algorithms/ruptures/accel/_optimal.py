@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-2-Clause
 """``Pelt._seg`` and ``Dynp.seg`` in numba.
 
 For the kernel costs, a transcription of the C solvers behind ruptures'

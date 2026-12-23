@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND GPL-2.0-or-later
 """Bagel engine: one sequential analysis with at most one change.
 
 NumPy port of the shared C++ core of bagel-changepoint 1.8.2

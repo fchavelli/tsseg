@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """BinSeg detector aligned with the tsseg BaseSegmenter API."""
 
 from __future__ import annotations

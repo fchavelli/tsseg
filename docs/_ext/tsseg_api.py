@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Sphinx extension behind the API reference (``docs/api``).
 
 ``.. tsseg-detectors:: <group>`` lists the public detectors of a group with the

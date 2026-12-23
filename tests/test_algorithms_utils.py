@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Unit tests of the helpers in ``tsseg.algorithms.utils``.
 
 ``multivariate_l2_norm`` (BOCD, BEAST, Prophet, FLUSS, ChangeFinder),

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Common estimator contract tests — scikit-learn style.
 
 Every check in this module verifies a *generic* contract that **all**

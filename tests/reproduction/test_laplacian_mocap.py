@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of the TSB-SEG evaluation of Laplacian segmentation on MoCap.
 
 Publication: B. McFee and D. P. W. Ellis, *Analyzing song structure with

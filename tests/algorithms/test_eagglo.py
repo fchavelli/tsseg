@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Penalties, initial blocks and predict() of EAggloDetector."""
 
 import warnings

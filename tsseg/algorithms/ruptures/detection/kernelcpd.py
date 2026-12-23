@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-2-Clause
 """Kernel-based change point detection using existing dynamic programming tools."""
 
 from __future__ import annotations

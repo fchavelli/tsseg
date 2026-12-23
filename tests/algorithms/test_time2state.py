@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Behaviour of Time2StateDetector not covered by the generic suite."""
 
 import numpy as np

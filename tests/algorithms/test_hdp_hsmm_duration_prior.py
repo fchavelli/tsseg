@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """HDP-HSMM prior mean duration: default, ``dur_mean`` and ``n_change_points``."""
 
 import numpy as np

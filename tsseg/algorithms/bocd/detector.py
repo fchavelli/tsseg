@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND MIT
 from __future__ import annotations
 
 import warnings

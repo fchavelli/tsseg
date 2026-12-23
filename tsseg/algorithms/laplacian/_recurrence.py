@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause AND ISC
 # Adapted from librosa 0.11.0 (``librosa/segment.py``: ``recurrence_matrix``
 # in affinity mode with the default bandwidth, ``recurrence_to_lag``,
 # ``lag_to_recurrence`` and ``timelag_filter``).

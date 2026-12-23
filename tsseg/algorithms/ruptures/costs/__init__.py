@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-2-Clause
 """Vendored cost functions compatible with the ruptures API."""
 
 from .factory import cost_factory

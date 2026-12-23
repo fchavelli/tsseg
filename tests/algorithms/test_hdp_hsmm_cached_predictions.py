@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Editing HDP-HSMM predictions must preserve the fitted sample."""
 
 import warnings

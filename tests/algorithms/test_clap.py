@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """CLaP and ClaSP: the parameter schemas accept the options that the code implements.
 
 The schema allowed ``classifier`` in {rocket, knn, svm} and ``merge_score`` in

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of the well-log example of gridcp (Section 3.2 of the paper).
 
 Publication: P. A. J. Moen, S. G. Nielsen, E. B. Urheim, M. Tveten and

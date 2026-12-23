@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-2-Clause
 """Simple binary node structure for merge-based segmentation algorithms."""
 
 from __future__ import annotations

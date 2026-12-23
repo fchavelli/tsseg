@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Check the optional dependencies a detector declares.
 
 A detector lists the modules it needs in its ``python_dependencies`` tag. Its

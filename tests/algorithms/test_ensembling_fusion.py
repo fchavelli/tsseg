@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """The ensembling strategies fuse the change points channel by channel.
 
 BOCD, BEAST, FLUSS and ChangeFinder run their univariate method on each

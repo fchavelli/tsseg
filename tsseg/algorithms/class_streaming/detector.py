@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause
 """ClaSS: streaming time series segmentation with the classification score."""
 
 from __future__ import annotations

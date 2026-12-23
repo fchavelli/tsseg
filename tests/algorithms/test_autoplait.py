@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of AutoPlait, a Python translation of the authors' C code.
 
 The expected segmentations are those of the C binary (version of June 18,

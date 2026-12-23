@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """ChangeFinder online: the two-stage SDAR score with causal alarms."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Write ``tsseg/_catalog.json``, the data of ``tsseg.list_detectors``.
 
 Run ``make catalog`` after a change to the public detectors, their tags or the

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """DynpDetector: deprecation of the ``semi_supervised`` parameter."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Returning speakers in a constructed sequence of spoken digits: TICC."""
 
 from examples.gallery._data import load

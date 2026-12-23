@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """FLUSSDetector: CAC threshold (no known number of segments) and output order."""
 
 import numpy as np

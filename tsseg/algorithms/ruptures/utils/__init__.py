@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-2-Clause
 """Utility helpers for the vendored ruptures subset."""
 
 from .bnode import Bnode

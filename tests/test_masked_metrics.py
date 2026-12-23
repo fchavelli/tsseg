@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Metrics on a reference with unscored points (``scored_intervals``)."""
 
 from __future__ import annotations

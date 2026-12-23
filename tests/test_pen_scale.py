@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """``pen_scale="bic"`` of the penalised ruptures detectors: the penalty is a
 coefficient on ``log(n) * u``, u the cost of one sample of the whole signal
 (``ruptures.utils.tie_unit``)."""

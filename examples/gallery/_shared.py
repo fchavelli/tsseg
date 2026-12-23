@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Runner and audit records shared by the gallery; not part of the tsseg API."""
 
 from __future__ import annotations

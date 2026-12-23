@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """ClaSP and CLaP: a constant channel carries no information.
 
 The k-nearest-neighbour search standardises the distance profile of each

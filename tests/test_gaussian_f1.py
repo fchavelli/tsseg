@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Unit tests of ``GaussianF1Score``.
 
 Every true change point carries a Gaussian reward

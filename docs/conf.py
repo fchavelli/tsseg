@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 # docs/conf.py
 import os
 import sys

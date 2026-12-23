@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduce the Cachalot audit (not a reproduction of the paper's tables).
 
 Run from the repository root with BLAS threads pinned, for example::

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
 import numpy as np
 from sklearn.metrics import pairwise_distances
 from sklearn.preprocessing import minmax_scale

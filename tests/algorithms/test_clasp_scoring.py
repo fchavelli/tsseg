@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests for the ROC AUC that scores ClaSP's split points."""
 
 from __future__ import annotations

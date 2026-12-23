@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of NEWMA on the synthetic stream of the paper.
 
 Publication: N. Keriven, D. Garreau and I. Poli, *NEWMA: a new method for

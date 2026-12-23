@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Contract checks for TSSEG-compatible estimators."""
 
 from __future__ import annotations

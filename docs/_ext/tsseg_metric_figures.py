@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Figures of the evaluation page.
 
 Sphinx extension providing the ``tsseg-metric-figure`` directive: an inline SVG

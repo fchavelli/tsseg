@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of KLCPDDetector and of its port of the official KL-CPD code."""
 
 from __future__ import annotations

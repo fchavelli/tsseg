@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Unit tests of the TIRE helpers: windowing, distance, smoothing and DFT.
 
 The expected values are worked out by hand (or by an explicit DFT sum), so

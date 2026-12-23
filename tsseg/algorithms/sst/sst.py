@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Singular spectrum transformation scores, exact and FFT-accelerated rSVD.
 
 Reimplemented from the papers (Ide & Tsuda, SDM 2007; Weber & Lenz, IEEE

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """ESPRESSO matrix profiles contain Euclidean distances, not their roots."""
 
 import numpy as np

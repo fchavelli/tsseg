@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """ClaSP under a numba thread limit lower than the number of cores.
 
 ``numba.set_num_threads`` refuses more threads than ``NUMBA_NUM_THREADS``,

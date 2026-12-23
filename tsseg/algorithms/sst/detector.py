@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Singular spectrum transformation (SST) change-point detector."""
 
 from __future__ import annotations

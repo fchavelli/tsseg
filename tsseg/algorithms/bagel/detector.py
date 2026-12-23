@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND GPL-2.0-or-later
 """Bagel: Bayesian online change point detection for linear models.
 
 The sequential analysis (``_core.py``) is a NumPy port of the C++ core of

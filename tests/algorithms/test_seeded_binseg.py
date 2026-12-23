@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of SeededBinSegDetector and of its interval systems and selections."""
 
 from __future__ import annotations

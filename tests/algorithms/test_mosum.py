@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of MOSUMDetector (port of the R package mosum 1.3.0)."""
 
 from __future__ import annotations

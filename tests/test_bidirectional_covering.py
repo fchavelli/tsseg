@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Unit tests for ``tsseg.metrics.BidirectionalCovering``.
 
 The ground-truth direction must equal the classical ``Covering`` score, the

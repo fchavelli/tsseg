@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of LaplacianDetector and of its ported graph helpers."""
 
 from __future__ import annotations

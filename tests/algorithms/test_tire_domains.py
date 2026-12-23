@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Autoencoders trained by TireDetector for each ``domain``."""
 
 import numpy as np

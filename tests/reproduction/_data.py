@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Download helper for reproduction tests.
 
 Reproduction tests run a detector on a dataset used by the paper that

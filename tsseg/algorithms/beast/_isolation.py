@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Run unsafe native inference in a fresh process, with explicit failures."""
 
 from __future__ import annotations

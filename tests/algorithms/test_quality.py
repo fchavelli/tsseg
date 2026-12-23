@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Detection quality on an easy series.
 
 The contract tests of ``test_predict.py`` accept any well-formed output,

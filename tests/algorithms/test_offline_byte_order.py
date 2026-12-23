@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Offline numerical backends accept equivalent non-native float64 inputs."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Integrity and preprocessing of the example gallery's numeric snapshots.
 
 These checks use only core dependencies and never download original sources.

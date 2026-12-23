@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Stopping criteria of ``BinSegDetector`` and ``BottomUpDetector``.
 
 ``penalty`` defaults to ``None``, which means a penalty of 10 when neither

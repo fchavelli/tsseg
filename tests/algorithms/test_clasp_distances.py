@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """The compiled ClaSP distances against their definitions."""
 
 from __future__ import annotations

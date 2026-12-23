@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of MD-FOCuS (multivariate FOCuS) against the authors' package.
 
 Source: the "Multivariate Gaussian Detection" example of the README of the

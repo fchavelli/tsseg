@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Input validation and robustness tests.
 
 Verify that detectors raise clear errors on invalid inputs and correctly

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """FLOSS (Fast Low-cost Online Semantic Segmentation) online detector."""
 
 from __future__ import annotations

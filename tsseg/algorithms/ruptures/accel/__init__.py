@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-2-Clause
 """numba backend of the vendored ruptures solvers.
 
 ``Pelt`` and ``Dynp`` hand their whole search to :func:`pelt` and :func:`dynp`;

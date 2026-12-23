@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Offline CLaP/ClaSP accept float32 values just like their float64 copies."""
 
 from __future__ import annotations

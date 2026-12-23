@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """RuLSIF (Liu et al., 2013) against the authors' demo and the paper's Figure 4
 and Table 1."""
 

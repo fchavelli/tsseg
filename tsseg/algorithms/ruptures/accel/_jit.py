@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-2-Clause
 """numba is optional (``tsseg[accelerators]``): its decorators, or stand-ins."""
 
 try:

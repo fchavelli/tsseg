@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of Table 1 of the changeforest paper (Londschien et al., 2023).
 
 Publication: M. Londschien, P. Bühlmann and S. Kovács, *Random forests for

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """ClaSSDetector: split rule of the authors' code, warm-up and replay rules."""
 
 from __future__ import annotations

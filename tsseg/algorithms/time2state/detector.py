@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND Apache-2.0 AND MIT
 """Time2State state detector: a wrapper around the reference implementation."""
 
 import numpy as np

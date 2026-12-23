@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """SNLDS (Switching Non-Linear Dynamical System) detector for time series segmentation.
 
 Wraps the CAVI-SNLDS model from:

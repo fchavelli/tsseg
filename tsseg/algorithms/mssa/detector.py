@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """mSSA-CPD: online change point detection by multivariate singular spectrum analysis.
 
 Reimplemented from the paper (Alanqary, Alomar and Shah, NeurIPS 2021) and its

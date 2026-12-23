@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Unit tests for the state-detection metrics (``tsseg.metrics.state_detection``).
 
 Covers the scikit-learn wrappers (ARI, NMI, AMI), the State Matching Score

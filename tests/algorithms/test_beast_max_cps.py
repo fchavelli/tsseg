@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """How ``BeastDetector`` ranks the change points it keeps under ``max_cps``.
 
 Univariate path (also used by the ``"l2"`` and ``"ensembling"`` strategies):

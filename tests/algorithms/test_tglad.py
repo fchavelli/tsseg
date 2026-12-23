@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of TGLADDetector: graph recovery, change of graph, predict on a new series."""
 
 from __future__ import annotations

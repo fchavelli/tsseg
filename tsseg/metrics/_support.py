@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Scored support of a partially annotated reference.
 
 A reference may leave samples without a usable label: missing truth, unknown

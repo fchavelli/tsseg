@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause
 """Numba kernels of E-Agglo (numba is an optional dependency of tsseg)."""
 
 import numpy as np

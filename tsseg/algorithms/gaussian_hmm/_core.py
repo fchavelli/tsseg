@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Log-space forward-backward, Baum-Welch sufficient statistics and Viterbi.
 
 Standard algorithms for a discrete-state HMM (Rabiner, 1989), in log space so that

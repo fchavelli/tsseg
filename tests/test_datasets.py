@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests for tsseg.data.datasets — dataset loading utilities."""
 
 import subprocess

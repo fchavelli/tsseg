@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Unit tests for the IGTS helpers and ``InformationGainDetector`` edge cases.
 
 The expected values are computed by hand from the definitions of the IGTS

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-2-Clause
 """Factory function returning cost objects by model name."""
 
 from __future__ import annotations

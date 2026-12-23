@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """One night of polysomnography compared with expert sleep stages: HDP-HSMM."""
 
 from examples.gallery._data import load

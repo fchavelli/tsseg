@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause
 """State detection metrics, comparing dense label sequences of equal length.
 
 ARI, NMI and AMI are those of scikit-learn. WARI and WNMI weight each time

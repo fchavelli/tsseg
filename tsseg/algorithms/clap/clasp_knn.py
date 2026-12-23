@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause
 import numpy as np
 from numba import get_num_threads, njit, prange, set_num_threads
 from sklearn.exceptions import NotFittedError

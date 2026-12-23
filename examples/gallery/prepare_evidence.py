@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Features and reference columns for the gallery snapshots.
 
 Audio preparation requires librosa and pyedflib; replaying the bundled numeric

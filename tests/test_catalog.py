@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """``tsseg.list_detectors``: the packaged records, the filters, the imports."""
 
 from __future__ import annotations

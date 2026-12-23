@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause AND MIT
 import warnings
 from collections.abc import Iterable, Sequence
 from typing import Any

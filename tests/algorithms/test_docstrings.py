@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Docstring contract: the class docstring documents the constructor.
 
 For every detector exported by ``tsseg.algorithms``, the ``Parameters``
