@@ -116,7 +116,6 @@ based on the local intrinsic dimension*, Scientific Reports.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.hidalgo.detector
+.. autoclass:: tsseg.algorithms.HidalgoDetector
    :members:
    :show-inheritance:
-   :undoc-members:

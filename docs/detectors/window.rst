@@ -125,7 +125,6 @@ Prentice Hall.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.window.detector
+.. autoclass:: tsseg.algorithms.WindowDetector
    :members:
    :show-inheritance:
-   :undoc-members:

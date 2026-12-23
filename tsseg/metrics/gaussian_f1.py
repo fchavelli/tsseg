@@ -184,8 +184,21 @@ class GaussianF1Score(BaseMetric):
     * **Single change point** – the Gaussian spread still follows the global
         fraction, ensuring a consistent reward scale across all events.
 
-    ``sigma_fraction`` must be finite and non-negative. ``min_sigma`` must be
-    finite and strictly positive so the Gaussian width never reaches zero.
+    Parameters
+    ----------
+    sigma_fraction : float, default=0.01
+        Width of the Gaussians, as a fraction of the series length. Finite and
+        non-negative.
+    min_sigma : float, default=1.0
+        Smallest width, in time points. Finite and strictly positive, so that
+        the width never reaches zero.
+    adaptive_sigma : bool, default=False
+        Whether to use half the mean distance to the neighbouring true change
+        points as width, instead of ``sigma_fraction``. With a single change
+        point, a tenth of the series length.
+    convert_labels_to_segments : bool, default=False
+        Whether ``compute`` receives one label per time point instead of change
+        points.
     """
 
     def __init__(

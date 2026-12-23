@@ -102,7 +102,6 @@ changepoints with a linear computational cost*, JASA.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.pelt.detector
+.. autoclass:: tsseg.algorithms.PeltDetector
    :members:
    :show-inheritance:
-   :undoc-members:

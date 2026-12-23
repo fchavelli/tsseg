@@ -226,3 +226,10 @@ https://doi.org/10.1093/jrsssb/qkaf046
 Romano, G., Ward, K., Fan, Y., Rigaill, G., Runge, V., Eckley, I. A. and
 Fearnhead, P. (2026). focus and focus-cpt: fast online changepoint detection
 in R and Python. arXiv:2607.19961.
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.FOCuSDetector
+   :members:
+   :show-inheritance:

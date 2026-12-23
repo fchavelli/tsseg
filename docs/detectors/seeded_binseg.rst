@@ -163,7 +163,6 @@ Journal of the Royal Statistical Society B.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.seeded_binseg.detector
+.. autoclass:: tsseg.algorithms.SeededBinSegDetector
    :members:
    :show-inheritance:
-   :undoc-members:

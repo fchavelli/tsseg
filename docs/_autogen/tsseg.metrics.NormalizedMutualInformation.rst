@@ -4,20 +4,6 @@
 .. currentmodule:: tsseg.metrics
 
 .. autoclass:: NormalizedMutualInformation
-
-   
-   .. automethod:: __init__
-
-   
-   .. rubric:: Methods
-
-   .. autosummary::
-   
-      ~NormalizedMutualInformation.__init__
-      ~NormalizedMutualInformation.compute
-   
-   
-
-   
-   
-   
+   :members:
+   :inherited-members:
+   :show-inheritance:

@@ -84,7 +84,6 @@ Intervals with Isolation Distributional Kernel*, JAIR 79, 273–306.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.icid.detector
+.. autoclass:: tsseg.algorithms.ICIDDetector
    :members:
    :show-inheritance:
-   :undoc-members:

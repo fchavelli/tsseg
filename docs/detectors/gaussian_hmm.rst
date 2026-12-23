@@ -127,7 +127,6 @@ applications in speech recognition*, Proceedings of the IEEE 77(2); Schwarz
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.gaussian_hmm.detector
+.. autoclass:: tsseg.algorithms.GaussianHMMDetector
    :members:
    :show-inheritance:
-   :undoc-members:

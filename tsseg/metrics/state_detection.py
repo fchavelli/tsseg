@@ -398,7 +398,17 @@ def _island_errors(
 
 
 class StateMatchingScore(BaseMetric):
-    """Computes the State Matching Score (SMS)."""
+    """Computes the State Matching Score (SMS).
+
+    Parameters
+    ----------
+    weights : dict, optional
+        Penalty weight of each type of error: ``"delay"``, ``"transition"``,
+        ``"isolation"`` and ``"missing"``. A type left out has weight 1.
+        Default: ``DEFAULT_WEIGHTS``, that is 0.1, 0.3, 0.8 and 0.5.
+    **kwargs
+        Set as attributes, without effect on the score.
+    """
 
     DEFAULT_WEIGHTS = {
         "delay": 0.1,
@@ -779,7 +789,19 @@ def weighted_adjusted_rand_score(
 
 
 class WeightedAdjustedRandIndex(BaseMetric):
-    """Computes the Weighted Adjusted Rand Index (WARI)."""
+    """Computes the Weighted Adjusted Rand Index (WARI).
+
+    Parameters
+    ----------
+    distance_func : "linear" or callable, default="linear"
+        Weight of the time points: ``1 + alpha * d``, with ``d`` the distance to
+        the nearest true boundary, or a function from the array of distances to
+        the array of weights.
+    alpha : float, default=0.1
+        Slope of the linear weight. Unused with a callable.
+    **kwargs
+        Set as attributes, without effect on the score.
+    """
 
     def __init__(
         self,
@@ -843,7 +865,21 @@ class WeightedAdjustedRandIndex(BaseMetric):
 
 
 class WeightedNormalizedMutualInformation(BaseMetric):
-    """Computes the Weighted Normalized Mutual Information (WNMI)."""
+    """Computes the Weighted Normalized Mutual Information (WNMI).
+
+    Parameters
+    ----------
+    distance_func : "linear" or callable, default="linear"
+        Weight of the time points: ``1 + alpha * d``, with ``d`` the distance to
+        the nearest true boundary, or a function from the array of distances to
+        the array of weights.
+    alpha : float, default=0.1
+        Slope of the linear weight. Unused with a callable.
+    average_method : {"arithmetic", "geometric", "min", "max"}, default="arithmetic"
+        Mean of the two entropies that normalises the mutual information.
+    **kwargs
+        Set as attributes, without effect on the score.
+    """
 
     def __init__(
         self,

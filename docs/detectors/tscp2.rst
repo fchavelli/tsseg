@@ -143,10 +143,9 @@ Detection with Self-Supervised Contrastive Predictive Coding*, WWW.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.tscp2.detector
+.. autoclass:: tsseg.algorithms.TSCP2Detector
    :members:
    :show-inheritance:
-   :undoc-members:
 
 .. automodule:: tsseg.algorithms.tscp2.losses
    :members:

@@ -198,7 +198,23 @@ def _true_positives(y_true: list[int], y_pred: list[int], margin: int) -> int:
 
 
 class F1Score(BaseMetric):
-    """Computes the F1-score for change point detection."""
+    """Computes the F1-score for change point detection.
+
+    A predicted change point is correct if it lies within ``margin`` of a true
+    one, each being matched at most once.
+
+    Parameters
+    ----------
+    margin : int or float, default=0.01
+        Largest distance between a true and a predicted change point: a number
+        of time points (int), or a fraction of the series length in [0, 1]
+        (float).
+    convert_labels_to_segments : bool, default=False
+        Whether ``compute`` receives one label per time point instead of change
+        points.
+    **kwargs
+        Set as attributes, without effect on the score.
+    """
 
     def __init__(
         self,
@@ -368,6 +384,14 @@ class Covering(BaseMetric):
     Intersection over Union (IoU) for each ground truth segment, where the
     weight is the length of the ground truth segment. This implementation is
     based on the logic proposed in various segmentation evaluation studies.
+
+    Parameters
+    ----------
+    convert_labels_to_segments : bool, default=False
+        Whether ``compute`` receives one label per time point instead of change
+        points.
+    **kwargs
+        Set as attributes, without effect on the score.
     """
 
     def __init__(self, convert_labels_to_segments: bool = False, **kwargs: Any) -> None:
@@ -500,6 +524,14 @@ class HausdorffDistance(BaseMetric):
     ``convert_labels_to_segments``, only the change points inside the series
     are compared: the boundaries ``0`` and ``n_timepoints`` are set aside, as
     in ``ruptures.metrics.hausdorff``.
+
+    Parameters
+    ----------
+    convert_labels_to_segments : bool, default=False
+        Whether ``compute`` receives one label per time point instead of change
+        points.
+    **kwargs
+        Set as attributes, without effect on the score.
     """
 
     def __init__(self, convert_labels_to_segments: bool = False, **kwargs: Any) -> None:

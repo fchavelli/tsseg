@@ -183,7 +183,6 @@ conference paper that introduced the model.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.hdp_hsmm.detector
+.. autoclass:: tsseg.algorithms.HdpHsmmDetector
    :members:
    :show-inheritance:
-   :undoc-members:

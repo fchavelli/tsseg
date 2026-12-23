@@ -128,10 +128,9 @@ Framework for Inferring the Latent States in Time Series Data*, SIGMOD.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.time2state.detector
+.. autoclass:: tsseg.algorithms.Time2StateDetector
    :members:
    :show-inheritance:
-   :undoc-members:
 
 .. automodule:: tsseg.algorithms.time2state.time2state
    :members:

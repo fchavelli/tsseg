@@ -81,7 +81,6 @@ Multivariate Time Series*, Advances in Data Analysis and Classification.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.ggs.detector
+.. autoclass:: tsseg.algorithms.GreedyGaussianDetector
    :members:
    :show-inheritance:
-   :undoc-members:

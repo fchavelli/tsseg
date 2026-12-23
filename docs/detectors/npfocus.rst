@@ -185,3 +185,10 @@ in R and Python. arXiv:2607.19961.
 Haynes, K., Fearnhead, P. and Eckley, I. A. (2017). A computationally
 efficient nonparametric approach for changepoint detection. *Statistics and
 Computing*, 27, 1293–1305.
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.NPFOCuSDetector
+   :members:
+   :show-inheritance:

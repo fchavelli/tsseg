@@ -186,3 +186,10 @@ Takeuchi, J. and Yamanishi, K. (2006). A unifying framework for detecting
 outliers and change points from time series. *IEEE Transactions on Knowledge
 and Data Engineering*, 18(4), 482–492.
 https://doi.org/10.1109/TKDE.2006.1599387
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.ChangeFinderOnlineDetector
+   :members:
+   :show-inheritance:

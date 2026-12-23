@@ -108,7 +108,6 @@ Proc. ACM IMWUT 4(3) (UbiComp 2020).
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.espresso.detector
+.. autoclass:: tsseg.algorithms.EspressoDetector
    :members:
    :show-inheritance:
-   :undoc-members:

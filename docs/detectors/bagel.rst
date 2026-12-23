@@ -224,3 +224,10 @@ simulations need separate validation. Defaults (Q4) apply only within the
 documented simulation scope: p0, model, horizon, warm-up and restart policy
 qualify calibration. Historical-weight storage remains growing; its lazy
 replacement is a deferred optimization requiring posterior/reference parity.
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.BagelDetector
+   :members:
+   :show-inheritance:

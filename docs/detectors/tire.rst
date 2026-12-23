@@ -180,10 +180,9 @@ IEEE Transactions on Signal Processing, doi:10.1109/TSP.2021.3087031
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.tire.detector
+.. autoclass:: tsseg.algorithms.TireDetector
    :members:
    :show-inheritance:
-   :undoc-members:
 
 .. automodule:: tsseg.algorithms.tire.utils
    :members:

@@ -3,7 +3,7 @@ Detectors
 
 ``tsseg.algorithms`` exposes 40+ segmentation algorithms behind a common
 ``fit`` / ``predict`` / ``fit_predict`` API. Every detector inherits from
-``tsseg.algorithms.base.BaseSegmenter``, which follows the segmenter API of
+:class:`tsseg.algorithms.base.BaseSegmenter`, which follows the segmenter API of
 `aeon <https://github.com/aeon-toolkit/aeon>`_ (a copy of it: ``tsseg`` does
 not depend on aeon for the base class).
 
@@ -125,7 +125,7 @@ Online detectors
 ----------------
 
 An online detector (tag ``capability:online``, base class
-``tsseg.algorithms.base_online.BaseOnlineSegmenter``; for now
+:class:`tsseg.algorithms.base_online.BaseOnlineSegmenter`; for now
 :doc:`Bagel <bagel>`, :doc:`BOCD online <bocd_online>`,
 :doc:`BOCPDMS <bocpdms>`, :doc:`ChangeFinder online <changefinder_online>`,
 :doc:`ClaSS <class>`, :doc:`FLOSS <floss>`, :doc:`FOCuS <focus>`,
@@ -226,7 +226,7 @@ Conventions
    ``n_states``) must now be passed explicitly to the constructor. Their name
    depends on the detector (``n_cps``, ``n_change_points``, ``n_segments``,
    ``n_states``, ...): see each detector's page, or let
-   ``tsseg.algorithms.utils.set_supervision`` set the ones a detector takes,
+   :func:`tsseg.algorithms.utils.set_supervision` set the ones a detector takes,
    from a count or from state labels:
 
    .. code-block:: python

@@ -27,11 +27,18 @@ extensions = [
     "tsseg_taxonomy",  # docs/_ext: the interactive taxonomy page
     "tsseg_metric_figures",  # docs/_ext: the figures of the evaluation page
     "tsseg_capabilities",  # docs/_ext: the tables of the selection guide
+    "tsseg_api",  # docs/_ext: the detector lists of the API reference
 ]
 
 autosummary_generate = True
+# Methods that scikit-learn adds to every estimator, for metadata routing
+autodoc_default_options = {
+    "exclude-members": "get_metadata_routing, set_fit_request, set_predict_request",
+}
 # Show "F1Score", not "tsseg.metrics.F1Score", in signatures and tables
 add_module_names = False
+# In the page contents, "fit()" rather than "BaseSegmenter.fit()"
+toc_object_entries_show_parents = "hide"
 
 # -- HTML output -----------------------------------------------------------
 html_theme = "pydata_sphinx_theme"

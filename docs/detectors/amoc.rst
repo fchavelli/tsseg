@@ -58,7 +58,6 @@ code reused.  *Origin: new code.*
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.amoc.detector
+.. autoclass:: tsseg.algorithms.AmocDetector
    :members:
    :show-inheritance:
-   :undoc-members:

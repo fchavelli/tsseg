@@ -118,7 +118,6 @@ Statistics.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.binseg.detector
+.. autoclass:: tsseg.algorithms.BinSegDetector
    :members:
    :show-inheritance:
-   :undoc-members:

@@ -206,3 +206,10 @@ arXiv:2608.18695.
 
 Moen, P. A. J. (2026). A grid-based methodology for fast online changepoint
 detection. arXiv:2504.09573.
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.GridCPDetector
+   :members:
+   :show-inheritance:

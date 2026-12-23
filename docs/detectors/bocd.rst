@@ -149,10 +149,9 @@ conjugate Gaussian analysis <https://www.cs.ubc.ca/~murphyk/Papers/bayesGauss.pd
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.bocd.detector
+.. autoclass:: tsseg.algorithms.BOCDDetector
    :members:
    :show-inheritance:
-   :undoc-members:
 
 .. automodule:: tsseg.algorithms.bocd.bayesian_models
    :members:

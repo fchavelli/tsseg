@@ -167,3 +167,10 @@ Reference
 
 Adams, R. P. and MacKay, D. J. C. (2007). Bayesian online changepoint
 detection. arXiv:0710.3742. https://arxiv.org/abs/0710.3742
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.BOCDOnlineDetector
+   :members:
+   :show-inheritance:

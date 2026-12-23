@@ -96,7 +96,6 @@ of Co-evolving Time Sequences*, SIGMOD.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.autoplait.detector
+.. autoclass:: tsseg.algorithms.AutoPlaitDetector
    :members:
    :show-inheritance:
-   :undoc-members:

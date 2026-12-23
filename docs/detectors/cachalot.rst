@@ -82,7 +82,6 @@ Journal of the American Statistical Association 105(492):1480-1493, 2010
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.cachalot.detector
+.. autoclass:: tsseg.algorithms.CachalotDetector
    :members:
    :show-inheritance:
-   :undoc-members:
