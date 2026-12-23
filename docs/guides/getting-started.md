@@ -106,6 +106,26 @@ The {ref}`online detectors <online-detectors>` section explains the `update` API
 and how to choose an alarm threshold, and [Evaluation](../evaluation) gives
 the metrics for each output.
 
+### Plots
+
+{func}`tsseg.plotting.plot_segmentation` draws a series with what was found in
+it. It needs Matplotlib (`pip install "tsseg[plot]"`):
+
+```python
+from tsseg.plotting import plot_segmentation
+
+ax = plot_segmentation(series, change_points, states=states)
+```
+
+![The series, with its two change points as lines and its two states as coloured bands](../_static/img/plot-segmentation.png)
+
+For an online detector, give the positions and the alarms of its events:
+
+```python
+events = detector.events_
+plot_segmentation(series, events["position"], alarm_times=events["detection_time"])
+```
+
 Most detectors expose the `fit`, `predict`, and `fit_predict` methods and share
 metadata tags (see [Detectors](../detectors/index)).
 [Choosing a detector](../detectors/choosing) compares them by task, input,

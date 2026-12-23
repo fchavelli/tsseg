@@ -17,7 +17,7 @@ section of the documentation.
 | `sleep` | Do unsupervised states match expert sleep stages? | HDP-HSMM | Expert hypnogram |
 
 ```sh
-python -m pip install -e '.[aeon,accelerators]' matplotlib
+python -m pip install -e '.[aeon,accelerators,plot]'
 python -m examples.gallery.jekyll
 python -m examples.gallery.run_all --output /tmp/tsseg-gallery
 python -m examples.gallery.kmeans_baseline --output /tmp/kmeans.json

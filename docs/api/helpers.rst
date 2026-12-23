@@ -28,3 +28,8 @@ the channels, or the change points found on each.
 .. autofunction:: tsseg.algorithms.utils.consensus_change_points
 
 .. autofunction:: tsseg.algorithms.utils.multivariate_l2_norm
+
+Plots
+-----
+
+.. autofunction:: tsseg.plotting.plot_segmentation

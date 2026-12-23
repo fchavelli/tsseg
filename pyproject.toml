@@ -47,6 +47,7 @@ legacy-hsmm = []
 accelerators = [
     "numba",
 ]
+plot = ["matplotlib>=3.6"]
 docs = [
     "sphinx>=8.0",
     "pydata-sphinx-theme>=0.16",
@@ -90,7 +91,7 @@ dev = [
     "pre-commit>=3.7",
 ]
 all = [
-    "tsseg[torch,prophet,accelerators,docs,aeon,tglad,beast,changeforest,fluss,l1tf]",
+    "tsseg[torch,prophet,accelerators,plot,docs,aeon,tglad,beast,changeforest,fluss,l1tf]",
     # No stable TensorFlow (2.22 is a release candidate) nor tf-keras for Python
     # 3.14 yet: raise this bound once both publish wheels for it.
     "tsseg[tscp2,snlds]; python_version < '3.14'",
@@ -221,6 +222,7 @@ filterwarnings = [
 files = [
     "tsseg/__init__.py",
     "tsseg/_catalog.py",
+    "tsseg/plotting.py",
     "tsseg/testing.py",
     "tsseg/algorithms/__init__.py",
     "tsseg/algorithms/_dependencies.py",

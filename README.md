@@ -99,6 +99,7 @@ extra, for instance `pip install "tsseg[torch]"`, or all of them at once with
 | `tsseg[changeforest]` | changeforest | `ChangeForestDetector` |
 | `tsseg[fluss]` | stumpy | `FLUSSDetector`, `FLOSSDetector` |
 | `tsseg[l1tf]` | OSQP | `TrendFilteringDetector` |
+| `tsseg[plot]` | Matplotlib | `tsseg.plotting.plot_segmentation` |
 | `tsseg[docs]` | Sphinx toolchain | building the documentation |
 | `tsseg[all]` | everything above | |
 
