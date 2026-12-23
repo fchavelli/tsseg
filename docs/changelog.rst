@@ -130,6 +130,11 @@ Performance
   after every event still copies the log each time. Events, their order and
   scores are unchanged, and checkpoints load in both directions between 0.5.3
   and this version.
+* ``ClaspDetector`` and ``ClapDetector`` with
+  ``distance="cinvariant_euclidean_distance"`` run 2 to 4 times faster with one
+  thread and 5 to 11 times faster with four on series of 2,000 to 3,000 points.
+  The distance left the compiled code for every subsequence, so more threads
+  made it slower. Change points and scores are unchanged.
 
 Type annotations
 ~~~~~~~~~~~~~~~~
