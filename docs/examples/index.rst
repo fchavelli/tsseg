@@ -42,6 +42,42 @@ along a genome.
 .. raw:: html
    :file: _cards.html
 
+.. rubric:: Notebooks
+
+Two notebooks run in the browser, with nothing to install. Each one asks the
+three questions of segmentation about one series: where it changes, which
+segments are in the same state, and when an online detector raises its alarm.
+
+.. |colab-questions| image:: https://colab.research.google.com/assets/colab-badge.svg
+   :alt: Open the notebook on simulated sensors in Colab
+   :target: https://colab.research.google.com/github/fchavelli/tsseg/blob/main/examples/notebooks/three_questions.ipynb
+.. |binder-questions| image:: https://mybinder.org/badge_logo.svg
+   :alt: Open the notebook on simulated sensors in Binder
+   :target: https://mybinder.org/v2/gh/fchavelli/tsseg/main?labpath=examples%2Fnotebooks%2Fthree_questions.ipynb
+.. |colab-tide| image:: https://colab.research.google.com/assets/colab-badge.svg
+   :alt: Open the tide gauge notebook in Colab
+   :target: https://colab.research.google.com/github/fchavelli/tsseg/blob/main/examples/notebooks/tide_gauge.ipynb
+.. |binder-tide| image:: https://mybinder.org/badge_logo.svg
+   :alt: Open the tide gauge notebook in Binder
+   :target: https://mybinder.org/v2/gh/fchavelli/tsseg/main?labpath=examples%2Fnotebooks%2Ftide_gauge.ipynb
+
+.. list-table::
+   :header-rows: 1
+   :widths: 60 20 20
+
+   * - Notebook
+     - Colab
+     - Binder
+   * - **Three questions about one time series**: two simulated sensors whose
+       changes are known, so that each answer gets a score.
+     - |colab-questions|
+     - |binder-questions|
+   * - **Storm surge at a tide gauge**: hourly sea levels at The Battery, New
+       York, around Hurricane Sandy, where the noise is not independent and no
+       reference gives the exact changes.
+     - |colab-tide|
+     - |binder-tide|
+
 .. rubric:: Reading the examples
 
 * The reference shown in each figure (chapters, storm dates, annotations,

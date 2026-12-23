@@ -34,13 +34,13 @@ def _initialize_distances(X, boundaries, alpha, distances):
 
 
 @njit(cache=True)
-def _find_closest(K, gof_, left, right, distances, sizes, open):
+def _find_closest(K, gof_, left, right, distances, sizes, open, slot):
     """Scan candidate merges in cluster order, preserving the tie rule."""
     best_fit = -1e10
     result = (0, 0)
     for i in range(K + 1):
         if open[i]:
-            fit = _gof_update(i, gof_, left, right, distances, sizes)
+            fit = _gof_update(i, gof_, left, right, distances, sizes, slot)
             if fit > best_fit:
                 best_fit = fit
                 result = (i, right[i])
@@ -49,9 +49,13 @@ def _find_closest(K, gof_, left, right, distances, sizes, open):
 
 @njit(fastmath=True, cache=True)
 def _update_distances(
-    i, j, K, merged_, n_cluster, distances, left, right, open, sizes, progression, lm
+    i, j, K, merged_, n_cluster, distances, left, right, open, sizes, removed, lm, slot
 ) -> None:
-    """Update distance from new cluster to other clusters, store to self."""
+    """Merge clusters ``i`` and ``j`` into cluster ``K + 1``.
+
+    ``slot`` gives the row of each cluster in ``distances``. The new cluster takes
+    the row of ``i``, which no later step reads, so the matrix never grows.
+    """
     # which clusters were merged_, info only
     merged_[K - n_cluster + 1, 0] = -i if i <= n_cluster else i - n_cluster
     merged_[K - n_cluster + 1, 1] = -j if j <= n_cluster else j - n_cluster
@@ -74,26 +78,29 @@ def _update_distances(
     sizes[K + 1] = n1 + n2
 
     # update set of change points
-    progression[K - n_cluster + 2, :] = progression[K - n_cluster + 1,]
-    progression[K - n_cluster + 2, lm[j]] = np.nan
+    removed[K - n_cluster + 1] = lm[j]
     lm[K + 1] = lm[i]
 
     # update distances
+    si, sj = slot[i], slot[j]
+    slot[K + 1] = si
+    between = distances[si, sj]
     for k in range(K + 1):
         if open[k]:
+            sk = slot[k]
             n3 = sizes[k]
             n = n1 + n2 + n3
             val = (
-                (n - n2) * distances[i, k]
-                + (n - n1) * distances[j, k]
-                - n3 * distances[i, j]
+                (n - n2) * distances[si, sk]
+                + (n - n1) * distances[sj, sk]
+                - n3 * between
             ) / n
-            distances[K + 1, k] = val
-            distances[k, K + 1] = val
+            distances[si, sk] = val
+            distances[sk, si] = val
 
 
 @njit(fastmath=True, cache=True)
-def _gof_update(i, gof_, left, right, distances, sizes):
+def _gof_update(i, gof_, left, right, distances, sizes, slot):
     """Compute the updated goodness-of-fit statistic, left cluster given by i."""
     fit = gof_[-1]
     j = right[i]
@@ -101,9 +108,10 @@ def _gof_update(i, gof_, left, right, distances, sizes):
     # get new left and right clusters
     rr = right[j]
     ll = left[i]
+    si, sj, sl, sr = slot[i], slot[j], slot[ll], slot[rr]
 
     # remove unneeded values in the gof_
-    fit -= 2 * (distances[i, j] + distances[i, ll] + distances[j, rr])
+    fit -= 2 * (distances[si, sj] + distances[si, sl] + distances[sj, sr])
 
     # get cluster sizes
     n1 = sizes[i]
@@ -112,18 +120,18 @@ def _gof_update(i, gof_, left, right, distances, sizes):
     # add distance to new left cluster
     n3 = sizes[ll]
     k = (
-        (n1 + n3) * distances[i, ll]
-        + (n2 + n3) * distances[j, ll]
-        - n3 * distances[i, j]
+        (n1 + n3) * distances[si, sl]
+        + (n2 + n3) * distances[sj, sl]
+        - n3 * distances[si, sj]
     ) / (n1 + n2 + n3)
     fit += 2 * k
 
     # add distance to new right
     n3 = sizes[rr]
     k = (
-        (n1 + n3) * distances[i, rr]
-        + (n2 + n3) * distances[j, rr]
-        - n3 * distances[i, j]
+        (n1 + n3) * distances[si, sr]
+        + (n2 + n3) * distances[sj, sr]
+        - n3 * distances[si, sj]
     ) / (n1 + n2 + n3)
     fit += 2 * k
 

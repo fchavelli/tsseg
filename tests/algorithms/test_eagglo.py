@@ -278,8 +278,9 @@ def test_merges_maximise_the_direct_circular_energy_statistic(alpha):
             detector.right,
             detector.open,
             detector.sizes,
-            detector.progression,
+            detector._removed,
             detector.lm,
+            detector._slot,
         )
         position = order.index(i)
         rotated = order[position:] + order[:position]
@@ -332,3 +333,15 @@ def test_a_single_wrapped_cluster_has_no_change_point(seed):
     assert np.argmax(model.gof_) == len(model.gof_) - 1
     assert model.predict(x).tolist() == []
     assert np.all(model.cluster_ == model.cluster_[0])
+
+
+def test_memory_is_one_matrix_of_distances():
+    """A merged cluster reuses a row: four times less memory than ``ecp``."""
+    x = np.random.default_rng(0).normal(size=(50, 2))
+    detector = EAggloDetector().fit(x)
+    assert detector.distances.shape == (50, 50)
+    arrays = [v for v in vars(detector).values() if isinstance(v, np.ndarray)]
+    assert sum(v.size for v in arrays if v is not detector.distances) < 50 * 20
+    # the boundaries of each step are rebuilt on demand, one fewer per merge
+    boundaries = (~np.isnan(detector.progression)).sum(axis=1)
+    np.testing.assert_array_equal(boundaries, 51 - np.arange(50))

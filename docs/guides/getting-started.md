@@ -2,7 +2,8 @@
 
 This quick guide shows how to install `tsseg`, load a time series and run a
 segmentation detector. The instructions assume Python 3.10+ and a virtual
-environment.
+environment. To try tsseg in the browser instead, open the notebooks of the
+[Examples](../examples/index) section in Colab or Binder.
 
 ## Installation
 
@@ -11,11 +12,13 @@ From PyPI, in a virtual environment:
 ```bash
 python -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install tsseg
+pip install "tsseg[accelerators]"
 ```
 
-Detectors built on heavier libraries need an extra, such as `tsseg[torch]`, or
-`tsseg[all]` for all of them (see [Installation](installation)).
+`accelerators` adds Numba. The examples below also run without it, but the state
+detector then takes more than a minute instead of a few seconds. Detectors built
+on heavier libraries need another extra, such as `tsseg[torch]`, or `tsseg[all]`
+for all of them (see [Installation](installation)).
 
 From source, for development:
 

@@ -80,11 +80,13 @@ behind a single API, with evaluation metrics and an exploratory interactive demo
 ## Installation
 
 ```bash
-pip install tsseg
+pip install "tsseg[accelerators]"
 ```
 
-Most detectors work with this alone. Those built on heavier libraries need an
-extra, for instance `pip install "tsseg[torch]"`, or all of them at once with
+This includes Numba, which five detectors need and which makes others much
+faster. `pip install tsseg` leaves it out: most detectors still work, but some
+are slow. Detectors built on heavier libraries need another extra, for instance
+`pip install "tsseg[torch]"`, or all of them at once with
 `pip install "tsseg[all]"`:
 
 | Extra | Adds | For |
@@ -202,6 +204,15 @@ source checkout:
 python -m examples.gallery.jekyll
 python -m examples.gallery.run_all --output /tmp/tsseg-gallery
 ```
+
+Two notebooks run in the browser, with nothing to install:
+
+- **Three questions about one time series**: change points, states and online alarms on simulated sensors.<br>
+  [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fchavelli/tsseg/blob/main/examples/notebooks/three_questions.ipynb)
+  [![Open in Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/fchavelli/tsseg/main?labpath=examples%2Fnotebooks%2Fthree_questions.ipynb)
+- **Storm surge at a tide gauge**: the same questions on hourly sea levels around Hurricane Sandy.<br>
+  [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fchavelli/tsseg/blob/main/examples/notebooks/tide_gauge.ipynb)
+  [![Open in Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/fchavelli/tsseg/main?labpath=examples%2Fnotebooks%2Ftide_gauge.ipynb)
 
 ## Algorithms
 
