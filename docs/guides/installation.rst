@@ -5,10 +5,12 @@ From PyPI:
 
 .. code-block:: bash
 
-   pip install tsseg
+   pip install "tsseg[accelerators]"
 
-Most detectors work with this alone. Those built on heavier libraries need an
-extra, for instance ``pip install "tsseg[torch]"``, or all of them at once with
+This includes Numba, which five detectors need and which makes others much
+faster. ``pip install tsseg`` leaves it out: most detectors still work, but some
+are slow. Detectors built on heavier libraries need another extra, for instance
+``pip install "tsseg[torch]"``, or all of them at once with
 ``pip install "tsseg[all]"``.
 
 Platform coverage

@@ -1,5 +1,5 @@
 import numpy as np
-from numba import njit, objmode
+from numba import njit
 
 
 @njit(fastmath=True, cache=True)
@@ -217,13 +217,9 @@ def cinvariant_euclidean_distance(idx, dot, window_size, preprocessing, squared=
 
     ed = -2 * dot + csumsq + csumsq[idx]
     # zed = 2 * window_size * (1 - (dot - window_size * means * means[idx]) / (window_size * stds * stds[idx]))
-    curr_ce = np.repeat(ce[idx], ce.shape[0])
-
-    with objmode(cf="float64[:]"):
-        cf = (
-            np.max(np.dstack((ce, curr_ce)), axis=2)
-            / np.min(np.dstack((ce, curr_ce)), axis=2)
-        )[0]
+    # Complexity correction factor. claspy computes it in object mode, which
+    # leaves the compiled code for every subsequence and serialises the threads.
+    cf = np.maximum(ce, ce[idx]) / np.minimum(ce, ce[idx])
 
     if squared is True:
         return ed * cf

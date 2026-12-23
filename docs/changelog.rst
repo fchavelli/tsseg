@@ -87,6 +87,10 @@ New
   ``list_detectors(detector_type="state_detection", available=True)``. It
   imports no detector and no optional dependency. See
   :ref:`choosing a detector <list-detectors>`.
+* ``MSSADetector`` gains ``normalize`` (default ``False``, outputs unchanged):
+  ``True`` standardises each channel on the first base matrix of each run, so
+  that channels in different units weigh the same in the distance. The paper
+  does not describe this step.
 
 Detector corrections
 ~~~~~~~~~~~~~~~~~~~~
@@ -120,6 +124,17 @@ Detector corrections
   white noise; on strongly autocorrelated streams, Bagel can give more. ``GridCPDetector`` no longer goes silent after a very large step in
   that period.
 
+* A ``NaN`` penalty, threshold or other bounded parameter raises ``ValueError``
+  at ``fit``. It passed the checks and gave a plausible output: with
+  ``penalty=nan``, ``BinSegDetector`` found no change point and
+  ``BottomUpDetector`` one every five points. Recompute results obtained with
+  such a value. ``BeastDetector(period=nan)``, its default, still means that
+  the period is unknown.
+* The ``"max"`` that ``param_schema.get_ui_hints`` derives from the data is the
+  largest valid value. For constraints such as ``window_size < n_samples``, it
+  was ``n_samples`` itself, which ``fit`` refuses. ``DataDependent.resolve_bound``
+  changes in the same way.
+
 Performance
 ~~~~~~~~~~~
 
@@ -128,6 +143,18 @@ Performance
   2,000 points of 4 channels take 0.07 s instead of 0.25 s, 500 points of 6
   channels 0.02 s instead of 1.3 s, and 40,000 points of 10 channels, out of
   reach before, 16 s. Statistics and change points are unchanged.
+* ``InformationGainDetector`` computes the gain of a candidate only when its
+  segment is split, instead of every segment for every candidate: 0.07 s
+  instead of 18 s for 40 change points in 1,200 points with ``step=1``. Change
+  points and scores are identical.
+* ``TGLADDetector`` trains the models of all the batches side by side: 3 to 7
+  times faster on series of 600 to 2,500 points. The models stay independent;
+  scores agree to rounding (``1e-13``).
+* ``EAggloDetector`` needs four times less memory, one ``n x n`` matrix of
+  distances: 0.28 GB instead of 1.14 GB measured on 6,000 points. Change points
+  are unchanged and ``gof_`` agrees to rounding.
+  ``distances`` keeps one row per initial cluster, and ``progression`` is
+  built on access.
 * Online detectors append events to their log in amortized constant time.
   Each ``update`` that emitted an event used to copy the whole log, so the
   cost of a long stream with many alarms grew with the square of the number
@@ -135,6 +162,11 @@ Performance
   after every event still copies the log each time. Events, their order and
   scores are unchanged, and checkpoints load in both directions between 0.5.3
   and this version.
+* ``ClaspDetector`` and ``ClapDetector`` with
+  ``distance="cinvariant_euclidean_distance"`` run 2 to 4 times faster with one
+  thread and 5 to 11 times faster with four on series of 2,000 to 3,000 points.
+  The distance left the compiled code for every subsequence, so more threads
+  made it slower. Change points and scores are unchanged.
 
 Type annotations
 ~~~~~~~~~~~~~~~~
@@ -158,6 +190,9 @@ Documentation
   hyperparameter schemas, and a list of every public detector, metric and data
   function. The pages of 15 detectors, 12 of them online, had no description of
   their class. The parameters of the metrics are now described.
+* The README and the guides recommend ``pip install "tsseg[accelerators]"``.
+  Without Numba, the Gaussian HMM example of :doc:`guides/getting-started`
+  takes more than a minute instead of a few seconds, with the same result.
 
 0.5.3 (2026-12-22)
 ------------------
