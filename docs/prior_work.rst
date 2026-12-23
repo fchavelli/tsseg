@@ -161,6 +161,10 @@ Others change in particular cases only: :doc:`ESPRESSO <detectors/espresso>` wit
 :doc:`changelog` gives the details, and the effect of each correction when it was
 measured.
 
+Two metrics changed in 0.4.0. :class:`~tsseg.metrics.GaussianF1Score` now pairs the
+change points optimally, so its scores can only increase, and
+:class:`~tsseg.metrics.WeightedAdjustedRandIndex` can differ slightly on short series.
+
 ``KCPDDetector``, one of the 26 methods of the demo paper, was removed because it
 duplicated others: :doc:`PELT <detectors/pelt>` and :doc:`DynP <detectors/dynp>` give
 the same change points with a kernel cost. The changelog has the equivalent calls.
