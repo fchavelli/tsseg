@@ -99,6 +99,21 @@ Performance
   scores are unchanged, and checkpoints load in both directions between 0.5.3
   and this version.
 
+Type annotations
+~~~~~~~~~~~~~~~~
+
+* tsseg ships a ``py.typed`` marker (PEP 561): type checkers such as mypy now
+  read its annotations in your code, where they saw every call as untyped. The
+  base classes, the parameter schemas, ``tsseg.testing``, ``tsseg.metrics`` and
+  ``tsseg.data`` are fully annotated and pass mypy. ``fit``, ``clone``,
+  ``reset`` and ``set_supervision`` return the class of the detector, and the
+  metrics accept lists as well as arrays. The detectors are only partly
+  annotated, and those that need an optional dependency are seen as ``Any``.
+  A type checker may report new errors in code that uses tsseg. At run time,
+  one thing changes: without ``n_timepoints``, ``Covering`` accepts a list and
+  a tuple together, which raised ``TypeError``.
+* ``make typecheck`` runs mypy on these modules, and the test suite does too.
+
 0.5.3 (2026-12-22)
 ------------------
 

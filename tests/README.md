@@ -23,6 +23,7 @@ tests/
 │   ├── test_quality.py                 # detection quality on the synthetic series (slow)
 │   └── test_<detector>.py              # tests of one detector
 ├── reproduction/                       # published results on downloaded data
+├── typing_usage.py                     # typical calls, read by mypy (test_typing.py), never run
 └── test_*.py                           # metrics, parameter schemas, base class, utilities,
                                         # ruptures wrappers and backend, MoCap loader
 ```

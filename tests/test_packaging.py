@@ -75,6 +75,11 @@ def test_every_license_file_is_shipped():
     assert not missing, f"license files left out of the wheel: {missing}"
 
 
+def test_type_marker_is_shipped():
+    """Without ``py.typed``, type checkers ignore the annotations (PEP 561)."""
+    assert "py.typed" in _shipped(PACKAGE_DIR)
+
+
 def test_mocap_terms_are_shipped_with_the_trials():
     assert "data/mocap/NOTICE.txt" in _shipped(PACKAGE_DIR)
 

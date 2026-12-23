@@ -1,4 +1,4 @@
-.PHONY: help install install-conda clean clean-conda check-conda lint test test-fast docs
+.PHONY: help install install-conda clean clean-conda check-conda lint typecheck test test-fast docs
 
 # Load .env file if it exists and export the variables
 ifneq (,$(wildcard ./.env))
@@ -26,7 +26,8 @@ endif
 # Name of the conda environment of make install-conda (set in environment.yml)
 CONDA_ENV_NAME = tsseg-env
 
-# Interpreter of the environment where tsseg is installed (used by test and docs).
+# Interpreter of the environment where tsseg is installed (used by typecheck, test
+# and docs).
 PYTHON ?= python
 # Extra pytest arguments, e.g. make test PYTEST_ARGS="tests/algorithms -k PeltDetector"
 PYTEST_ARGS ?=
@@ -45,6 +46,8 @@ help:
 	@echo "  make clean          Remove the virtual environment VENV."
 	@echo "  make clean-conda    Remove the conda environment $(CONDA_ENV_NAME)."
 	@echo "  make lint           Run the CI lint job (ruff check + ruff format --check)."
+	@echo "  make typecheck      Run mypy on the core modules (seconds; the tests run"
+	@echo "                      it too)."
 	@echo "  make test           Run the CI test job (long: select tests with"
 	@echo "                      PYTEST_ARGS=\"tests/algorithms -k PeltDetector\")."
 	@echo "  make test-fast      Run the tests that are not marked slow (a few minutes;"
@@ -56,7 +59,8 @@ help:
 	@echo "  - VENV_PYTHON=python3.12 picks the interpreter of the virtual environment."
 	@echo "  - TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu installs the CPU"
 	@echo "    build of torch, as the CI does."
-	@echo "  - test and docs run PYTHON (default python): activate the environment first."
+	@echo "  - typecheck, test and docs run PYTHON (default python): activate the"
+	@echo "    environment first."
 	@echo "  - The conda targets find 'conda' in your PATH, or take it from a '.env'"
 	@echo "    file with 'CONDA=/path/to/conda'."
 
@@ -102,6 +106,11 @@ clean-conda: check-conda
 lint:
 	ruff check .
 	ruff format --check .
+
+# The modules and the options are in [tool.mypy] of pyproject.toml. The test job of
+# the CI runs the same command in tests/test_typing.py.
+typecheck:
+	$(PYTHON) -m mypy
 
 # Same command as the test job of .github/workflows/ci.yml, which installs
 # pip install -e .[dev,aeon,prophet,tglad,beast,changeforest,fluss]: tests whose

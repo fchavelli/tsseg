@@ -16,18 +16,20 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from numbers import Real
+from typing import Any
 
 import numpy as np
 
 __all__ = ["scored_islands"]
 
 
-def _sample_index(value, name: str) -> int:
+def _sample_index(value: Any, name: str) -> int:
     """Read a sample coordinate without rounding it."""
     if isinstance(value, (bool, np.bool_)) or not isinstance(value, Real):
         raise ValueError(f"{name} must be integer-valued")
+    number: Any = value  # numbers.Real does not declare __int__
     try:
-        index = int(value)
+        index = int(number)
     except (ValueError, OverflowError) as exc:
         raise ValueError(f"{name} must be integer-valued") from exc
     if index != value:
@@ -35,7 +37,7 @@ def _sample_index(value, name: str) -> int:
     return index
 
 
-def _aligned_labels(y_true, y_pred) -> tuple[np.ndarray, np.ndarray]:
+def _aligned_labels(y_true: Any, y_pred: Any) -> tuple[np.ndarray, np.ndarray]:
     """Read one label per sample of the same series in both inputs."""
     y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
     if y_true.ndim != 1 or y_true.shape != y_pred.shape:
@@ -78,7 +80,9 @@ def scored_islands(
     return [(int(a), int(b)) for a, b in zip(edges[::2], edges[1::2], strict=True)]
 
 
-def _check_intervals(intervals, n_timepoints: int) -> list[tuple[int, int]]:
+def _check_intervals(
+    intervals: Iterable[Any], n_timepoints: int
+) -> list[tuple[int, int]]:
     """Validate ``scored_intervals`` and merge the intervals that touch.
 
     Raises ``ValueError`` when an interval is empty, outside ``[0, n]``, when two
@@ -110,7 +114,7 @@ def _check_intervals(intervals, n_timepoints: int) -> list[tuple[int, int]]:
 
 
 def _check_change_point_intervals(
-    intervals, n_timepoints: int
+    intervals: Iterable[Any], n_timepoints: int
 ) -> tuple[list[tuple[int, int]], int]:
     islands = _check_intervals(intervals, n_timepoints)
     n_supported = sum(b - a - 1 for a, b in islands)
@@ -143,7 +147,8 @@ def _boundary_distances(labels: np.ndarray, anchors: np.ndarray) -> np.ndarray:
     pos = np.searchsorted(marks, index)
     left = marks[np.clip(pos - 1, 0, len(marks) - 1)]
     right = marks[np.clip(pos, 0, len(marks) - 1)]
-    return np.minimum(np.abs(index - left), np.abs(right - index))
+    distances: np.ndarray = np.minimum(np.abs(index - left), np.abs(right - index))
+    return distances
 
 
 def _island_boundary_distances(
@@ -158,7 +163,9 @@ def _island_boundary_distances(
     return out
 
 
-def _supported_points(points: Iterable[int], islands: list[tuple[int, int]]):
+def _supported_points(
+    points: Iterable[int], islands: list[tuple[int, int]]
+) -> list[list[int]]:
     """The change points of each island that its support can judge."""
     p = np.asarray(sorted(int(x) for x in points), dtype=np.int64)
     out = []
@@ -168,7 +175,10 @@ def _supported_points(points: Iterable[int], islands: list[tuple[int, int]]):
     return out
 
 
-def _directional_covering(source_segments, target_segments) -> float:
+def _directional_covering(
+    source_segments: Iterable[tuple[int, int]],
+    target_segments: Iterable[tuple[int, int]],
+) -> float:
     """Length-weighted best IoU of each source segment with the target ones."""
     source_segments = list(source_segments)
     target_segments = list(target_segments)
@@ -214,7 +224,11 @@ def _directional_covering(source_segments, target_segments) -> float:
     return coverage_sum / total_length
 
 
-def _masked_covering(true_points, pred_points, islands):
+def _masked_covering(
+    true_points: Iterable[int],
+    pred_points: Iterable[int],
+    islands: list[tuple[int, int]],
+) -> tuple[float, float, int]:
     """Covering in both directions, inside each scored interval of at least two
     points, weighted by the length of the interval.
 

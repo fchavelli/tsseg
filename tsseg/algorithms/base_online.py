@@ -13,13 +13,16 @@ from __future__ import annotations
 
 import math
 from copy import deepcopy
-from typing import Any
+from typing import Any, TypeVar
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 from .base import BaseSegmenter
 
 __all__ = ["EVENT_DTYPE", "BaseOnlineSegmenter", "make_events"]
+
+_OnlineSegmenterT = TypeVar("_OnlineSegmenterT", bound="BaseOnlineSegmenter")
 
 #: Structured dtype of the events returned by :meth:`BaseOnlineSegmenter.update`.
 #:
@@ -36,7 +39,11 @@ EVENT_DTYPE = np.dtype(
 )
 
 
-def make_events(positions, detection_times, scores=None) -> np.ndarray:
+def make_events(
+    positions: ArrayLike,
+    detection_times: ArrayLike,
+    scores: ArrayLike | None = None,
+) -> np.ndarray:
     """Build an event array of dtype :data:`EVENT_DTYPE`.
 
     Parameters
@@ -167,6 +174,9 @@ class BaseOnlineSegmenter(BaseSegmenter):
     #: :meth:`reset_stream` and rebuilt by :meth:`_init_stream`.
     _stream_attributes: tuple[str, ...] = ()
 
+    n_seen_: int
+    _stream_started: bool
+
     def __init__(self, axis: int) -> None:
         super().__init__(axis=axis)
         self._clear_stream()
@@ -180,7 +190,7 @@ class BaseOnlineSegmenter(BaseSegmenter):
     def events_(self, events: np.ndarray) -> None:
         self._event_log = _EventLog(events)
 
-    def __getstate__(self):
+    def __getstate__(self) -> dict[str, Any]:
         # Keep the original checkpoint layout and exclude spare capacity.
         events = self.events_
         state = dict(super().__getstate__())
@@ -188,7 +198,7 @@ class BaseOnlineSegmenter(BaseSegmenter):
         state["events_"] = events
         return state
 
-    def __setstate__(self, state):
+    def __setstate__(self, state: dict[str, Any]) -> None:
         state = state.copy()
         events = state.pop("events_")
         super().__setstate__(state)
@@ -196,7 +206,12 @@ class BaseOnlineSegmenter(BaseSegmenter):
 
     # Public API -------------------------------------------------------
 
-    def fit(self, X: Any, y: Any | None = None, axis: int | None = None):
+    def fit(
+        self: _OnlineSegmenterT,
+        X: Any,
+        y: Any | None = None,
+        axis: int | None = None,
+    ) -> _OnlineSegmenterT:
         """Fit the detector (warm-up or calibration) and restart the stream."""
         self.reset_stream()
         return super().fit(X, y, axis=axis)
@@ -271,7 +286,7 @@ class BaseOnlineSegmenter(BaseSegmenter):
         replay._log(events, start=0, stop=n_seen)
         return replay.events_["position"].astype(np.int64)
 
-    def reset_stream(self):
+    def reset_stream(self: _OnlineSegmenterT) -> _OnlineSegmenterT:
         """Restart the stream, keeping the parameters and the fitted state."""
         for name in self._stream_attributes:
             self.__dict__.pop(name, None)
@@ -323,7 +338,7 @@ class BaseOnlineSegmenter(BaseSegmenter):
         self._init_stream()
         self._stream_started = True
 
-    def _copy_without_stream(self) -> BaseOnlineSegmenter:
+    def _copy_without_stream(self: _OnlineSegmenterT) -> _OnlineSegmenterT:
         skip = set(self._stream_attributes) | {"_event_log"}
         state = {k: v for k, v in self.__dict__.items() if k not in skip}
         replay = self.__class__.__new__(self.__class__)

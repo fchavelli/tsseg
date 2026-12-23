@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from numbers import Integral
+from typing import Any
 
 import numpy as np
 
@@ -13,7 +15,7 @@ from .base import BaseMetric
 __all__ = ["OnlineF1Score"]
 
 
-def _positive_integer(value, name: str) -> int:
+def _positive_integer(value: Any, name: str) -> int:
     if (
         isinstance(value, (bool, np.bool_))
         or not isinstance(value, Integral)
@@ -23,7 +25,7 @@ def _positive_integer(value, name: str) -> int:
     return int(value)
 
 
-def _check_inputs(y_true, y_pred, n_timepoints: int) -> np.ndarray:
+def _check_inputs(y_true: Any, y_pred: Any, n_timepoints: int) -> np.ndarray:
     truth = np.asarray(y_true)
     if truth.ndim != 1 or (truth.size and truth.dtype.kind not in "iu"):
         raise ValueError("y_true must be a one-dimensional sequence of integer indices")
@@ -96,14 +98,14 @@ class OnlineF1Score(BaseMetric):
     (2.5, 100.0)
     """
 
-    def __init__(self, *, max_delay: int):
+    def __init__(self, *, max_delay: int) -> None:
         super().__init__()
         self.max_delay = _positive_integer(max_delay, "max_delay")
 
-    def compute(
+    def compute(  # type: ignore[override]
         self,
-        y_true: np.ndarray | list[int],
-        y_pred: np.ndarray,
+        y_true: Sequence[int] | np.ndarray,
+        y_pred: np.ndarray,  # type: ignore[override]
         *,
         n_timepoints: int,
     ) -> dict[str, float]:
