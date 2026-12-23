@@ -172,11 +172,14 @@ paper (Romano et al., 2023, Section 5). They suppress alarms on the first
 the configured threshold as a floor.
 On the nine MoCap trials of ``load_mocap``, gridcp goes from about 90 alarms
 per true change point to 1.2. A change among the first points
-can raise the threshold, so that smaller later changes are missed.
-FOCuS, NP-FOCuS and Bagel still report that change once the calibration
-ends; gridcp may misplace it, and a large one (tens of standard deviations,
-as a step in noise-free synthetic data) can silence it for the rest of the
-stream. ``n_calibration=0`` restores the fixed threshold. ChangeFinder
+would raise the threshold and mute the detector. When cutting the period at
+the change at least halves the largest statistic, the two sides set the
+threshold instead. With several changes in the period, or a change in an
+oscillating stream, the threshold can stay high, and smaller later changes are
+missed: lower ``n_calibration`` when segments are shorter than about 150
+points. FOCuS, NP-FOCuS and Bagel report the change of the period once it
+ends; gridcp may misplace it. ``n_calibration=0`` restores the fixed
+threshold. ChangeFinder
 online, mSSA-CPD and NEWMA already set their thresholds on the stream they
 monitor.
 

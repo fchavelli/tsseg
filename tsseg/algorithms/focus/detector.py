@@ -20,7 +20,7 @@ from functools import partial
 import numpy as np
 from scipy.spatial import ConvexHull, QhullError
 
-from ..base_online import BaseOnlineSegmenter, _CalibratedThreshold, make_events
+from ..base_online import BaseOnlineSegmenter, _CalibratedStream
 from ..param_schema import Closed, Interval, ParamDef
 
 __all__ = ["FOCuSDetector"]
@@ -276,7 +276,7 @@ class _FOCuSStream:
         return events
 
 
-class FOCuSDetector(BaseOnlineSegmenter):
+class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
     """FOCuS and MD-FOCuS online change point detector (Romano et al., 2023).
 
     Functional Online CuSUM detects a change in the mean of a Gaussian stream
@@ -345,11 +345,15 @@ class FOCuSDetector(BaseOnlineSegmenter):
         exceeds the default ``threshold`` and leaves it unchanged; that of a
         smooth or autocorrelated stream (motion capture, sensor data), which
         the model of independent points does not describe, raises it, so
-        that the detector does not alarm at every oscillation. The training
-        period must be free of changes: a change in it can raise the
-        threshold, and smaller later changes are then missed. The change itself is still reported after the period, since
-        the run continues and its statistic keeps growing. ``0`` uses
-        ``threshold`` from the first point.
+        that the detector does not alarm at every oscillation.
+        A change in the training period would raise the threshold and mute the
+        detector. When the largest statistic drops by half or more once the
+        period is cut at the change, the two sides set the threshold instead.
+        Otherwise (several changes, or a change in an oscillating stream) the
+        threshold can stay high, and smaller later changes are then missed. The
+        change itself is reported after the period, since the run continues and
+        its statistic keeps growing. ``0`` uses ``threshold`` from the first
+        point.
     threshold_factor : float, default=1.5
         Multiple of the largest statistic of the calibration period (the
         paper's 1.5). Ignored when ``n_calibration=0``.
@@ -509,6 +513,11 @@ class FOCuSDetector(BaseOnlineSegmenter):
         super().__init__(axis=axis)
 
     def _init_stream(self) -> None:
+        self._start_calibrated_stream(
+            self.threshold, self.n_calibration, self.threshold_factor
+        )
+
+    def _new_stream(self, n_points: int | None = None) -> _FOCuSStream:
         p = self.n_channels_
         if p == 1:
             new_run = _FOCuSRun
@@ -516,26 +525,16 @@ class FOCuSDetector(BaseOnlineSegmenter):
             k = self.projection_dim
             projections = None if k is None or k >= p else _circular_projections(p, k)
             new_run = partial(_MDFOCuSRun, p, projections)
-        self._calibration = _CalibratedThreshold(
-            self.threshold, self.n_calibration, self.threshold_factor
-        )
-        self._stream = _FOCuSStream(self._calibration.value, new_run)
+        return _FOCuSStream(self.threshold, new_run)
+
+    def _step(self, stream, point, t: int) -> list[tuple[int, float]]:
+        return stream.step(point)
 
     def _update(self, X: np.ndarray) -> np.ndarray:
         values = np.asarray(X, dtype=np.float64) / float(self.sigma)
-        values = values[:, 0].tolist() if values.shape[1] == 1 else list(values)
-        stream, calibration = self._stream, self._calibration
-        positions, times, scores = [], [], []
-        for i, value in enumerate(values):
-            t = self.n_seen_ + i
-            for position, stat in stream.step(value):
-                positions.append(position)
-                times.append(t)
-                scores.append(stat)
-            if t < calibration.n_points:
-                calibration.observe(t, stream.statistic)
-                stream.threshold = calibration.value
-        return make_events(positions, times, scores)
+        return self._update_calibrated(
+            values[:, 0].tolist() if values.shape[1] == 1 else list(values)
+        )
 
     def _stream_state(self) -> _FOCuSStream:
         stream = self.__dict__.get("_stream")

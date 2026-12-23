@@ -17,7 +17,7 @@ import math
 
 import numpy as np
 
-from ..base_online import BaseOnlineSegmenter, _CalibratedThreshold, make_events
+from ..base_online import BaseOnlineSegmenter, _CalibratedStream
 from ..param_schema import Closed, Interval, ParamDef
 from .detector import _FOCuSRun
 
@@ -157,7 +157,7 @@ class _NPFOCuSStream:
         return events
 
 
-class NPFOCuSDetector(BaseOnlineSegmenter):
+class NPFOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
     """NP-FOCuS non-parametric online change point detector (Romano et al., 2024).
 
     NP-FOCuS detects a change in the distribution of a stream of
@@ -226,11 +226,15 @@ class NPFOCuSDetector(BaseOnlineSegmenter):
         independent points rarely exceed the default thresholds, which
         stay; those of a smooth or autocorrelated stream (motion capture,
         sensor data), whose points are not independent, raise them, so that
-        the detector does not alarm at every oscillation. The training
-        period must be free of changes: a change in it can raise the
-        thresholds, and smaller later changes are then missed. The change itself is still reported after
-        the period, since the run continues and its statistics keep
-        growing. ``0`` uses the thresholds as given from the first point.
+        the detector does not alarm at every oscillation.
+        A change in the training period would raise the thresholds and mute the
+        detector. When the largest statistic drops by half or more once the
+        period is cut at the change, the two sides set the thresholds instead.
+        Otherwise (several changes, or a change in an oscillating stream) the
+        thresholds can stay high, and smaller later changes are then missed.
+        The change itself is reported after the period, since the run continues
+        and its statistics keep growing. ``0`` uses the thresholds as given
+        from the first point.
     threshold_factor : float, default=1.5
         Multiple of the largest ratio of the calibration period. Ignored
         when ``n_calibration=0``.
@@ -390,33 +394,33 @@ class NPFOCuSDetector(BaseOnlineSegmenter):
             raise ValueError("quantiles must be a non-empty array of finite values")
         return np.ascontiguousarray(np.sort(quantiles, axis=1))
 
+    # Multiplier of both thresholds
+    _threshold_attribute = "scale"
+
     def _init_stream(self) -> None:
-        self._calibration = _CalibratedThreshold(
-            1.0, self.n_calibration, self.threshold_factor
-        )
-        self._stream = _NPFOCuSStream(
+        self._start_calibrated_stream(1.0, self.n_calibration, self.threshold_factor)
+
+    def _new_stream(self, n_points: int | None = None) -> _NPFOCuSStream:
+        return _NPFOCuSStream(
             self._fixed_quantiles(),
             int(self.n_quantiles),
             int(self.probation),
             float(self.threshold_sum),
             float(self.threshold_max),
         )
-        self._stream.scale = self._calibration.value
+
+    def _step(self, stream, point, t: int) -> list[tuple[int, float]]:
+        return stream.step(point)
+
+    def _level(self, stream) -> float:
+        return stream.normalised_statistic()
+
+    def _first_statistic(self) -> int:
+        return self._stream.probation
 
     def _update(self, X: np.ndarray) -> np.ndarray:
-        values = np.asarray(X, dtype=np.float64)
-        stream, calibration = self._stream, self._calibration
-        positions, times, scores = [], [], []
-        for i in range(values.shape[0]):
-            t = self.n_seen_ + i
-            for position, stat in stream.step(values[i].copy()):
-                positions.append(position)
-                times.append(t)
-                scores.append(stat)
-            if t < calibration.n_points:
-                calibration.observe(t, stream.normalised_statistic())
-                stream.scale = calibration.value
-        return make_events(positions, times, scores)
+        # A copy: the stream keeps the points of the current run.
+        return self._update_calibrated(np.array(X, dtype=np.float64))
 
     def _stream_state(self) -> _NPFOCuSStream:
         stream = self.__dict__.get("_stream")

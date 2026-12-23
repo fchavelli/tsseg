@@ -17,7 +17,7 @@ import math
 
 import numpy as np
 
-from ..base_online import BaseOnlineSegmenter, _CalibratedThreshold, make_events
+from ..base_online import BaseOnlineSegmenter, _CalibratedStream
 from ..param_schema import Closed, HasType, Interval, ParamDef, StrOptions
 
 __all__ = ["GridCPDetector"]
@@ -220,7 +220,7 @@ class _GridCPStream:
         return None
 
 
-class GridCPDetector(BaseOnlineSegmenter):
+class GridCPDetector(_CalibratedStream, BaseOnlineSegmenter):
     """gridcp online change point detector (Moen et al., 2026).
 
     Runs an offline two-sample test online by evaluating it, after each new
@@ -291,16 +291,15 @@ class GridCPDetector(BaseOnlineSegmenter):
         exceeds the default ``threshold``, which stays; that of a smooth or
         autocorrelated stream (motion capture, sensor data), which the
         Gaussian model of independent points does not describe, raises it,
-        so that the detector does not alarm every few points. The training
-        period must be free of changes. A change of a few standard
-        deviations in it is reported after the period, possibly far from
-        its position (the grid is sparse in the past). A large change (tens
-        of standard deviations, as a step in noise-free synthetic data) can
-        silence the detector for the rest of the stream: its score at the
-        exact split, while that split is in the dense end of the grid, sets
-        the threshold, which the coarser splits that follow do not reach,
-        and the run, never reset, mixes the segments of the later changes
-        with it. ``0`` uses ``threshold`` from the first point.
+        so that the detector does not alarm every few points.
+        A change in the training period would raise the threshold and mute the
+        detector. When the largest score drops by half or more once the period
+        is cut at the change, the two sides set the threshold instead.
+        Otherwise (several changes, or a change in an oscillating stream) the
+        threshold can stay high, and smaller later changes are then missed. The
+        change itself may be reported after the period far from its position
+        (the grid is sparse in the past). ``0`` uses ``threshold`` from the
+        first point.
     threshold_factor : float, default=1.5
         Multiple of the largest score of the calibration period. Ignored
         when ``n_calibration=0``.
@@ -449,32 +448,29 @@ class GridCPDetector(BaseOnlineSegmenter):
         super().__init__(axis=axis)
 
     def _init_stream(self) -> None:
-        self._calibration = _CalibratedThreshold(
+        self._start_calibrated_stream(
             self.threshold, self.n_calibration, self.threshold_factor
         )
-        self._stream = _GridCPStream(
+
+    def _new_stream(self, n_points: int | None = None) -> _GridCPStream:
+        return _GridCPStream(
             self.score,
             self.aggregation,
             bool(self.enable_penalty),
-            self._calibration.value,
+            self.threshold,
             self.n_channels_,
         )
 
+    def _step(self, stream, point, t: int) -> list[tuple[int, float]]:
+        alarm = stream.step(point)
+        return [] if alarm is None else [alarm]
+
+    def _first_statistic(self) -> int:
+        return 2
+
     def _update(self, X: np.ndarray) -> np.ndarray:
-        values = np.asarray(X, dtype=np.float64)
-        stream, calibration = self._stream, self._calibration
-        positions, times, scores = [], [], []
-        for i in range(values.shape[0]):
-            t = self.n_seen_ + i
-            alarm = stream.step(values[i])
-            if alarm is not None:
-                positions.append(alarm[0])
-                times.append(t)
-                scores.append(alarm[1])
-            if t < calibration.n_points:
-                calibration.observe(t, stream.statistic)
-                stream.threshold = calibration.value
-        return make_events(positions, times, scores)
+        # A copy: the calibration keeps its points.
+        return self._update_calibrated(np.array(X, dtype=np.float64))
 
     def _stream_state(self) -> _GridCPStream:
         stream = self.__dict__.get("_stream")
