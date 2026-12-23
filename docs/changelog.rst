@@ -149,6 +149,8 @@ Type annotations
 Documentation
 ~~~~~~~~~~~~~
 
+* New page :doc:`prior_work`: what tsseg has gained since the demo paper and the
+  TSB-SEG benchmark, and the detectors whose results differ from the benchmark.
 * New :doc:`API reference <api/index>`: the base classes, the helpers, the
   hyperparameter schemas, and a list of every public detector, metric and data
   function. The pages of 15 detectors, 12 of them online, had no description of
