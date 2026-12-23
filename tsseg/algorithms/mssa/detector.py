@@ -3,7 +3,8 @@
 Reimplemented from the paper (Alanqary, Alomar and Shah, NeurIPS 2021) and its
 supplementary material: Section 3 (base matrix, subspace, detection score,
 CUSUM, restart), Algorithms 1 and 2 (Appendix C) and the parameter rules of
-Appendix D.1. The authors published no code for the change point detector.
+Appendix D.1. The authors' code (github.com/ArwaAlanqary/mSSA_cpd) has no
+licence: it was neither read nor reused.
 """
 
 from __future__ import annotations

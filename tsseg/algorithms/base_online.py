@@ -12,6 +12,7 @@ apply unchanged.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable, Iterable
 from copy import deepcopy
 from typing import Any, TypeVar
 
@@ -72,6 +73,10 @@ def make_events(
     return events
 
 
+#: Replay of calibration points: see :meth:`_CalibratedThreshold.observe`.
+_Replay = Callable[[list[Any], float], tuple[float, "int | None"]]
+
+
 class _CalibratedThreshold:
     """Detection threshold set on the first points of a stream.
 
@@ -80,9 +85,18 @@ class _CalibratedThreshold:
     times the largest statistic seen on them, but never below ``floor`` (the
     threshold calibrated on white noise). Points are counted from the start
     of the stream; ``n_points=0`` keeps ``floor`` from the first point.
+
+    The rule assumes a training period without change. When its largest
+    statistic would raise the threshold, the period is cut at the change
+    estimated when the statistic first exceeds half of it (early, where the
+    sparse grid of gridcp is still dense), and each side is analysed on its
+    own. If their largest statistic is at most half the first one, a change
+    explains it, and the two sides set the threshold. The statistic of an
+    oscillating or autocorrelated stream stays high on the sides, and still
+    raises the threshold.
     """
 
-    __slots__ = ("floor", "n_points", "factor", "peak", "value")
+    __slots__ = ("floor", "n_points", "factor", "peak", "value", "points")
 
     def __init__(self, floor: float, n_points: int, factor: float) -> None:
         self.floor = float(floor)
@@ -90,15 +104,109 @@ class _CalibratedThreshold:
         self.factor = float(factor)
         self.peak = 0.0
         self.value = math.inf if self.n_points > 0 else self.floor
+        self.points: list[Any] = []
 
-    def observe(self, t: int, statistic: float) -> None:
-        """Record the statistic after point ``t`` of the stream."""
-        if t >= self.n_points:
-            return
+    def observe(
+        self, t: int, statistic: float, point: Any, replay: _Replay, start: int
+    ) -> None:
+        """Record point ``t`` of the stream and the statistic after it.
+
+        ``replay(points, level)`` analyses points from scratch and returns the
+        largest statistic and the position of the first one above ``level``
+        (``None`` without any). ``start`` is the number of points before which
+        the detector has no statistic.
+        """
+        self.points.append(point)
         if math.isfinite(statistic) and statistic > self.peak:
             self.peak = statistic
-        if t == self.n_points - 1:
-            self.value = max(self.floor, self.factor * self.peak)
+        if t < self.n_points - 1:
+            return
+        if self.factor * self.peak > self.floor:
+            self._leave_out_a_change(replay, start)
+        self.value = max(self.floor, self.factor * self.peak)
+        self.points = []
+
+    def _leave_out_a_change(self, replay: _Replay, start: int) -> None:
+        _, change = replay(self.points, 0.5 * self.peak)
+        if change is None or not 0 < change < self.n_points:
+            return
+        sides = self.points[:change], self.points[change:]
+        if max(map(len, sides)) <= start:
+            return  # no side is long enough to have a statistic
+        peak = max(replay(side, math.inf)[0] for side in sides)
+        if peak <= 0.5 * self.peak:
+            self.peak = peak
+
+
+class _CalibratedStream:
+    """The stream of a detector whose threshold is a :class:`_CalibratedThreshold`.
+
+    A mixin of :class:`BaseOnlineSegmenter`. The detector gives a new analysis
+    (:meth:`_new_stream`; ``n_points`` is the length of the stretch when it is
+    a side of the calibration period, ``None`` otherwise), feeds it one point
+    (:meth:`_step`), and reads its statistic on the scale of the threshold
+    (:meth:`_level`).
+    """
+
+    #: Name of the threshold of the stream.
+    _threshold_attribute = "threshold"
+    #: Points ingested before the current block (:class:`BaseOnlineSegmenter`).
+    n_seen_: int
+
+    def _new_stream(self, n_points: int | None = None) -> Any:
+        raise NotImplementedError
+
+    def _step(self, stream: Any, point: Any, t: int) -> list[tuple[int, float]]:
+        raise NotImplementedError
+
+    def _level(self, stream: Any) -> float:
+        return float(stream.statistic)
+
+    def _first_statistic(self) -> int:
+        """Number of points before which the statistic is not defined."""
+        return 1
+
+    def _start_calibrated_stream(
+        self, floor: float, n_points: int, factor: float
+    ) -> None:
+        self._calibration = _CalibratedThreshold(floor, n_points, factor)
+        self._stream = self._new_stream()
+        setattr(self._stream, self._threshold_attribute, self._calibration.value)
+
+    def _replay(self, points: list[Any], level: float) -> tuple[float, int | None]:
+        """See :meth:`_CalibratedThreshold.observe`."""
+        whole = len(points) >= self._calibration.n_points
+        stream = self._new_stream(None if whole else len(points))
+        setattr(stream, self._threshold_attribute, level)
+        peak = 0.0
+        for t, point in enumerate(points):
+            found = self._step(stream, point, t)
+            if found:
+                return peak, found[0][0]
+            statistic = self._level(stream)
+            if math.isfinite(statistic):
+                peak = max(peak, statistic)
+        return peak, None
+
+    def _update_calibrated(self, points: Iterable[Any]) -> np.ndarray:
+        """Feed the points (which the stream may keep) and return the events."""
+        stream, calibration = self._stream, self._calibration
+        positions, times, scores = [], [], []
+        for t, point in enumerate(points, start=self.n_seen_):
+            for position, score in self._step(stream, point, t):
+                positions.append(position)
+                times.append(t)
+                scores.append(score)
+            if t < calibration.n_points:
+                calibration.observe(
+                    t,
+                    self._level(stream),
+                    point,
+                    self._replay,
+                    self._first_statistic(),
+                )
+                setattr(stream, self._threshold_attribute, calibration.value)
+        return make_events(positions, times, scores)
 
 
 class _EventLog:

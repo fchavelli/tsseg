@@ -150,8 +150,9 @@ series unchanged, so it shows only while the lagged window straddles it.
 Implementation notes
 --------------------
 
-- Reimplemented from the paper and its supplementary material; the authors
-  published no code for the change point detector. Tests compare the
+- Reimplemented from the paper and its supplementary material. The authors'
+  repository (https://github.com/ArwaAlanqary/mSSA_cpd) has no licence: its code
+  was neither read nor reused. Tests compare the
   statistic, at every point, with a direct implementation of Algorithms 1
   and 2 using TSSEG's calibration and restart choices, and check the
   data-driven values against the interpretation of Appendix D.1 below.
@@ -189,6 +190,15 @@ Implementation notes
   (57) keeps one dimension, which leaves the slope of the slow harmonics in
   the complement and raises the data-driven threshold; with the paper's
   alternative ``rank=3``, Energy reaches 0.744 / 0.757.
+
+- On the series published in the authors' repository, with the same defaults
+  and ``base_size`` of 0.6 times the spacing, the mean F1 of mSSA / mSSA-MW is
+  also below the paper's: Mean 0.443 / 0.456, Energy 0.560 / 0.536, Frequency
+  0.611 / 0.657, Mixed 0.593 / 0.543 (paper 0.740 / 0.856). The result files
+  of the authors carry the option ``normalize: true``, which the paper does
+  not describe and this detector does not have. Standardising each channel on
+  the base matrix of each run raises Mixed to 0.622 / 0.750 and changes the
+  univariate datasets by 0.04 at most: it explains a part of the gap only.
 
 .. _mssa-mixed-evidence:
 

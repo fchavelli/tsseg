@@ -111,6 +111,18 @@ Detector corrections
   an empty state. Earlier versions could use a stale precision matrix in the
   reported likelihood and composite BIC. Refit affected saved models and
   recompute BIC-selected segmentations and scores for affected fits.
+* ``FOCuSDetector``, ``NPFOCuSDetector``, ``GridCPDetector`` and
+  ``BagelDetector`` no longer go silent when a change falls in the calibration
+  period (the first 300 points by default). That change set the threshold, so
+  later changes of the same size were missed; on a stream with segments of 150
+  to 200 points, the detectors reported almost nothing. When cutting the
+  period at the change at least halves the largest statistic, the two sides
+  now set the threshold. Outputs change on such streams only; the parameters
+  and their defaults are unchanged. On simulated mean shifts in white noise with
+  segments of 150 points, the mean F1 over four detection deadlines goes from
+  about 0.1 or less to between 0.6 and 0.85. False alarms are unchanged on
+  white noise; on strongly autocorrelated streams, Bagel can give more. ``GridCPDetector`` no longer goes silent after a very large step in
+  that period.
 
 Performance
 ~~~~~~~~~~~
