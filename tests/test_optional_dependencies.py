@@ -111,6 +111,7 @@ def report():
     return json.loads(proc.stdout.strip().splitlines()[-1])
 
 
+@pytest.mark.slow
 def test_star_import_without_optional_dependencies(report):
     assert report["star"] == sorted(algorithms.__all__)
 

@@ -59,6 +59,7 @@ def _both(algo, x, init, **predict):
     return out
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("model", MODELS)
 @pytest.mark.parametrize("min_size,jump", [(1, 1), (2, 5), (5, 3), (8, 4)])
 @pytest.mark.parametrize("pen", [0.5, 5.0])
@@ -74,6 +75,7 @@ def test_pelt_backends_agree(model, min_size, jump, pen):
         assert a == b
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("model", MODELS)
 @pytest.mark.parametrize("min_size,jump", [(1, 1), (2, 5), (5, 3)])
 @pytest.mark.parametrize("n_bkps", [1, 4])
@@ -92,6 +94,7 @@ def test_dynp_backends_agree(model, min_size, jump, n_bkps):
 CRITERIA = [{"n_bkps": 3}, {"pen": 2.0}, {"pen": 20.0}, {"epsilon": 50.0}]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("model", MODELS)
 @pytest.mark.parametrize("min_size,jump", [(1, 1), (2, 5), (5, 3)])
 @pytest.mark.parametrize("criterion", CRITERIA, ids=str)
@@ -107,6 +110,7 @@ def test_binseg_backends_agree(model, min_size, jump, criterion):
         assert a == b
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("model", MODELS)
 @pytest.mark.parametrize("min_size,jump", [(1, 1), (2, 5), (5, 3)])
 @pytest.mark.parametrize("criterion", CRITERIA, ids=str)
@@ -122,6 +126,7 @@ def test_bottomup_backends_agree(model, min_size, jump, criterion):
         assert a == b
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("model", MODELS)
 @pytest.mark.parametrize("width,jump", [(10, 1), (20, 5), (41, 3)])
 @pytest.mark.parametrize("criterion", CRITERIA, ids=str)
@@ -149,6 +154,7 @@ def _feasible(n, min_size, jump):
     ]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("model", MODELS)
 @pytest.mark.parametrize("min_size,jump", list(product([1, 2, 3], [1, 2, 3])))
 def test_optimal_solvers_reach_the_optimum(model, min_size, jump):
@@ -190,6 +196,7 @@ def _plateaus(d=2):
     return np.repeat(levels, [40, 30, 50, 20], axis=0)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("model", MODELS)
 def test_exact_ties_are_broken_alike(model):
     x = _plateaus()
@@ -240,6 +247,7 @@ def test_pelt_prunes_alike_at_the_bound():
     assert a == b
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("model", ["l1", "l2"])
 def test_ties_are_scale_invariant(model):
     """Scaling the signal by a power of 2 scales every cost exactly, so the
@@ -288,6 +296,7 @@ def _all_algos(x, model, backend):
     )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("model", ["l1", "l2"])
 def test_signals_far_from_zero(model):
     """A signal at 1e8 with a spread of 1 segments as the same signal at 0.
@@ -308,6 +317,7 @@ def test_signals_far_from_zero(model):
                     assert _all_algos(base + offset, model, backend) == expected
 
 
+@pytest.mark.slow
 def test_signals_are_costed_in_float64():
     """float32 and integer signals are converted by the costs' ``fit``: numpy
     summed float32 in float32, where numba sums in float64."""
@@ -400,6 +410,7 @@ def test_kernel_costs_never_build_the_gram(model):
         assert algo.cost._gram is None
 
 
+@pytest.mark.slow
 def test_detectors_backends_agree():
     x = _signal(3, n=400, d=2)
     for params in (

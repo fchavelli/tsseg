@@ -1,4 +1,4 @@
-.PHONY: help install install-conda clean clean-conda check-conda lint test docs
+.PHONY: help install install-conda clean clean-conda check-conda lint test test-fast docs
 
 # Load .env file if it exists and export the variables
 ifneq (,$(wildcard ./.env))
@@ -47,6 +47,8 @@ help:
 	@echo "  make lint           Run the CI lint job (ruff check + ruff format --check)."
 	@echo "  make test           Run the CI test job (long: select tests with"
 	@echo "                      PYTEST_ARGS=\"tests/algorithms -k PeltDetector\")."
+	@echo "  make test-fast      Run the tests that are not marked slow (a few minutes;"
+	@echo "                      the CI runs them all). Also takes PYTEST_ARGS."
 	@echo "  make docs           Run the CI docs build, warnings as errors, into"
 	@echo "                      DOCS_BUILD_DIR (default docs/_build/html; needs the docs extra)."
 	@echo ""
@@ -107,6 +109,13 @@ lint:
 # reproduction tests (make test PYTEST_ARGS="-m reproduction" runs them).
 test:
 	$(PYTHON) -m pytest --tb=short -q $(PYTEST_ARGS)
+
+# The tests above minus those marked slow. -m replaces the filter of
+# pyproject.toml, so the reproduction tests are deselected again here. One BLAS
+# thread: the series are short, and more threads make the tests slower.
+test-fast:
+	OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+	$(PYTHON) -m pytest --tb=short -q -m "not slow and not reproduction" $(PYTEST_ARGS)
 
 # Same command as the docs job of .github/workflows/ci.yml (-W: warnings are
 # errors). -E rereads every source file, so that a rebuild in an existing

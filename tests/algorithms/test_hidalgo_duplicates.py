@@ -66,6 +66,7 @@ def _fit(series: str, k: int) -> list[int]:
     return ast.literal_eval(result.stdout.strip().splitlines()[-1])
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("series", "k", "n"), [("constant", 1, 300), ("quantised", 2, 500)]
 )

@@ -21,15 +21,18 @@ def _fail():
     raise ValueError("native stand-in failed")
 
 
+@pytest.mark.slow
 def test_worker_result():
     assert _run_in_subprocess(_add, 2, 3, timeout=30) == 5
 
 
+@pytest.mark.slow
 def test_worker_crash_is_explicit():
     with pytest.raises(RuntimeError, match="worker exited"):
         _run_in_subprocess(_crash, timeout=30)
 
 
+@pytest.mark.slow
 def test_worker_exception_is_explicit():
     with pytest.raises(RuntimeError, match="ValueError: native stand-in failed"):
         _run_in_subprocess(_fail, timeout=30)

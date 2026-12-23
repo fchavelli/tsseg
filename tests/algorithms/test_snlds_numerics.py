@@ -165,6 +165,7 @@ def test_fixed_scale_is_tracked_without_becoming_trainable(triangular):
     np.testing.assert_array_equal(before, layer.cov_mat.numpy())
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("rnn_type", ["simplernn", "gru", "lstm"])
 def test_all_advertised_rnn_types_fit_and_predict(rnn_type):
     _tf_stack()

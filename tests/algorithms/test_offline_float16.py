@@ -43,6 +43,7 @@ def _detector(name, axis):
     return GreedyGaussianDetector(k_max=2, max_shuffles=10, random_state=12, axis=axis)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("name", ["clap", "clasp", "eagglo", "ggs"])
 @pytest.mark.parametrize("axis", [0, 1])
 @pytest.mark.parametrize("entrypoint", ["fit_predict", "fit_then_predict"])

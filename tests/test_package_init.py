@@ -63,6 +63,7 @@ def fresh_import():
     return json.loads(proc.stdout.strip().splitlines()[-1])
 
 
+@pytest.mark.slow
 def test_import_does_not_patch_numpy(fresh_import):
     # A fake ``numpy.core.umath_tests`` used to be put in ``sys.modules`` for
     # every program that imported tsseg.

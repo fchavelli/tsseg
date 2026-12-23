@@ -78,6 +78,7 @@ def test_functions_taking_functions_are_not_cached(module, name):
     assert isinstance(dispatcher._cache, NullCache)
 
 
+@pytest.mark.slow
 def test_repeated_processes_on_one_cache_dir(tmp_path):
     for attempt in range(3):
         result = _run(tmp_path)

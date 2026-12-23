@@ -185,6 +185,7 @@ def test_block_split_invariance(online):
         assert_events_equal(events, reference)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("block", [1, 7])
 def test_reused_input_buffer(online, block):
     """The stream keeps no reference to the caller's array after ``update``.

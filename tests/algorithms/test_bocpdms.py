@@ -130,6 +130,7 @@ PRIORS = {
 }
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("d, models", [(1, "ar"), (2, "ar"), (2, "var"), (2, "ar+var")])
 def test_recursion_matches_batch_reference(d, models):
     rng = np.random.default_rng(3)
@@ -173,6 +174,7 @@ def test_recursion_matches_batch_reference(d, models):
     np.testing.assert_array_equal(det.events_["position"], expected)
 
 
+@pytest.mark.slow
 def test_detects_mean_and_ar_changes():
     rng = np.random.default_rng(0)
     x = np.concatenate([rng.normal(0, 1, 300), rng.normal(4, 1, 300)])
@@ -185,6 +187,7 @@ def test_detects_mean_and_ar_changes():
         assert np.min(np.abs(cps - true_cp)) <= 5
 
 
+@pytest.mark.slow
 def test_events_are_causal_and_block_invariant():
     rng = np.random.default_rng(1)
     X = np.concatenate([rng.normal(0, 1, (200, 2)), rng.normal(3, 1, (200, 2))])

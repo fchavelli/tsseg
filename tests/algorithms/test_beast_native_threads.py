@@ -89,6 +89,7 @@ for _ in range(20):  # churn the heap: a corruption shows here
 """
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(not hasattr(os, "sched_setaffinity"), reason="needs CPU affinity")
 @pytest.mark.parametrize("n_channels", [2, 4])
 def test_native_where_the_process_may_not_use_the_first_cpus(n_channels):

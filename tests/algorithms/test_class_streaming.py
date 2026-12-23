@@ -9,6 +9,8 @@ pytest.importorskip("numba")
 
 from tsseg.algorithms import ClaSSDetector  # noqa: E402
 
+pytestmark = pytest.mark.slow  # ClaSP compiles in each process
+
 
 def _two_shapes(n_each=1500, seed=0):
     rng = np.random.default_rng(seed)

@@ -114,6 +114,7 @@ def test_clap_guided_zero_change_points():
         assert np.unique(labels).size == 1, kwargs
 
 
+@pytest.mark.slow
 def test_time2state_guided_single_state():
     pytest.importorskip("torch")
     from tsseg.algorithms import Time2StateDetector
@@ -160,6 +161,7 @@ def test_ticc_guided_single_state():
     assert np.unique(labels).size == 1
 
 
+@pytest.mark.slow
 def test_tscp2_guided_zero_change_points():
     pytest.importorskip("tensorflow")
     pytest.importorskip("tcn")

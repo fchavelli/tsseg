@@ -15,6 +15,7 @@ from tsseg.algorithms._dependencies import missing_dependencies
 VENDOR = Path(snlds_pkg.__file__).parent / "vendor"
 
 
+@pytest.mark.slow
 def test_import_does_not_load_tensorflow():
     """Importing and constructing the detector does not load TensorFlow.
 
@@ -55,6 +56,7 @@ def test_vendored_code_is_self_contained():
     assert "Apache License" in (VENDOR / "LICENSE").read_text()
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("n_states", [2, 3])
 def test_labels_follow_n_states(n_states):
     pytest.importorskip("tensorflow")
@@ -126,6 +128,7 @@ def test_default_training_regime_is_the_bouncing_ball_one():
         assert float(xent(step)) == 0.0
 
 
+@pytest.mark.slow
 def test_window_training_and_seeded_predict():
     _tf_stack()
     from tsseg.algorithms import SNLDSDetector
@@ -146,6 +149,7 @@ def _seeded_fit(X):
     ).fit(X)
 
 
+@pytest.mark.slow
 def test_same_random_state_gives_the_same_fit():
     """Two fits with one ``random_state`` give the same weights and labels.
 
@@ -195,6 +199,7 @@ def _fit_weights(seed_of_python_random):
     return [v.numpy() for v in det._model.trainable_variables]
 
 
+@pytest.mark.slow
 def test_random_state_fixes_the_initial_weights():
     """Same ``random_state``, same model, whatever the state of ``random``.
 
@@ -209,6 +214,7 @@ def test_random_state_fixes_the_initial_weights():
         np.testing.assert_array_equal(u, v)
 
 
+@pytest.mark.slow
 def test_fit_leaves_the_python_random_stream_alone():
     """Seeding the initial weights does not reseed the caller's ``random``."""
     _tf_stack()
@@ -224,6 +230,7 @@ def test_fit_leaves_the_python_random_stream_alone():
     assert random.random() == expected
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("axis", [0, 1])
 def test_predict_refuses_missing_fitted_channels(axis):
     _tf_stack()

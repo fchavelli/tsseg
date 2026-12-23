@@ -73,6 +73,7 @@ def test_best_fit_bound_eq6():
         assert np.abs(y - detector.trend_.ravel()).max() <= 4.0 * lam
 
 
+@pytest.mark.slow
 def test_second_difference_is_zero_between_kinks(kinked_signal):
     detector = TrendFilteringDetector(penalty=50.0)
     detector.fit_predict(kinked_signal)
@@ -85,6 +86,7 @@ def test_second_difference_is_zero_between_kinks(kinked_signal):
     assert np.abs(second_diff[detector.change_points_ - 1]).min() > 1e-6
 
 
+@pytest.mark.slow
 def test_multivariate_union_of_channel_kinks():
     t = np.arange(400)
     ch1 = 0.02 * t + 0.1 * np.maximum(t - 100, 0)
@@ -100,6 +102,7 @@ def test_multivariate_union_of_channel_kinks():
     assert detector.second_diff_.shape == (398, 2)
 
 
+@pytest.mark.slow
 def test_multivariate_lambda_max_is_channel_maximum():
     t = np.arange(400)
     X = np.column_stack(

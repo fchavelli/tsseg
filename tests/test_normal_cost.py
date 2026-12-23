@@ -85,6 +85,7 @@ def test_dynp_does_not_depend_on_the_scale():
     assert found == [[80, 160]] * len(SCALES)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("d", [1, 4, 8])
 def test_bic_does_not_cut_white_noise(d):
     rng = np.random.default_rng(d)

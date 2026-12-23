@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from importlib.util import find_spec
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -122,6 +123,61 @@ ALGORITHM_OVERRIDES: dict[str, AlgorithmOverride] = {
 }
 
 _DEFAULT = AlgorithmOverride()
+
+# Detectors that take more than about 7 s over the generic tests, training or
+# compilation included. The tests parametrised by one of them are marked ``slow``:
+# ``make test-fast`` leaves them out, the CI runs them.
+SLOW_DETECTORS = frozenset(
+    {
+        "BagelDetector",
+        "BOCDOnlineDetector",
+        "BOCPDMSDetector",
+        "ClapDetector",
+        "ClaspDetector",
+        "ClaSSDetector",
+        "E2USDDetector",
+        "FLOSSDetector",
+        "FLUSSDetector",
+        "GreedyGaussianDetector",
+        "HdpHsmmDetector",
+        "HidalgoDetector",
+        "ICIDDetector",
+        "KLCPDDetector",
+        "NPFOCuSDetector",
+        "ProphetDetector",
+        "RuLSIFDetector",
+        "SNLDSDetector",
+        "TGLADDetector",
+        "TiccDetector",
+        "Time2StateDetector",
+        "TireDetector",
+        "TSCP2Detector",
+    }
+)
+_HERE = Path(__file__).resolve().parent
+# Generic modules that never run a detector: they stay in the fast tests.
+_STATIC_MODULES = frozenset(
+    {
+        "test_constructor_compatibility",
+        "test_docstrings",
+        "test_get_test_params",
+        "test_sklearn_clone",
+        "test_tags",
+    }
+)
+
+
+@pytest.hookimpl(tryfirst=True)  # before pytest applies the -m filter
+def pytest_collection_modifyitems(items):
+    """Mark the tests parametrised by a slow detector (name or class) as ``slow``."""
+    for item in items:
+        if item.path.parent != _HERE or item.path.stem in _STATIC_MODULES:
+            continue
+        params = getattr(getattr(item, "callspec", None), "params", {})
+        names = {v.__name__ for v in params.values() if isinstance(v, type)}
+        names.update(v for v in params.values() if isinstance(v, str))
+        if names & SLOW_DETECTORS:
+            item.add_marker(pytest.mark.slow)
 
 
 # ======================================================================

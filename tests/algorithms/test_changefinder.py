@@ -1,6 +1,7 @@
 """Change point selection of ChangeFinderDetector."""
 
 import numpy as np
+import pytest
 
 from tsseg.algorithms import ChangeFinderDetector
 from tsseg.algorithms.utils import consensus_change_points
@@ -87,6 +88,7 @@ def test_guided_completes_with_peaks_below_the_threshold():
     assert np.all(np.diff(guided) >= 10)
 
 
+@pytest.mark.slow
 def test_guided_output_does_not_depend_on_the_threshold():
     x = _steps()
     for k in (1, 3, 6):

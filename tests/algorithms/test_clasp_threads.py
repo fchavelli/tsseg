@@ -48,6 +48,7 @@ def _run(n_jobs: int, numba_threads: int) -> subprocess.CompletedProcess:
     )
 
 
+@pytest.mark.slow
 @pytest.mark.skipif((os.cpu_count() or 1) < 2, reason="needs more than one core")
 @pytest.mark.parametrize("n_jobs", [-1, 4])
 def test_clasp_runs_below_the_core_count(n_jobs):

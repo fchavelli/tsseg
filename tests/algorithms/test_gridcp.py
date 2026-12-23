@@ -56,6 +56,7 @@ def _closed_form_lags(t):
     return sorted(lags)
 
 
+@pytest.mark.slow
 def test_grid_properties_of_section_2_3():
     run = _GridRun(1)
     previous = set()

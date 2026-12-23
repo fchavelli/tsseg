@@ -23,6 +23,8 @@ from tsseg.algorithms.clap.nearest_neighbour import (  # noqa: E402
 )
 from tsseg.algorithms.clap.window_size import informative_channels  # noqa: E402
 
+pytestmark = pytest.mark.slow  # ClaSP compiles in each process
+
 N = 1000
 
 

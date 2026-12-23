@@ -39,15 +39,21 @@ Follow the existing style and use NumPy-style docstrings for public APIs.
 
 ```bash
 make lint
+make test-fast
 make test PYTEST_ARGS="tests/algorithms -k PeltDetector"
 make docs DOCS_BUILD_DIR=/tmp/tsseg-docs
 ```
 
-Replace the test selection with the tests relevant to your change. Add a
-regression test for a bug fix and appropriate tests for new behavior. The full
-suite (`make test`) can take a long time; tests requiring unavailable optional
-dependencies are skipped. Reproduction tests download data and run separately
-with `python -m pytest -m reproduction`.
+`make test-fast` leaves out the tests marked `slow` and takes a few minutes.
+It does not run the detectors that are slow to train or compile, so also run
+the tests of the detectors you changed, slow ones included: replace
+`PeltDetector` in the selection above. The full suite (`make test`) takes about
+an hour, and the CI runs it on every pull request that changes code. Tests
+requiring unavailable optional dependencies are skipped. Reproduction tests
+download data and run separately with `python -m pytest -m reproduction`.
+
+Add a regression test for a bug fix and appropriate tests for new behavior.
+Mark a test `@pytest.mark.slow` when it takes more than a second or so.
 
 For documentation-only changes, run the documentation build and lint checks.
 Record user-visible changes under **Unreleased** in `docs/changelog.rst`.

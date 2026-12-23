@@ -42,6 +42,7 @@ def test_predict_writes_nothing_to_stdout(capsys):
     assert capsys.readouterr().out == ""
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("n_timepoints", "step"),
     [(300, 20), (292, 20), (300, 30), (301, 3)],
