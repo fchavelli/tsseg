@@ -379,6 +379,13 @@ The minimum profile pins the five direct dependencies in
 Use the current profile to test pip's unconstrained resolution for that
 interpreter.
 
+Between two releases, ``main`` carries a development version such as
+``0.6.0.dev1``, in ``pyproject.toml`` and ``tsseg/__init__.py``. Code installed
+from a commit then never reports the version of a published release. The number
+after ``dev`` changes only when a commit needs to be told apart from an earlier
+one; a development version is not tagged or published. ``CITATION.cff`` keeps
+the last release.
+
 Besides the code, the wheel carries the data files that
 ``[tool.setuptools.package-data]`` selects in ``pyproject.toml``: the MoCap
 trials of ``tsseg/data`` and the license file of each vendored component.
