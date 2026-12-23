@@ -94,6 +94,12 @@ jobs:
     strategy:
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        include:
+          # From Python 3.14, measuring the coverage does not slow the tests.
+          - python-version: "3.14"
+            coverage: --cov --cov-report=
+            # Modules that every detector relies on.
+            core: tsseg/*.py,tsseg/data/*,tsseg/metrics/*,tsseg/algorithms/*.py
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -107,7 +113,31 @@ jobs:
           pip install -e .[dev,aeon,prophet,tglad,beast,changeforest,fluss,l1tf]
 
       - name: Run tests
-        run: pytest --tb=short -q
+        run: pytest --tb=short -q ${{ matrix.coverage }}
+
+      # Code compiled by numba counts as not run, and the detectors that need
+      # TensorFlow are tested in optional-backends.yml: only the core modules
+      # have a minimum.
+      - name: Report the coverage
+        if: ${{ matrix.coverage }}
+        env:
+          CORE: ${{ matrix.core }}
+        run: |
+          python -m coverage json -q
+          {
+            echo "### Coverage of the core modules (lines and branches)"
+            python -m coverage report --format=markdown --include="$CORE"
+            echo
+            echo "Whole package: $(python -m coverage report --format=total) %"
+          } >> "$GITHUB_STEP_SUMMARY"
+          python -m coverage report --include="$CORE" --fail-under=92
+
+      - name: Upload the coverage data
+        if: ${{ !cancelled() && matrix.coverage }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.json
 
   # ── Build one wheel and one source distribution ────────────────────
   package:

@@ -1,5 +1,7 @@
 """Exercise the reusable checks with working and deliberately broken estimators."""
 
+from itertools import cycle
+
 import numpy as np
 import pytest
 from sklearn.utils.validation import check_is_fitted
@@ -209,9 +211,70 @@ class _ReturnsLiveLog(_JumpStream):
         return self.events_
 
 
+class _CalibratedStream(_JumpStream):
+    """An online detector that needs ``fit`` before ``update`` and ``predict``."""
+
+    _tags = {"fit_is_empty": False}
+
+    def _fit(self, X, y):
+        self.scale_ = np.ptp(X)
+
+
+class _StreamsBeforeFit(_CalibratedStream):
+    def update(self, X, axis=None):
+        return X if not self.is_fitted else super().update(X, axis=axis)
+
+
+def test_online_detector_that_needs_fit():
+    check_segmenter(_CalibratedStream(), SMALL_STREAM)
+    with pytest.raises(AssertionError, match="NotFittedError not raised"):
+        check_segmenter(_StreamsBeforeFit(), SMALL_STREAM)
+
+
+class _MiscountsPoints(_JumpStream):
+    def update(self, X, axis=None):
+        events = super().update(X, axis=axis)
+        self.n_seen_ += 1
+        return events
+
+
+class _ReturnsPositions(_JumpStream):
+    def update(self, X, axis=None):
+        return super().update(X, axis=axis)["position"]
+
+
+class _AlarmsBeforeTheChange(_JumpStream):
+    """Bypass the checks of the base class with an alarm that comes too early."""
+
+    def update(self, X, axis=None):
+        events = super().update(X, axis=axis)
+        events["detection_time"] -= 1
+        return events
+
+
+class _AlarmsAfterTheBlock(_JumpStream):
+    def update(self, X, axis=None):
+        events = super().update(X, axis=axis)
+        events["detection_time"] += len(X)
+        return events
+
+
+class _PredictUsesTheStream(_JumpStream):
+    def predict(self, X, axis=None):
+        prediction = super().predict(X, axis=axis)
+        if self.n_seen_:
+            self.n_seen_ += 1
+        return prediction
+
+
 @pytest.mark.parametrize(
     ("segmenter", "message"),
     [
+        (_MiscountsPoints(), "did not count all time points"),
+        (_ReturnsPositions(), "one-dimensional EVENT_DTYPE array"),
+        (_AlarmsBeforeTheChange(), "invalid positions or detection times"),
+        (_AlarmsAfterTheBlock(), "invalid positions or detection times"),
+        (_PredictUsesTheStream(), "predict changed the live stream position"),
         (_BlockDependent(), "events depend on chunking or reset"),
         (_LosesCheckpoint(), "pickle changed the continuation"),
         (_ReturnsLiveLog(), "share memory with the event log"),
@@ -236,13 +299,42 @@ class _UnpicklableNondeterministic(_ThresholdStates):
         raise TypeError("cannot serialize fitted resources")
 
 
+class _UnpicklableNondeterministicStream(_JumpStream):
+    """Shift the events of a stream by 0 or 1; two streams in a row may agree."""
+
+    _tags = {"cant_pickle": True, "non_deterministic": True}
+    _draws = cycle([0, 0, 1, 1])
+
+    def _init_stream(self):
+        super()._init_stream()
+        self._shift = next(self._draws)
+
+    def _update(self, X):
+        events = super()._update(X)
+        events["position"] -= self._shift
+        return events
+
+    def __getstate__(self):
+        raise TypeError("cannot serialize the stream")
+
+
 def test_declared_capability_exceptions():
     check_segmenter(
         _UnpicklableNondeterministic(), SMALL_STREAM, X_predict=SMALL_STREAM[:3]
     )
+    check_segmenter(_UnpicklableNondeterministicStream(), SMALL_STREAM)
 
 
 @pytest.mark.parametrize("X", [np.empty(0), np.zeros((1, 1, 1)), np.array(["x"])])
 def test_rejects_invalid_fixture(X):
     with pytest.raises(ValueError, match="X must"):
         check_segmenter(_ThresholdStates(), X)
+    with pytest.raises(ValueError, match="X_predict must"):
+        check_segmenter(_ThresholdStates(), SMALL_STREAM, X_predict=X)
+
+
+def test_rejects_other_objects():
+    with pytest.raises(TypeError, match="X must be a NumPy array"):
+        check_segmenter(_ThresholdStates(), SMALL_STREAM.tolist())
+    with pytest.raises(TypeError, match="instance of BaseSegmenter"):
+        check_segmenter(_ThresholdStates, SMALL_STREAM)
