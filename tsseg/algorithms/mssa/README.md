@@ -34,9 +34,9 @@ cross-validation), unless given.
   Processing Systems 34 (NeurIPS 2021), pp. 23218-23230; Algorithms 1 and 2
   and the parameter rules are in its supplementary material (Appendices C
   and D.1).
-- Source: none. The authors published no code for the change point detector;
-  `detector.py` is reimplemented from the paper only (AGPL-3.0-only, like
-  tsseg).
+- Source: `detector.py` is reimplemented from the paper only (AGPL-3.0-only,
+  like tsseg). The authors' repository (https://github.com/ArwaAlanqary/mSSA_cpd)
+  has no licence, so its code was neither read nor reused.
 
 ## Not included
 
