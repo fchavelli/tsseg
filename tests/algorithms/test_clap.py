@@ -106,6 +106,7 @@ def _three_change_points():
     return np.concatenate([rng.normal(m, 1, 150) for m in (0, 4, 0, 4)])
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "change_points",
     [[150, 300, 450], (150, 300, 450), np.array([150, 300, 450])],
@@ -122,6 +123,7 @@ def test_known_change_points(change_points):
         assert len(np.unique(states[start:end])) == 1
 
 
+@pytest.mark.slow
 def test_mrhydra_fits():
     # ``classifier="mrhydra"`` is the Fixed configuration of CLaP in TSB-SEG
     # and half of its grid; it failed validation before.
@@ -192,6 +194,7 @@ def test_clasp_guided_returns_the_count(kwargs):
     assert len(cps) == 2
 
 
+@pytest.mark.slow
 def test_clasp_learned_count_is_still_validated():
     # Without a count, the change points still pass the significance test:
     # white noise has none.
@@ -199,6 +202,7 @@ def test_clasp_learned_count_is_still_validated():
     assert ClaspDetector(n_jobs=1).fit_predict(noise).size == 0
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "kwargs",
     [{"n_change_points": 2}, {"n_segments": 3}],
@@ -221,6 +225,7 @@ def test_clap_forwards_the_distance():
     assert np.all(np.abs(np.asarray(detector.change_points_) - [300, 700]) <= 50)
 
 
+@pytest.mark.slow
 def test_clap_forwards_the_validation():
     # White noise: the significance test refuses every candidate; a score
     # threshold of 0 accepts them all, up to the minimum segment length.
@@ -231,6 +236,7 @@ def test_clap_forwards_the_validation():
     assert detector.fit(noise).change_points_.size > 0
 
 
+@pytest.mark.slow
 def test_clap_validation_is_not_used_with_a_count():
     pytest.importorskip("aeon")
     detector = ClapDetector(
@@ -251,6 +257,7 @@ def _reversed_mean_shifts():
     return _mean_shifts()[::-1].copy()
 
 
+@pytest.mark.slow
 def test_clasp_predict_on_another_series_of_the_same_length():
     x1, x2 = _mean_shifts(), _reversed_mean_shifts()
     expected = ClaspDetector(**GUIDED, n_jobs=1).fit_predict(x2)
@@ -264,6 +271,7 @@ def test_clasp_predict_on_another_series_of_the_same_length():
     np.testing.assert_array_equal(detector.change_points_, fitted)
 
 
+@pytest.mark.slow
 def test_clasp_predict_on_a_shorter_series():
     # predict() used to return [206, 637] on a series of 400 points
     x1 = _mean_shifts()
@@ -275,6 +283,7 @@ def test_clasp_predict_on_a_shorter_series():
     assert np.all(cps < 400)
 
 
+@pytest.mark.slow
 def test_clasp_predict_on_another_series_learns_its_own_count():
     detector = ClaspDetector(distance="euclidean_distance", n_jobs=1)
     detector.fit(_mean_shifts())
@@ -285,6 +294,7 @@ def test_clasp_predict_on_another_series_learns_its_own_count():
     assert len(detector.change_points_) == 2
 
 
+@pytest.mark.slow
 def test_clasp_predict_after_the_fit_series_is_modified_in_place():
     x = _mean_shifts()
     expected = ClaspDetector(**GUIDED, n_jobs=1).fit_predict(_reversed_mean_shifts())
@@ -294,6 +304,7 @@ def test_clasp_predict_after_the_fit_series_is_modified_in_place():
         np.testing.assert_array_equal(detector.predict(x), expected)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("axis", [0, 1])
 @pytest.mark.parametrize("entry_point", ["predict", "fit_predict"])
 def test_clasp_prediction_edits_leave_fitted_change_points_unchanged(axis, entry_point):
@@ -318,6 +329,7 @@ def test_clasp_prediction_edits_leave_fitted_change_points_unchanged(axis, entry
     assert not np.shares_memory(repeated, detector.change_points_)
 
 
+@pytest.mark.slow
 def test_clasp_predict_on_the_fit_series_reuses_the_fit(monkeypatch):
     x = _mean_shifts()
     detector = ClaspDetector(**GUIDED, n_jobs=1).fit(x)

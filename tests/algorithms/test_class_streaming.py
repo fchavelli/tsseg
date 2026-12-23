@@ -9,6 +9,8 @@ pytest.importorskip("numba")
 
 from tsseg.algorithms import ClaSSDetector  # noqa: E402
 
+pytestmark = pytest.mark.slow  # ClaSP compiles in each process
+
 
 def _two_shapes(n_each=1500, seed=0):
     rng = np.random.default_rng(seed)
@@ -39,7 +41,6 @@ def _engine_events(x, **kwargs):
     return np.asarray(positions, dtype=np.int64), np.asarray(times, dtype=np.int64)
 
 
-@pytest.mark.slow
 def test_detects_the_shape_change():
     x = _two_shapes()
     det = ClaSSDetector(sliding_window_size=2000)
@@ -103,7 +104,6 @@ FROZEN = [
 ]
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize("kwargs, positions, times", FROZEN)
 def test_same_events_as_the_engine_and_frozen_reference(kwargs, positions, times):
     x = np.concatenate([_two_shapes(seed=1), _two_shapes(seed=2)[::-1]])
@@ -122,7 +122,6 @@ def test_predict_on_a_short_series_follows_the_authors_protocol():
     np.testing.assert_array_equal(ClaSSDetector(n_warmup=None).predict(x), positions)
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize("period", [60, 100, 200])
 def test_a_change_entering_the_window_is_not_placed_early(period):
     # The change is first scored when it has just entered the window, where
@@ -137,7 +136,6 @@ def test_a_change_entering_the_window_is_not_placed_early(period):
     assert abs(events["position"][0] - 3000) < det.window_size_ / 2
 
 
-@pytest.mark.slow
 def test_the_next_segment_starts_at_the_reported_change_point(monkeypatch):
     # The authors' code moves the segment start to the reported change point
     # (argmax + window_size); claspy moved it window_size points earlier.
@@ -186,7 +184,6 @@ def _merged(per_channel, windows):
     return positions, times
 
 
-@pytest.mark.slow
 def test_multivariate_merges_the_channels():
     a = _two_shapes(seed=0)
     b = _sine_to_noise(80, n_each=1500, seed=1)[: a.shape[0]]
@@ -208,7 +205,6 @@ def test_multivariate_merges_the_channels():
     )
 
 
-@pytest.mark.slow
 def test_multivariate_change_in_one_channel_and_short_series():
     rng = np.random.default_rng(2)
     noise = 0.1 * rng.standard_normal(3000)

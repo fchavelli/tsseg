@@ -111,8 +111,10 @@ test:
 	$(PYTHON) -m pytest --tb=short -q $(PYTEST_ARGS)
 
 # The tests above minus those marked slow. -m replaces the filter of
-# pyproject.toml, so the reproduction tests are deselected again here.
+# pyproject.toml, so the reproduction tests are deselected again here. One BLAS
+# thread: the series are short, and more threads make the tests slower.
 test-fast:
+	OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 	$(PYTHON) -m pytest --tb=short -q -m "not slow and not reproduction" $(PYTEST_ARGS)
 
 # Same command as the docs job of .github/workflows/ci.yml (-W: warnings are

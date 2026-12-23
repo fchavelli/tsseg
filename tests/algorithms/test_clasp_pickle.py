@@ -9,6 +9,8 @@ pytest.importorskip("numba")
 
 from tsseg.algorithms import ClaspDetector  # noqa: E402
 
+pytestmark = pytest.mark.slow  # ClaSP compiles in each process
+
 
 @pytest.fixture(autouse=True)
 def _preserve_numpy_rng():
