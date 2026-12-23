@@ -150,7 +150,12 @@ An online detector (tag ``capability:online``, base class
 Online detectors take no number of change points (``capability:semi_supervised``
 is ``False``), and the tag ``online:memory`` (``"constant"``, ``"window"`` or
 ``"growing"``) describes how their stream state grows, excluding the
-``events_`` log, which takes 24 bytes per event and grows with every alarm.
+``events_`` log, which takes 24 bytes per event, plus at most as much spare
+capacity, and grows with every alarm. Appending events takes amortized
+constant time per event as long as ``events_`` is not read. A read and the
+next append can each copy the whole log, so reading ``events_`` after every
+event makes the total cost quadratic: on a long stream, consume the events
+returned by ``update`` and read ``events_`` only for the full history.
 
 .. _online-calibration:
 

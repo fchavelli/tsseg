@@ -94,6 +94,30 @@ class _CalibratedThreshold:
             self.value = max(self.floor, self.factor * self.peak)
 
 
+class _EventLog:
+    """Event array with spare capacity for the next events.
+
+    ``storage`` is ``(array, size)`` while the array is private to the stream:
+    its first ``size`` entries are events. It becomes ``(array, None)`` once
+    the array has been handed out: every entry is then an event, and the
+    stream no longer writes to the array.
+    """
+
+    __slots__ = ("storage",)
+
+    def __init__(self, array: np.ndarray, size: int | None = None) -> None:
+        self.storage = array, size
+
+    def snapshot(self) -> np.ndarray:
+        """Hand out the events as an array without spare capacity."""
+        array, size = self.storage
+        if size is not None:
+            if size < len(array):
+                array = array[:size].copy()
+            self.storage = array, None
+        return array
+
+
 class BaseOnlineSegmenter(BaseSegmenter):
     """Base class for online change point detectors.
 
@@ -123,7 +147,8 @@ class BaseOnlineSegmenter(BaseSegmenter):
         Number of points ingested since the start of the stream.
     events_ : np.ndarray
         Every event emitted since the start of the stream, of dtype
-        :data:`EVENT_DTYPE`.
+        :data:`EVENT_DTYPE`. Reading it may copy the log; later events go to
+        a new array, not to the one returned.
     n_channels_ : int
         Number of channels of the stream, fixed by its first block.
     """
@@ -145,6 +170,29 @@ class BaseOnlineSegmenter(BaseSegmenter):
     def __init__(self, axis: int) -> None:
         super().__init__(axis=axis)
         self._clear_stream()
+
+    @property
+    def events_(self) -> np.ndarray:
+        """Return all emitted events as a writable structured array."""
+        return self._event_log.snapshot()
+
+    @events_.setter
+    def events_(self, events: np.ndarray) -> None:
+        self._event_log = _EventLog(events)
+
+    def __getstate__(self):
+        # Keep the original checkpoint layout and exclude spare capacity.
+        events = self.events_
+        state = dict(super().__getstate__())
+        state.pop("_event_log")
+        state["events_"] = events
+        return state
+
+    def __setstate__(self, state):
+        state = state.copy()
+        events = state.pop("events_")
+        super().__setstate__(state)
+        self.events_ = events
 
     # Public API -------------------------------------------------------
 
@@ -276,7 +324,7 @@ class BaseOnlineSegmenter(BaseSegmenter):
         self._stream_started = True
 
     def _copy_without_stream(self) -> BaseOnlineSegmenter:
-        skip = set(self._stream_attributes) | {"events_"}
+        skip = set(self._stream_attributes) | {"_event_log"}
         state = {k: v for k, v in self.__dict__.items() if k not in skip}
         replay = self.__class__.__new__(self.__class__)
         replay.__dict__.update(deepcopy(state))
@@ -286,13 +334,19 @@ class BaseOnlineSegmenter(BaseSegmenter):
     def _log(self, events: np.ndarray, start: int, stop: int) -> None:
         """Check the event contract, then append ``events`` to ``events_``."""
         name = self.__class__.__name__
-        if not isinstance(events, np.ndarray) or events.dtype != EVENT_DTYPE:
-            raise TypeError(f"{name}._update must return an EVENT_DTYPE array")
-        if events.shape[0] == 0:
+        if (
+            not isinstance(events, np.ndarray)
+            or events.dtype != EVENT_DTYPE
+            or events.ndim != 1
+        ):
+            raise TypeError(f"{name}._update must return a 1D EVENT_DTYPE array")
+        if len(events) == 0:
             return
+        history, private_size = self._event_log.storage
+        size = len(history) if private_size is None else private_size
         pos, det = events["position"], events["detection_time"]
-        prev_pos = self.events_["position"][-1] if self.events_.shape[0] else 0
-        prev_det = self.events_["detection_time"][-1] if self.events_.shape[0] else 0
+        prev_pos = history["position"][size - 1] if size else 0
+        prev_det = history["detection_time"][size - 1] if size else 0
         ok = (
             np.all(pos > 0)
             and np.all(pos <= det)
@@ -308,4 +362,14 @@ class BaseOnlineSegmenter(BaseSegmenter):
                 f"{name} emitted events that break the online contract "
                 f"(points {start} to {stop - 1}): {events.tolist()}"
             )
-        self.events_ = np.concatenate([self.events_, events])
+        new_size = size + len(events)
+        if new_size > len(history):
+            # Grow a private log geometrically. A published array stays a
+            # writable snapshot, so the first append after a read starts a
+            # new array with just enough space.
+            capacity = new_size if private_size is None else max(new_size, 2 * size)
+            array = np.empty(capacity, dtype=EVENT_DTYPE)
+            array[:size] = history[:size]
+            history = array
+        history[size:new_size] = events
+        self._event_log = _EventLog(history, new_size)

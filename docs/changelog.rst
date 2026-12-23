@@ -52,6 +52,17 @@ Breaking changes and migration
   ``from tsseg import TGLADDetector`` raises ``ImportError``. Import it with
   ``from tsseg.algorithms import TGLADDetector``, like every detector.
 
+Performance
+~~~~~~~~~~~
+
+* Online detectors append events to their log in amortized constant time.
+  Each ``update`` that emitted an event used to copy the whole log, so the
+  cost of a long stream with many alarms grew with the square of the number
+  of events. Consume the events returned by ``update``: reading ``events_``
+  after every event still copies the log each time. Events, their order and
+  scores are unchanged, and checkpoints load in both directions between 0.5.3
+  and this version.
+
 0.5.3 (2026-12-22)
 ------------------
 

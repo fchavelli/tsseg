@@ -288,6 +288,101 @@ def test_returned_events_are_a_copy():
     assert np.all(det.events_["position"] > 0)
 
 
+class _MarkerDetector(BaseOnlineSegmenter):
+    """Emit an event for each positive point after time zero."""
+
+    def __init__(self):
+        super().__init__(axis=0)
+
+    def _update(self, X):
+        times = np.flatnonzero(X[:, 0] > 0) + self.n_seen_
+        times = times[times > 0]
+        return make_events(times, times)
+
+
+def test_event_log_allocations_grow_linearly(monkeypatch):
+    """Count event-array allocation, independent of machine speed."""
+    n = 1025
+    allocated = 0
+    empty, concatenate = np.empty, np.concatenate
+
+    def count_allocation(allocate):
+        def counted(*args, **kwargs):
+            nonlocal allocated
+            result = allocate(*args, **kwargs)
+            if result.dtype == EVENT_DTYPE:
+                allocated += result.size
+            return result
+
+        return counted
+
+    with monkeypatch.context() as patch:
+        patch.setattr(np, "empty", count_allocation(empty))
+        patch.setattr(np, "concatenate", count_allocation(concatenate))
+        detector = _MarkerDetector()
+        for _ in range(n):
+            detector.update(1.0)
+        events = detector.events_
+
+    np.testing.assert_array_equal(events["position"], np.arange(1, n))
+    assert allocated <= 8 * n
+
+
+def test_event_log_preserves_writable_snapshots():
+    detector = _MarkerDetector()
+    detector.update(np.ones(3))
+    detector.update(1.0)
+    snapshot = detector.events_
+    assert type(snapshot) is np.ndarray
+    assert snapshot.flags.owndata and snapshot.flags.writeable
+    snapshot["score"][-1] = 2.0
+
+    assert not detector.update(np.array([])).size
+    assert not detector.update(0.0).size
+    assert detector.events_ is snapshot
+    new_events = detector.update(1.0)
+    new_events["score"][:] = 1.0
+    snapshot["score"][-1] = 3.0
+    assert_events_equal(
+        snapshot, make_events([1, 2, 3], [1, 2, 3], [np.nan, np.nan, 3])
+    )
+    assert_events_equal(
+        detector.events_,
+        make_events([1, 2, 3, 5], [1, 2, 3, 5], [np.nan, np.nan, 2, np.nan]),
+    )
+    detector.reset_stream()
+    assert_events_equal(detector.events_, make_events([], []))
+    np.testing.assert_array_equal(snapshot["position"], [1, 2, 3])
+
+
+def test_event_log_checkpoint_keeps_array_and_resumes():
+    detector = _MarkerDetector()
+    detector.update(np.ones(3))
+    detector.update(1.0)
+
+    restored = pickle.loads(pickle.dumps(detector))
+    np.testing.assert_array_equal(restored.events_["position"], [1, 2, 3])
+    block = np.array([1.0, 0.0, 1.0])
+    assert_events_equal(detector.update(block), restored.update(block))
+    assert_events_equal(detector.events_, restored.events_)
+    state = detector.__getstate__()
+    assert_events_equal(state["events_"], detector.events_)
+
+
+def test_event_log_replay_includes_final_events():
+    class FinalMarker(_MarkerDetector):
+        def _finish_stream(self):
+            last = self.n_seen_ - 1
+            return make_events([last], [last])
+
+    detector = FinalMarker()
+    detector.update(np.ones(3))
+    detector.update(1.0)
+    np.testing.assert_array_equal(detector.predict(np.array([1, 1, 1, 0])), [1, 2, 3])
+    assert detector.n_seen_ == 4
+    np.testing.assert_array_equal(detector.events_["position"], [1, 2, 3])
+
+
 def test_broken_contract_is_reported():
     class Broken(ToyCUSUMDetector):
         def _update(self, X):
