@@ -79,6 +79,10 @@ Breaking changes and migration
 Detector corrections
 ~~~~~~~~~~~~~~~~~~~~
 
+* ``TSCP2Detector`` compiles its training step instead of running it eagerly.
+  A step is about 2.5 times faster on a CPU (4,000 points, 6 channels, 4
+  threads), after a few seconds of compilation at each fit. The computation is
+  the same; the learned weights can differ by rounding.
 * ``TiccDetector`` keeps covariance and precision consistent when repopulating
   an empty state. Earlier versions could use a stale precision matrix in the
   reported likelihood and composite BIC. Refit affected saved models and

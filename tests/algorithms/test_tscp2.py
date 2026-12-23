@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-pytest.importorskip("tensorflow")
+tf = pytest.importorskip("tensorflow")
 pytest.importorskip("tcn")
 
 from tsseg.algorithms import TSCP2Detector  # noqa: E402
@@ -32,6 +32,29 @@ def test_random_state_makes_training_reproducible(dropout_rate):
     # differs between unseeded runs (weights and shuffling are random).
     assert first.threshold_ == second.threshold_
     np.testing.assert_array_equal(first.predict(X), second.predict(X))
+
+
+@pytest.mark.parametrize("loss", ["nce", "dcl", "fc", "harddcl"])
+def test_compiled_training_matches_eager_training(loss):
+    """The compiled training step computes what the eager one did.
+
+    The weights are not compared: Adam scales up the rounding of near-zero
+    gradients, so they move as much when the input changes by 1e-7.
+    """
+    X = _mean_shift()
+
+    def train():
+        detector = TSCP2Detector(loss=loss, random_state=0, **FAST).fit(X)
+        return detector.threshold_, detector.predict(X)
+
+    threshold, change_points = train()
+    tf.config.run_functions_eagerly(True)
+    try:
+        eager_threshold, eager_change_points = train()
+    finally:
+        tf.config.run_functions_eagerly(False)
+    assert threshold == pytest.approx(eager_threshold, abs=1e-4)
+    np.testing.assert_array_equal(change_points, eager_change_points)
 
 
 def test_random_state_is_reapplied_on_each_fit():

@@ -559,25 +559,32 @@ class TSCP2Detector(BaseSegmenter):
         loss_kwargs = self._loss_kwargs()
         last_pos, last_neg = 0.0, 0.0
 
+        # Adam creates its slots here: a compiled step cannot create variables.
+        optimiser.build(encoder.trainable_variables)
+
+        @tf.function(reduce_retracing=True)
+        def train_step(hist_batch, fut_batch):
+            with tf.GradientTape() as tape:
+                z_hist = encoder(hist_batch, training=True)
+                z_fut = encoder(fut_batch, training=True)
+                z_hist = tf.math.l2_normalize(z_hist, axis=1)
+                z_fut = tf.math.l2_normalize(z_fut, axis=1)
+                loss, pos_sim, neg_sim = self._loss_fn(
+                    z_hist,
+                    z_fut,
+                    self._similarity_matrix_fn,
+                    **loss_kwargs,
+                )
+            grads = tape.gradient(loss, encoder.trainable_variables)
+            optimiser.apply_gradients(
+                zip(grads, encoder.trainable_variables, strict=False)
+            )
+            return pos_sim, neg_sim
+
         for _ in range(self.epochs):
             for hist_batch, fut_batch in dataset:
-                with tf.GradientTape() as tape:
-                    z_hist = encoder(hist_batch, training=True)
-                    z_fut = encoder(fut_batch, training=True)
-                    z_hist = tf.math.l2_normalize(z_hist, axis=1)
-                    z_fut = tf.math.l2_normalize(z_fut, axis=1)
-                    loss, pos_sim, neg_sim = self._loss_fn(
-                        z_hist,
-                        z_fut,
-                        self._similarity_matrix_fn,
-                        **loss_kwargs,
-                    )
-                grads = tape.gradient(loss, encoder.trainable_variables)
-                optimiser.apply_gradients(
-                    zip(grads, encoder.trainable_variables, strict=False)
-                )
-                last_pos = float(pos_sim.numpy())
-                last_neg = float(neg_sim.numpy())
+                last_pos, last_neg = train_step(hist_batch, fut_batch)
+        last_pos, last_neg = float(last_pos), float(last_neg)
 
         self._encoder = encoder
         self._window_size = window
