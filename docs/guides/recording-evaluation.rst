@@ -115,7 +115,7 @@ and its source in the run configuration.
 * For a streaming run, feed ordered blocks to ``update`` and store the
   resulting event log and observed sample count. The event fields are
   ``position``, ``detection_time``, and ``score``. Use
-  ``tsseg.algorithms.base_online.make_events`` to reconstruct the structured
+  :func:`tsseg.algorithms.base_online.make_events` to reconstruct the structured
   array if the runner stores the fields separately.
 * Save the split IDs, chosen parameters, guidance and scoring rules, random
   seeds, and library versions with each run. Keep per-recording scores and

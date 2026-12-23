@@ -158,7 +158,6 @@ see the :doc:`changelog </changelog>` for what changed.  *Origin: new code.*
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.tglad.detector
+.. autoclass:: tsseg.algorithms.TGLADDetector
    :members:
    :show-inheritance:
-   :undoc-members:

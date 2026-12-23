@@ -82,7 +82,7 @@ print(states[[0, 200, 350]])  # [0 1 0]
 ```
 
 A state detector also gives change points, where its labels change
-(`tsseg.algorithms.utils.extract_cps`).
+({func}`tsseg.algorithms.utils.extract_cps`).
 
 ### Online alarms
 

@@ -90,7 +90,6 @@ and the earliest change point wins, on both backends.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.dynp.detector
+.. autoclass:: tsseg.algorithms.DynpDetector
    :members:
    :show-inheritance:
-   :undoc-members:

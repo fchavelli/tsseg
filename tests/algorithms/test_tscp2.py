@@ -39,7 +39,8 @@ def test_compiled_training_matches_eager_training(loss):
     """The compiled training step computes what the eager one did.
 
     The weights are not compared: Adam scales up the rounding of near-zero
-    gradients, so they move as much when the input changes by 1e-7.
+    gradients, so they move as much when the input changes by 1e-7. Such a
+    change moves the threshold by up to 6e-4; one epoch less, by 6e-3 or more.
     """
     X = _mean_shift()
 
@@ -53,7 +54,7 @@ def test_compiled_training_matches_eager_training(loss):
         eager_threshold, eager_change_points = train()
     finally:
         tf.config.run_functions_eagerly(False)
-    assert threshold == pytest.approx(eager_threshold, abs=1e-4)
+    assert threshold == pytest.approx(eager_threshold, abs=1e-3)
     np.testing.assert_array_equal(change_points, eager_change_points)
 
 

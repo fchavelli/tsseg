@@ -255,3 +255,10 @@ selection. A failed channel in native multivariate inference is an error,
 not a successful empty result or silently discarded channel. Native pooling
 remains a support/median-count shared-change heuristic, not an independent
 union guaranteed to retain asynchronous changes.
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.BeastDetector
+   :members:
+   :show-inheritance:

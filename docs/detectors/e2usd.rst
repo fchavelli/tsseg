@@ -132,10 +132,9 @@ doi:10.1145/3589334.3645593.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.e2usd.detector
+.. autoclass:: tsseg.algorithms.E2USDDetector
    :members:
    :show-inheritance:
-   :undoc-members:
 
 .. automodule:: tsseg.algorithms.e2usd.e2usd
    :members:

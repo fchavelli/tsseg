@@ -207,6 +207,19 @@ class BaseAeonEstimator(BaseEstimator, ABC):
     # ------------------------------------------------------------------
 
     def get_fitted_params(self, deep: bool = True) -> dict[str, Any]:
+        """Return the fitted attributes, those whose name ends with ``_``.
+
+        Parameters
+        ----------
+        deep : bool, default=True
+            Whether to add those of a fitted attribute that is itself an
+            estimator, under ``<attribute>__<name>``.
+
+        Returns
+        -------
+        dict
+            Value of each fitted attribute, by name.
+        """
         self._check_is_fitted()
         return self._collect_fitted_params(self, deep)
 
@@ -234,6 +247,18 @@ class BaseAeonEstimator(BaseEstimator, ABC):
     def reset(
         self: _EstimatorT, keep: str | Iterable[str] | None = None
     ) -> _EstimatorT:
+        """Return to the state after construction, with the current parameters.
+
+        Parameters
+        ----------
+        keep : str or iterable of str, optional
+            Attributes to keep. The estimator is unfitted all the same.
+
+        Returns
+        -------
+        BaseAeonEstimator
+            The estimator itself.
+        """
         params = self.get_params(deep=False)
         attrs = [attr for attr in vars(self).keys() if "__" not in attr]
 
@@ -484,7 +509,23 @@ class BaseSeriesEstimator(BaseAeonEstimator):
 
 
 class BaseSegmenter(BaseSeriesEstimator):
-    """Base class for segmentation algorithms, based on aeon's API."""
+    """Base class for segmentation algorithms, based on aeon's API.
+
+    Subclasses implement ``_predict`` and, unless their tag ``fit_is_empty`` is
+    ``True``, ``_fit``. Both receive an array of shape
+    ``(n_timepoints, n_channels)``, whatever the layout of the input.
+
+    Parameters
+    ----------
+    axis : {0, 1}
+        Time axis of two-dimensional inputs: ``0`` for
+        ``(n_timepoints, n_channels)``, ``1`` for ``(n_channels, n_timepoints)``.
+
+    Attributes
+    ----------
+    is_fitted : bool
+        Whether ``fit`` has completed.
+    """
 
     _tags: dict[str, Any] = {
         "X_inner_type": "np.ndarray",
@@ -511,6 +552,33 @@ class BaseSegmenter(BaseSeriesEstimator):
     def fit(
         self: _SegmenterT, X: Any, y: Any | None = None, axis: int | None = None
     ) -> _SegmenterT:
+        """Fit the detector to a series.
+
+        Does nothing but set ``is_fitted`` when the tag ``fit_is_empty`` is
+        ``True``: ``predict`` then does all the work.
+
+        Parameters
+        ----------
+        X : np.ndarray, pd.Series or pd.DataFrame
+            Numeric series, one-dimensional or two-dimensional.
+        y : array-like, optional
+            Read only by a detector whose tag ``requires_y`` is ``True``, which
+            no detector of tsseg is. To give the number of change points or
+            states, see :func:`~tsseg.algorithms.utils.set_supervision`.
+        axis : {0, 1}, optional
+            Time axis of ``X``; defaults to the ``axis`` of the constructor.
+
+        Returns
+        -------
+        BaseSegmenter
+            The detector itself.
+
+        Raises
+        ------
+        ValueError
+            If ``X`` has a type, a shape or missing values that the detector
+            does not accept, or if a parameter is out of its bounds.
+        """
         if self.get_tag("fit_is_empty"):
             self.is_fitted = True
             return self
@@ -553,6 +621,29 @@ class BaseSegmenter(BaseSeriesEstimator):
             )
 
     def predict(self, X: Any, axis: int | None = None) -> np.ndarray:
+        """Segment a series.
+
+        Parameters
+        ----------
+        X : np.ndarray, pd.Series or pd.DataFrame
+            Numeric series, one-dimensional or two-dimensional.
+        axis : {0, 1}, optional
+            Time axis of ``X``; defaults to the ``axis`` of the constructor.
+
+        Returns
+        -------
+        np.ndarray
+            For change point detection (tag ``returns_dense`` is ``True``), the
+            sorted indices of the first point of each new segment, without
+            ``0`` and ``n_timepoints``. For state detection, one integer label
+            per time point; only the equality of two labels has a meaning.
+
+        Raises
+        ------
+        sklearn.exceptions.NotFittedError
+            If the detector must be fitted first (tag ``fit_is_empty`` is
+            ``False``).
+        """
         if not self.get_tag("fit_is_empty"):
             self._check_is_fitted()
 
@@ -570,6 +661,10 @@ class BaseSegmenter(BaseSeriesEstimator):
     def fit_predict(
         self, X: Any, y: Any | None = None, axis: int | None = None
     ) -> np.ndarray:
+        """Fit the detector to a series and segment it.
+
+        Same parameters as :meth:`fit`, same result as :meth:`predict`.
+        """
         self.fit(X, y, axis=axis)
         return self.predict(X, axis=axis)
 
@@ -622,12 +717,14 @@ class BaseSegmenter(BaseSeriesEstimator):
 
     @classmethod
     def to_classification(cls, change_points: list[int], length: int) -> np.ndarray:
+        """Return an array of ``length`` zeros with a 1 at each change point."""
         labels = np.zeros(length, dtype=int)
         labels[change_points] = 1
         return labels
 
     @classmethod
     def to_clusters(cls, change_points: list[int], length: int) -> np.ndarray:
+        """Return one label per time point, numbering the segments from 0."""
         labels = np.zeros(length, dtype=int)
         for cp in change_points:
             labels[cp:] += 1

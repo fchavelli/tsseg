@@ -288,7 +288,6 @@ by the authors.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.eagglo.detector
+.. autoclass:: tsseg.algorithms.EAggloDetector
    :members:
    :show-inheritance:
-   :undoc-members:

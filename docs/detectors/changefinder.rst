@@ -144,7 +144,6 @@ API reference
    :show-inheritance:
    :undoc-members:
 
-.. automodule:: tsseg.algorithms.changefinder.detector
+.. autoclass:: tsseg.algorithms.ChangeFinderDetector
    :members:
    :show-inheritance:
-   :undoc-members:

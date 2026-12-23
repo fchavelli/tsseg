@@ -4,20 +4,6 @@
 .. currentmodule:: tsseg.metrics
 
 .. autoclass:: BidirectionalCovering
-
-   
-   .. automethod:: __init__
-
-   
-   .. rubric:: Methods
-
-   .. autosummary::
-   
-      ~BidirectionalCovering.__init__
-      ~BidirectionalCovering.compute
-   
-   
-
-   
-   
-   
+   :members:
+   :inherited-members:
+   :show-inheritance:

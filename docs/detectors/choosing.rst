@@ -9,7 +9,7 @@ them for every detector, and so does ``tsseg.list_detectors`` from Python (see
    behaviour of the series changes (sorted indices). A state detector returns
    one label per time point, the same label for segments in the same regime.
    A state detector also gives change points, where its labels change
-   (``tsseg.algorithms.utils.extract_cps``); the reverse needs a clustering of
+   (:func:`tsseg.algorithms.utils.extract_cps`); the reverse needs a clustering of
    the segments.
 2. **A whole series or a stream?** Offline detectors segment a complete
    series. Online detectors take the points as they arrive and report each
@@ -17,7 +17,7 @@ them for every detector, and so does ``tsseg.list_detectors`` from Python (see
 3. **Do you know how many change points or states there are?**
    *Unsupervised* detectors find this number themselves. *Guided* ones take it
    through the constructor parameter named in the column *Guided by*, or
-   through ``tsseg.algorithms.utils.set_supervision`` (see
+   through :func:`tsseg.algorithms.utils.set_supervision` (see
    :doc:`index`). A detector with *no* under *Unsupervised* needs it.
 4. **What can you install?** *core* detectors run with ``pip install tsseg``;
    the others name the extra they need, as in ``pip install "tsseg[torch]"``

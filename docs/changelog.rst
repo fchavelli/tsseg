@@ -90,6 +90,10 @@ New
 * Two notebooks open in Colab and Binder from the :doc:`examples
   <examples/index>`. They ask for change points, states and online alarms, on
   simulated sensors and on the tide gauge of The Battery.
+* ``MSSADetector`` gains ``normalize`` (default ``False``, outputs unchanged):
+  ``True`` standardises each channel on the first base matrix of each run, so
+  that channels in different units weigh the same in the distance. The paper
+  does not describe this step.
 
 Detector corrections
 ~~~~~~~~~~~~~~~~~~~~
@@ -123,6 +127,17 @@ Detector corrections
   white noise; on strongly autocorrelated streams, Bagel can give more. ``GridCPDetector`` no longer goes silent after a very large step in
   that period.
 
+* A ``NaN`` penalty, threshold or other bounded parameter raises ``ValueError``
+  at ``fit``. It passed the checks and gave a plausible output: with
+  ``penalty=nan``, ``BinSegDetector`` found no change point and
+  ``BottomUpDetector`` one every five points. Recompute results obtained with
+  such a value. ``BeastDetector(period=nan)``, its default, still means that
+  the period is unknown.
+* The ``"max"`` that ``param_schema.get_ui_hints`` derives from the data is the
+  largest valid value. For constraints such as ``window_size < n_samples``, it
+  was ``n_samples`` itself, which ``fit`` refuses. ``DataDependent.resolve_bound``
+  changes in the same way.
+
 Performance
 ~~~~~~~~~~~
 
@@ -133,6 +148,11 @@ Performance
   after every event still copies the log each time. Events, their order and
   scores are unchanged, and checkpoints load in both directions between 0.5.3
   and this version.
+* ``ClaspDetector`` and ``ClapDetector`` with
+  ``distance="cinvariant_euclidean_distance"`` run 2 to 4 times faster with one
+  thread and 5 to 11 times faster with four on series of 2,000 to 3,000 points.
+  The distance left the compiled code for every subsequence, so more threads
+  made it slower. Change points and scores are unchanged.
 
 Type annotations
 ~~~~~~~~~~~~~~~~
@@ -148,6 +168,14 @@ Type annotations
   one thing changes: without ``n_timepoints``, ``Covering`` accepts a list and
   a tuple together, which raised ``TypeError``.
 * ``make typecheck`` runs mypy on these modules, and the test suite does too.
+
+Documentation
+~~~~~~~~~~~~~
+
+* New :doc:`API reference <api/index>`: the base classes, the helpers, the
+  hyperparameter schemas, and a list of every public detector, metric and data
+  function. The pages of 15 detectors, 12 of them online, had no description of
+  their class. The parameters of the metrics are now described.
 
 0.5.3 (2026-12-22)
 ------------------

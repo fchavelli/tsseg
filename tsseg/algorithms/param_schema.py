@@ -109,6 +109,10 @@ class Interval:
         if self.type is int and not isinstance(value, int):
             return f"{name} must be an integer, got {type(value).__name__}"
 
+        # NaN compares false with every bound.
+        if value != value:
+            return f"{name} must not be NaN"
+
         if self.low is not None:
             if self.closed in (Closed.LEFT, Closed.BOTH):
                 if value < self.low:
@@ -463,67 +467,39 @@ class DataDependent:
     def resolve_bound(
         self, param_name: str, data_ctx: dict[str, Any]
     ) -> int | float | None:
-        """Try to extract an upper bound for *param_name* from the expression.
+        """Largest integer value of *param_name* that the expression allows.
 
         This is a best-effort heuristic used by :func:`get_ui_hints` to
-        compute effective slider bounds.  Returns ``None`` when the
-        expression cannot be trivially parsed.
+        compute effective slider bounds.  It reads ``param [* K] < size`` and
+        ``param [* K] <= size``, where the size is a key of *data_ctx*,
+        optionally followed by ``- C``, ``/ C`` or ``// C``.  Returns ``None``
+        for any other expression.
         """
         import re
 
-        # Match patterns like "param < n_samples" or "param <= n_samples"
-        m = re.match(
-            rf"^\s*{re.escape(param_name)}\s*[<]=?\s*(\w[\w\d_]*)\s*$",
+        match = re.match(
+            rf"^\s*{re.escape(param_name)}\s*(?:\*\s*([1-9]\d*)\s*)?(<=?)"
+            r"\s*(\w+)\s*(?:(-|//?)\s*([1-9]\d*)\s*)?$",
             self.expr,
         )
-        if m:
-            return _context_bound(data_ctx, m.group(1))
-
-        # Match "param < n_samples - K"
-        m = re.match(
-            rf"^\s*{re.escape(param_name)}\s*[<]=?\s*(\w[\w\d_]*)\s*-\s*(\d+)\s*$",
-            self.expr,
-        )
-        if m:
-            key, offset = m.group(1), int(m.group(2))
-            base = _context_bound(data_ctx, key)
-            if base is not None:
-                return base - offset
-
-        # Match "param < n_samples / K" or "param < n_samples // K"
-        m = re.match(
-            rf"^\s*{re.escape(param_name)}\s*[<]=?\s*(\w[\w\d_]*)\s*//?\s*(\d+)\s*$",
-            self.expr,
-        )
-        if m:
-            key, divisor = m.group(1), int(m.group(2))
-            base = _context_bound(data_ctx, key)
-            if base is not None:
-                return base // divisor
-
-        # Match "param * K <= expr" or "param * K < expr"  (e.g. "window_size * 2 <= n_samples")
-        m = re.match(
-            rf"^\s*{re.escape(param_name)}\s*\*\s*(\d+)\s*[<]=?\s*(\w[\w\d_]*)\s*$",
-            self.expr,
-        )
-        if m:
-            multiplier, key = int(m.group(1)), m.group(2)
-            base = _context_bound(data_ctx, key)
-            if base is not None and multiplier > 0:
-                return base // multiplier
-
-        # Match "param * K <= expr - C"  (e.g. "min_size * 2 <= n_samples - 1")
-        m = re.match(
-            rf"^\s*{re.escape(param_name)}\s*\*\s*(\d+)\s*[<]=?\s*(\w[\w\d_]*)\s*-\s*(\d+)\s*$",
-            self.expr,
-        )
-        if m:
-            multiplier, key, offset = int(m.group(1)), m.group(2), int(m.group(3))
-            base = _context_bound(data_ctx, key)
-            if base is not None and multiplier > 0:
-                return (base - offset) // multiplier
-
-        return None
+        if match is None:
+            return None
+        factor, comparison, key, operator, constant = match.groups()
+        bound = _context_bound(data_ctx, key)
+        if bound is None:
+            return None
+        # Between integers, "a < b" is "a <= b - 1" and "a < b / c" is
+        # "a <= (b - 1) // c".
+        strict = comparison == "<"
+        if operator == "/":
+            bound = (bound - strict) // int(constant)
+        else:
+            if operator == "//":
+                bound = bound // int(constant)
+            elif operator == "-":
+                bound -= int(constant)
+            bound -= strict
+        return bound // int(factor or 1)
 
 
 # ---------------------------------------------------------------------------
@@ -703,8 +679,8 @@ def get_ui_hints(
     For each parameter the result dict contains:
 
     * ``"type"`` — primary Python type (``int``, ``float``, ``str``, ``bool``).
-    * ``"min"`` / ``"max"`` — effective numeric bounds (may include
-      data-dependent adjustments).
+    * ``"min"`` / ``"max"`` — effective numeric bounds. A maximum taken from
+      the data (``window_size < n_samples``) is the largest valid value.
     * ``"choices"`` — list of allowed string values (for ``StrOptions``).
     * ``"nullable"`` — whether ``None`` is acceptable.
     * ``"default"`` — default value from the constructor.

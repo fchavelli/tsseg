@@ -204,3 +204,10 @@ References
   2021. `doi:10.18637/jss.v097.i08 <https://doi.org/10.18637/jss.v097.i08>`_
 - R package `mosum <https://CRAN.R-project.org/package=mosum>`_ 1.3.0
   (GPL (>= 3)).
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.MOSUMDetector
+   :members:
+   :show-inheritance:

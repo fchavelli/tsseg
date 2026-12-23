@@ -145,7 +145,6 @@ Detection with Auxiliary Deep Generative Models*, ICLR 2019.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.klcpd.detector
+.. autoclass:: tsseg.algorithms.KLCPDDetector
    :members:
    :show-inheritance:
-   :undoc-members:

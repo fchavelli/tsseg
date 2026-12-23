@@ -183,3 +183,10 @@ J. Knoblauch and T. Damoulas, "Spatio-temporal Bayesian on-line changepoint
 detection with model selection," *Proceedings of the 35th International
 Conference on Machine Learning (ICML)*, PMLR 80, pp. 2718–2727, 2018.
 `arXiv:1805.05383 <https://arxiv.org/abs/1805.05383>`_
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.BOCPDMSDetector
+   :members:
+   :show-inheritance:

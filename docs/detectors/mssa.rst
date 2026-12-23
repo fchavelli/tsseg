@@ -106,6 +106,11 @@ Parameters
      - bool
      - ``True``
      - mSSA-MW (Algorithm 2) if True, mSSA (Algorithm 1) if False.
+   * - ``normalize``
+     - bool
+     - ``False``
+     - Standardise each channel on the first base matrix of each run (not
+       described by the paper).
    * - ``axis``
      - int
      - ``0``
@@ -136,8 +141,10 @@ Usage
 
    MSSADetector(moving_window=False).fit_predict(X)  # mSSA, replay of the stream
 
-The series is not normalised: channels on larger scales weigh more in the
-distance. A change of level alone leaves the subspace of a locally constant
+By default the series is not normalised, as in the paper: channels on larger
+scales weigh more in the distance. With ``normalize=True``, each channel is
+standardised with its mean and standard deviation on the first base matrix of
+each run; try it when the channels have different units. A change of level alone leaves the subspace of a locally constant
 series unchanged, so it shows only while the lagged window straddles it.
 
 Implementation notes
@@ -189,8 +196,8 @@ Implementation notes
   also below the paper's: Mean 0.443 / 0.456, Energy 0.560 / 0.536, Frequency
   0.611 / 0.657, Mixed 0.593 / 0.543 (paper 0.740 / 0.856). The result files
   of the authors carry the option ``normalize: true``, which the paper does
-  not describe and this detector does not have. Standardising each channel on
-  the base matrix of each run raises Mixed to 0.622 / 0.750 and changes the
+  not describe. Standardising each channel on the base matrix of each run
+  (``normalize=True``) raises Mixed to 0.622 / 0.750 and changes the
   univariate datasets by 0.04 at most: it explains a part of the gap only.
 
 .. _mssa-mixed-evidence:
@@ -235,3 +242,10 @@ https://proceedings.neurips.cc/paper/2021/hash/c348616cd8a86ee661c7c98800678fad-
 
 Agarwal, A., Alomar, A. and Shah, D. (2020). On multivariate singular
 spectrum analysis and its variants. arXiv:2006.13448.
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.MSSADetector
+   :members:
+   :show-inheritance:

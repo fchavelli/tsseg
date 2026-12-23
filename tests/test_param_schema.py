@@ -127,6 +127,11 @@ class TestInterval:
         assert c.validate(-1e18, "x") is None
         assert c.validate(1e18, "x") is None
 
+    @pytest.mark.parametrize("value", ["3", [3], 3 + 0j])
+    def test_value_without_an_order_is_rejected(self, value):
+        message = Interval(float, 0, None, Closed.LEFT).validate(value, "rate")
+        assert message == f"rate must be numeric, got {type(value).__name__}"
+
     def test_none_passthrough(self):
         c = Interval(int, 1, 10, Closed.BOTH)
         assert c.validate(None, "x") is None  # None handled by Options
@@ -134,6 +139,15 @@ class TestInterval:
     def test_type_check_int(self):
         c = Interval(int, 1, 10, Closed.BOTH)
         assert c.validate(3.5, "x") is not None  # must be int
+
+    @pytest.mark.parametrize("nan", [float("nan"), np.float64("nan")])
+    def test_nan_is_rejected(self, nan):
+        for c in (
+            Interval(float, 0, None, Closed.NEITHER),
+            Interval(float, None, None, Closed.NEITHER),
+        ):
+            assert c.validate(nan, "x") == "x must not be NaN"
+            assert c.validate(float("inf"), "x") is None
 
     def test_str_representation(self):
         c = Interval(int, 1, 10, Closed.BOTH)
@@ -273,17 +287,65 @@ class TestDataDependent:
 
     def test_resolve_bound_simple(self):
         c = DataDependent("window_size < n_samples")
-        assert c.resolve_bound("window_size", {"n_samples": 500}) == 500
+        assert c.resolve_bound("window_size", {"n_samples": 500}) == 499
 
     def test_resolve_bound_offset(self):
         c = DataDependent("n_cps < n_samples - 1")
-        assert c.resolve_bound("n_cps", {"n_samples": 100}) == 99
+        assert c.resolve_bound("n_cps", {"n_samples": 100}) == 98
+
+    @pytest.mark.parametrize("comparison", ["<", "<="])
+    @pytest.mark.parametrize(
+        "size", ["n_samples", "n_samples - 3", "n_samples / 7", "n_samples // 7"]
+    )
+    @pytest.mark.parametrize("value", ["w", "w * 3"])
+    def test_resolved_bound_is_the_largest_valid_integer(self, value, comparison, size):
+        c = DataDependent(f"{value} {comparison} {size}")
+        for n_samples in range(98, 120):
+            ctx = {"n_samples": n_samples}
+            bound = c.resolve_bound("w", ctx)
+            assert c.validate({"w": bound}, ctx) is None
+            assert c.validate({"w": bound + 1}, ctx) is not None
 
     def test_resolve_bound_division(self):
         c = DataDependent("n_segments <= n_samples // window_size")
         # This pattern doesn't match param "n_segments" directly (window_size isn't in data)
         # so it returns None
         assert c.resolve_bound("n_segments", {"n_samples": 100}) is None
+
+    @pytest.mark.parametrize(
+        ("expr", "largest"),
+        [
+            ("w <= n_samples", 100),
+            ("w <= n_samples - 3", 97),
+            ("w <= n_samples // 3", 33),
+            ("w * 3 <= n_samples", 33),
+            ("w * 3 <= n_samples - 2", 32),
+        ],
+    )
+    def test_resolved_bound_is_the_largest_valid_value(self, expr, largest):
+        c = DataDependent(expr)
+        ctx = {"n_samples": 100}
+        assert c.resolve_bound("w", ctx) == largest
+        assert c.validate({"w": largest}, ctx) is None
+        assert c.validate({"w": largest + 1}, ctx) is not None
+        # No bound for another parameter, nor without the length of the data.
+        assert c.resolve_bound("width", ctx) is None
+        assert c.resolve_bound("w", {"n_channels": 2}) is None
+
+
+@pytest.mark.parametrize(
+    "check",
+    [
+        lambda: DependsOn("w * 2 <= size").validate({"w": 5}),
+        lambda: ConditionalRequired("w", "mode == 'guided'").validate({"w": None}),
+        lambda: DataDependent("w < n_samples").validate({"w": 5}, {"n_channels": 1}),
+        lambda: DataDependent("w < n_samples").validate({"w": None}, {"n_samples": 9}),
+    ],
+    ids=["depends-on", "conditional", "unknown-length", "none-value"],
+)
+def test_expression_that_cannot_be_evaluated_is_skipped(check):
+    """A stream has no length: the constraints on ``n_samples`` do not apply."""
+    assert check() is None
 
 
 # ======================================================================
@@ -638,8 +700,8 @@ class TestUIHints:
         TireDetector = _load_detector("tire", "detector", "TireDetector")
         hints = get_ui_hints(TireDetector, data_ctx={"n_samples": 200, "n_channels": 1})
         assert hints["window_size"]["min"] == 4
-        # max should be capped by n_samples via DataDependent
-        assert hints["window_size"]["max"] == 200
+        # window_size < n_samples: the largest valid value
+        assert hints["window_size"]["max"] == 199
 
     def test_bocd_hints(self):
         hints = get_ui_hints(BOCDDetector)
@@ -667,6 +729,69 @@ class TestUIHints:
 
         hints = get_ui_hints(_Bare)
         assert hints == {}
+
+    def test_types_defaults_and_bounds_of_a_custom_schema(self):
+        class _Custom(BaseSegmenter):
+            _parameter_schema = {
+                "flag": ParamDef(),
+                "count": ParamDef(),
+                "rate": ParamDef(),
+                "mode": ParamDef(),
+                "callback": ParamDef(nullable=True),
+                "seed": ParamDef(constraint=Options((int, str), {None})),
+                "width": ParamDef(constraint=Interval(int, 1, 20, Closed.BOTH)),
+                "size": ParamDef(constraint=Interval(int, 1, 500, Closed.BOTH)),
+                CROSS_CONSTRAINTS_KEY: [
+                    MutuallyExclusive(["count", "rate"]),
+                    DataDependent("width <= n_samples"),
+                    DataDependent("size <= n_samples"),
+                ],
+            }
+
+            def __init__(
+                self, size, flag=True, count=3, rate=0.5, mode="a", callback=None
+            ):
+                pass
+
+        hints = get_ui_hints(_Custom, {"n_samples": 100})
+        # Without a constraint, the type comes from the default value.
+        types = {name: hint["type"] for name, hint in hints.items()}
+        assert types == {
+            "flag": "bool",
+            "count": "int",
+            "rate": "float",
+            "mode": "str",
+            "callback": "any",
+            "seed": "int|str",
+            "width": "int",
+            "size": "int",
+        }
+        assert {n for n, hint in hints.items() if hint["nullable"]} == {
+            "callback",
+            "seed",
+        }
+        assert hints["count"]["default"] == 3
+        assert hints["size"]["default"] is None
+        # The data tighten a declared maximum and never relax it.
+        assert (hints["width"]["max"], hints["size"]["max"]) == (20, 100)
+        assert get_ui_hints(_Custom)["size"]["max"] == 500
+
+    @pytest.mark.parametrize("name", _exported_detector_names())
+    def test_maximum_taken_from_the_data_is_valid(self, name):
+        """An interface that clamps a value to ``max`` gets a valid value."""
+        import tsseg.algorithms as algorithms
+
+        cls = getattr(algorithms, name)
+        ctx = {"n_samples": 101, "n_channels": 2}
+        hints = get_ui_hints(cls, data_ctx=ctx)
+        defaults = {pname: hint["default"] for pname, hint in hints.items()}
+        for constraint in get_parameter_schema(cls).get(CROSS_CONSTRAINTS_KEY, []):
+            if not isinstance(constraint, DataDependent):
+                continue
+            for pname in hints:
+                if constraint.resolve_bound(pname, ctx) is not None:
+                    values = {**defaults, pname: hints[pname]["max"]}
+                    assert constraint.validate(values, ctx) is None, pname
 
     @pytest.mark.parametrize("name", _exported_detector_names())
     def test_every_detector_schema_gives_ui_hints(self, name):
@@ -820,6 +945,12 @@ class TestSchemaConsistency:
 
 
 class TestFitValidation:
+    def test_nan_parameter_is_reported(self):
+        """BinSeg used to return no change point, whatever the data."""
+        X = np.repeat([0.0, 5.0], 40)
+        with pytest.raises(ValueError, match="penalty must not be NaN"):
+            BinSegDetector(penalty=float("nan")).fit_predict(X)
+
     """Verify that BaseSegmenter.fit() triggers param validation."""
 
     def test_pelt_fit_valid(self):

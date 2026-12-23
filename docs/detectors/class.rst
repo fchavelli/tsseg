@@ -147,3 +147,10 @@ Reference
 Ermshaus, A., Schäfer, P., and Leser, U. (2024). Raising the ClaSS of
 Streaming Time Series Segmentation. *Proceedings of the VLDB Endowment*,
 17(8), 1953–1966. https://doi.org/10.14778/3659437.3659450
+
+API reference
+-------------
+
+.. autoclass:: tsseg.algorithms.ClaSSDetector
+   :members:
+   :show-inheritance:

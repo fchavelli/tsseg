@@ -83,7 +83,6 @@ Recognizing Transitions in Human Activities*, Pervasive and Mobile Computing.
 API reference
 -------------
 
-.. automodule:: tsseg.algorithms.igts.detector
+.. autoclass:: tsseg.algorithms.InformationGainDetector
    :members:
    :show-inheritance:
-   :undoc-members:

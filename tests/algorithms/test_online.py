@@ -384,13 +384,80 @@ def test_event_log_replay_includes_final_events():
     np.testing.assert_array_equal(detector.events_["position"], [1, 2, 3])
 
 
-def test_broken_contract_is_reported():
-    class Broken(ToyCUSUMDetector):
-        def _update(self, X):
-            return make_events([self.n_seen_ + X.shape[0] + 5], [self.n_seen_])
+class _ScriptedDetector(BaseOnlineSegmenter):
+    """Return the given events for a block, whatever the data."""
 
+    _tags = {"fit_is_empty": False, "capability:multivariate": True}
+    script = make_events([4], [8])
+
+    def __init__(self, *, axis=0):
+        super().__init__(axis=axis)
+
+    def _update(self, X):
+        return self.script
+
+
+@pytest.mark.parametrize(
+    ("events", "error", "message"),
+    [
+        pytest.param([], TypeError, "EVENT_DTYPE", id="list"),
+        pytest.param(np.zeros(1), TypeError, "EVENT_DTYPE", id="dtype"),
+        pytest.param(
+            make_events([7], [12]).reshape(1, 1), TypeError, "1D", id="two-dimensional"
+        ),
+        pytest.param(make_events([0], [11]), RuntimeError, "contract", id="origin"),
+        pytest.param(make_events([13], [12]), RuntimeError, "contract", id="ahead"),
+        pytest.param(make_events([7], [9]), RuntimeError, "contract", id="past-block"),
+        pytest.param(make_events([7], [20]), RuntimeError, "contract", id="future"),
+        pytest.param(make_events([4], [12]), RuntimeError, "contract", id="repeated"),
+        pytest.param(
+            make_events([7, 7], [12, 14]), RuntimeError, "contract", id="duplicates"
+        ),
+        pytest.param(
+            make_events([7, 8], [14, 13]), RuntimeError, "contract", id="time-order"
+        ),
+    ],
+)
+def test_broken_contract_is_reported(monkeypatch, events, error, message):
+    """The second block covers the points 10 to 19; the log holds ``(4, 8)``."""
+    X = np.zeros(10)
+    detector = _ScriptedDetector().fit(X)
+    detector.update(X)
+    monkeypatch.setattr(_ScriptedDetector, "script", events)
+    with pytest.raises(error, match=message):
+        detector.update(X)
+    # The refused events leave no trace in the stream.
+    assert detector.n_seen_ == 10
+    assert detector.events_.tolist()[0][:2] == (4, 8)
+    assert detector.events_.size == 1
+
+
+def test_final_events_follow_the_contract(monkeypatch):
+    X = np.zeros(10)
+    detector = _ScriptedDetector().fit(X)
+    monkeypatch.setattr(
+        _ScriptedDetector, "_finish_stream", lambda self: make_events([5], [7])
+    )
     with pytest.raises(RuntimeError, match="online contract"):
-        Broken().update(np.zeros(10))
+        detector.predict(X)
+    assert detector.n_seen_ == detector.events_.size == 0
+
+
+@pytest.mark.parametrize("axis", [0, 1])
+def test_stream_has_the_channels_of_fit(axis):
+    X = np.zeros((10, 2) if axis == 0 else (2, 10))
+    detector = _ScriptedDetector(axis=axis).fit(X)
+    with pytest.raises(
+        ValueError, match=r"fitted on 2 channel\(s\), got a stream of 1"
+    ):
+        detector.update(np.zeros(10))
+    assert detector.n_seen_ == detector.events_.size == 0
+    assert detector.update(X)["detection_time"].tolist() == [8]
+
+
+def test_events_need_one_detection_time_per_position():
+    with pytest.raises(ValueError, match="same length"):
+        make_events([3, 5], [4])
 
 
 def test_online_tags():
