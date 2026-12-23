@@ -120,6 +120,51 @@ def test_change_inside_calibration_is_reported_after_it(cls):
 
 
 @pytest.mark.parametrize("cls", DETECTORS)
+def test_change_inside_calibration_does_not_mute_the_detector(cls):
+    # Segments of 200 points: the first change falls in the training period.
+    # It explains the largest statistic of the period, so it is left out of
+    # the threshold, and the later changes of the same size are detected.
+    rng = np.random.default_rng(11)
+    x = rng.standard_normal(1400)
+    x += 3.0 * ((np.arange(x.size) // 200) % 2)
+    det = cls()
+    positions = det.update(x)["position"].astype(int)
+    assert _thresholds(det) < 1.5
+    for change in range(400, x.size, 200):
+        assert np.min(np.abs(positions - change)) <= 5
+
+
+@pytest.mark.parametrize("cls", DETECTORS)
+def test_oscillation_is_not_taken_for_a_change(cls):
+    # The statistic stays high on both sides of any cut of an oscillation:
+    # the threshold follows the rule on the whole period.
+    rng = np.random.default_rng(12)
+    x = np.sin(2 * np.pi * np.arange(300) / 100) + 0.05 * rng.standard_normal(300)
+    quiet, peak = _quiet(cls), 0.0
+    for i in range(300):
+        quiet.update(x[i : i + 1])
+        ratio = _ratio(quiet)
+        if math.isfinite(ratio):
+            peak = max(peak, ratio)
+    det = cls()
+    det.update(x)
+    assert _thresholds(det) == pytest.approx(1.5 * peak, rel=1e-12)
+
+
+@pytest.mark.parametrize("cls", DETECTORS)
+def test_calibration_does_not_keep_the_array_of_the_caller(cls):
+    rng = np.random.default_rng(13)
+    x = rng.standard_normal(700)
+    x[150:] += 4.0
+    x[500:] -= 4.0
+    det, block = cls(), np.empty(1)
+    for value in x:
+        block[0] = value  # refilled after each update
+        det.update(block)
+    np.testing.assert_array_equal(det.events_, cls().update(x))
+
+
+@pytest.mark.parametrize("cls", DETECTORS)
 def test_calibration_is_block_invariant(cls):
     rng = np.random.default_rng(5)
     t = np.arange(1500)

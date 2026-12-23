@@ -16,7 +16,7 @@ import math
 
 import numpy as np
 
-from ..base_online import BaseOnlineSegmenter, _CalibratedThreshold, make_events
+from ..base_online import BaseOnlineSegmenter, _CalibratedStream
 from ..param_schema import Closed, Interval, ParamDef, StrOptions
 from ._core import BagelEngine, MeanModel, SlopeModel, exact_posterior
 
@@ -121,7 +121,7 @@ class _BagelStream:
         return position, self.statistic
 
 
-class BagelDetector(BaseOnlineSegmenter):
+class BagelDetector(_CalibratedStream, BaseOnlineSegmenter):
     """Bagel online change point detector (Yang, Fearnhead and Grose, 2026).
 
     Bagel computes, after each point, the Bayesian posterior of whether and
@@ -210,11 +210,14 @@ class BagelDetector(BaseOnlineSegmenter):
         that of a smooth or autocorrelated stream (motion capture, sensor
         data), which the model of independent points does not describe,
         raises it, so that the detector does not alarm at every oscillation.
-        The calibration period must be free of changes: a change in it can
-        raise the threshold, and smaller later changes are then missed.
-        The change itself is still reported after the period, since the
-        analysis continues after it. A value not above ``n_warmup`` (``0``
-        included) uses ``threshold``.
+        A change in the calibration period would raise the threshold and mute
+        the detector. When the largest statistic drops by half or more once the
+        period is cut at the change, the two sides set the threshold instead.
+        Otherwise (several changes, or a change in an oscillating stream) the
+        threshold can stay high, and smaller later changes are then missed. The
+        change itself is reported after the period, since the analysis
+        continues after it. A value not above ``n_warmup`` (``0`` included)
+        uses ``threshold``.
     threshold_factor : float, default=1.5
         Multiple of the largest statistic of the calibration period. Ignored
         when ``n_calibration <= n_warmup``.
@@ -394,27 +397,25 @@ class BagelDetector(BaseOnlineSegmenter):
         # The statistic is NaN during the warm-up: a calibration period that
         # ends with it sees no statistic and keeps ``threshold``.
         n_points = self.n_calibration if self.n_calibration > self.n_warmup else 0
-        self._calibration = _CalibratedThreshold(
-            self.threshold, n_points, self.threshold_factor
-        )
-        self._stream = _BagelStream(self)
-        self._stream.threshold = self._calibration.value
+        self._start_calibrated_stream(self.threshold, n_points, self.threshold_factor)
+
+    def _new_stream(self, n_points: int | None = None) -> _BagelStream:
+        stream = _BagelStream(self)
+        if n_points is not None:
+            # A side of the calibration period: a full warm-up would leave few
+            # points, or none, with a statistic.
+            stream.n_warmup = min(stream.n_warmup, max(10, n_points // 4))
+        return stream
+
+    def _step(self, stream, point, t: int) -> list[tuple[int, float]]:
+        found = stream.step(point, t)
+        return [] if found is None else [found]
+
+    def _first_statistic(self) -> int:
+        return max(min(int(self.n_warmup), 10), 1)
 
     def _update(self, X: np.ndarray) -> np.ndarray:
-        values = np.asarray(X, dtype=np.float64)[:, 0]
-        stream, calibration = self._stream, self._calibration
-        positions, times, scores = [], [], []
-        for i, value in enumerate(values.tolist()):
-            t = self.n_seen_ + i
-            found = stream.step(value, t)
-            if found is not None:
-                positions.append(found[0])
-                times.append(t)
-                scores.append(found[1])
-            if t < calibration.n_points:
-                calibration.observe(t, stream.statistic)
-                stream.threshold = calibration.value
-        return make_events(positions, times, scores)
+        return self._update_calibrated(np.asarray(X, dtype=np.float64)[:, 0].tolist())
 
     @property
     def statistic_(self) -> float:
