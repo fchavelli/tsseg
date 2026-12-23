@@ -170,8 +170,10 @@ Online semantics and calibration
   series is 0.361 / 0.333 for fixed / moving, versus 0.740 / 0.856 in Table 3.
   The fixed base also alarms on all five paired controls. Keep the detector
   experimental and interpret its positions as alarm times. The detector
-  maintainer should revisit the reproduction when the original generator and
-  calibration protocol are available, and evaluate quality on held-out
+  maintainer should revisit the reproduction: the authors' series are public
+  (without licence) and confirm a gap, partly explained by a normalisation
+  that the paper does not describe (:doc:`/detectors/mssa`). Settle the
+  calibration protocol with the authors, and evaluate quality on held-out
   recorded data before changing defaults.
 * **OCD:** Gaussian mean/diagonal assumptions remain. Document estimated-baseline
   and multi-change restart adaptations; measure run length/localization

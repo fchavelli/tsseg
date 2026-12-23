@@ -8,8 +8,9 @@ Appendix D.3; for the three univariate ones (20 series of 5000 points, a
 change every 1000 points): Mean 0.673 and 0.697, Energy 0.786 and 0.763,
 Frequency 0.874 and 0.930 (per-series standard deviations 0.11 to 0.31).
 
-Protocol: the datasets are re-created from Appendix D.3 (the paper publishes
-neither the series nor the generator): ``W(t) = sum_i gamma_i sin(omega_i t /
+Protocol: the datasets are re-created from Appendix D.3 (the paper gives
+neither the series nor the generator; the authors' repository, without
+licence, has series, see ``docs/detectors/mssa.rst``): ``W(t) = sum_i gamma_i sin(omega_i t /
 T) + C`` with ``t = 1..T``, ``T = 5000``, three harmonics, no trend, times
 ``v ~ U(0, 1)`` (equation (59) with ``N = R = 1``), plus Gaussian noise of
 variance 0.01; at each change the varying parameter is redrawn: Mean,
