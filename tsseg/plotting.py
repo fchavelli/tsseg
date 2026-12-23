@@ -202,9 +202,9 @@ def plot_segmentation(
                 Patch(facecolor=color, alpha=0.55, label=f"State {k}")
                 for k, color in colors.items()
             ]
-    for points, label, color, style, width in (
-        (reference, "True change point", _TRUE_COLOR, ":", 2),
-        (predicted, "Predicted change point", _PREDICTED_COLOR, "-", 1.25),
+    for points, label, color, width in (
+        (reference, "True change point", _TRUE_COLOR, 2),
+        (predicted, "Predicted change point", _PREDICTED_COLOR, 1.25),
     ):
         if points.size:
             lines = ax.vlines(
@@ -213,7 +213,7 @@ def plot_segmentation(
                 1,
                 transform=full_height,
                 colors=color,
-                linestyles=style,
+                linestyles=":" if color == _TRUE_COLOR else "-",
                 lw=width,
                 label=label,
                 zorder=3,
