@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """``CITATION.cff`` and ``.zenodo.json`` describe the same software.
 
 Zenodo reads ``.zenodo.json`` and then ignores ``CITATION.cff``, which GitHub
