@@ -120,6 +120,17 @@ Detector corrections
   white noise; on strongly autocorrelated streams, Bagel can give more. ``GridCPDetector`` no longer goes silent after a very large step in
   that period.
 
+* A ``NaN`` penalty, threshold or other bounded parameter raises ``ValueError``
+  at ``fit``. It passed the checks and gave a plausible output: with
+  ``penalty=nan``, ``BinSegDetector`` found no change point and
+  ``BottomUpDetector`` one every five points. Recompute results obtained with
+  such a value. ``BeastDetector(period=nan)``, its default, still means that
+  the period is unknown.
+* The ``"max"`` that ``param_schema.get_ui_hints`` derives from the data is the
+  largest valid value. For constraints such as ``window_size < n_samples``, it
+  was ``n_samples`` itself, which ``fit`` refuses. ``DataDependent.resolve_bound``
+  changes in the same way.
+
 Performance
 ~~~~~~~~~~~
 

@@ -135,6 +135,15 @@ class TestInterval:
         c = Interval(int, 1, 10, Closed.BOTH)
         assert c.validate(3.5, "x") is not None  # must be int
 
+    @pytest.mark.parametrize("nan", [float("nan"), np.float64("nan")])
+    def test_nan_is_rejected(self, nan):
+        for c in (
+            Interval(float, 0, None, Closed.NEITHER),
+            Interval(float, None, None, Closed.NEITHER),
+        ):
+            assert c.validate(nan, "x") == "x must not be NaN"
+            assert c.validate(float("inf"), "x") is None
+
     def test_str_representation(self):
         c = Interval(int, 1, 10, Closed.BOTH)
         assert str(c) == "[1, 10]"
@@ -273,11 +282,24 @@ class TestDataDependent:
 
     def test_resolve_bound_simple(self):
         c = DataDependent("window_size < n_samples")
-        assert c.resolve_bound("window_size", {"n_samples": 500}) == 500
+        assert c.resolve_bound("window_size", {"n_samples": 500}) == 499
 
     def test_resolve_bound_offset(self):
         c = DataDependent("n_cps < n_samples - 1")
-        assert c.resolve_bound("n_cps", {"n_samples": 100}) == 99
+        assert c.resolve_bound("n_cps", {"n_samples": 100}) == 98
+
+    @pytest.mark.parametrize("comparison", ["<", "<="])
+    @pytest.mark.parametrize(
+        "size", ["n_samples", "n_samples - 3", "n_samples / 7", "n_samples // 7"]
+    )
+    @pytest.mark.parametrize("value", ["w", "w * 3"])
+    def test_resolved_bound_is_the_largest_valid_integer(self, value, comparison, size):
+        c = DataDependent(f"{value} {comparison} {size}")
+        for n_samples in range(98, 120):
+            ctx = {"n_samples": n_samples}
+            bound = c.resolve_bound("w", ctx)
+            assert c.validate({"w": bound}, ctx) is None
+            assert c.validate({"w": bound + 1}, ctx) is not None
 
     def test_resolve_bound_division(self):
         c = DataDependent("n_segments <= n_samples // window_size")
@@ -638,8 +660,8 @@ class TestUIHints:
         TireDetector = _load_detector("tire", "detector", "TireDetector")
         hints = get_ui_hints(TireDetector, data_ctx={"n_samples": 200, "n_channels": 1})
         assert hints["window_size"]["min"] == 4
-        # max should be capped by n_samples via DataDependent
-        assert hints["window_size"]["max"] == 200
+        # window_size < n_samples: the largest valid value
+        assert hints["window_size"]["max"] == 199
 
     def test_bocd_hints(self):
         hints = get_ui_hints(BOCDDetector)
@@ -667,6 +689,23 @@ class TestUIHints:
 
         hints = get_ui_hints(_Bare)
         assert hints == {}
+
+    @pytest.mark.parametrize("name", _exported_detector_names())
+    def test_maximum_taken_from_the_data_is_valid(self, name):
+        """An interface that clamps a value to ``max`` gets a valid value."""
+        import tsseg.algorithms as algorithms
+
+        cls = getattr(algorithms, name)
+        ctx = {"n_samples": 101, "n_channels": 2}
+        hints = get_ui_hints(cls, data_ctx=ctx)
+        defaults = {pname: hint["default"] for pname, hint in hints.items()}
+        for constraint in get_parameter_schema(cls).get(CROSS_CONSTRAINTS_KEY, []):
+            if not isinstance(constraint, DataDependent):
+                continue
+            for pname in hints:
+                if constraint.resolve_bound(pname, ctx) is not None:
+                    values = {**defaults, pname: hints[pname]["max"]}
+                    assert constraint.validate(values, ctx) is None, pname
 
     @pytest.mark.parametrize("name", _exported_detector_names())
     def test_every_detector_schema_gives_ui_hints(self, name):
@@ -820,6 +859,12 @@ class TestSchemaConsistency:
 
 
 class TestFitValidation:
+    def test_nan_parameter_is_reported(self):
+        """BinSeg used to return no change point, whatever the data."""
+        X = np.repeat([0.0, 5.0], 40)
+        with pytest.raises(ValueError, match="penalty must not be NaN"):
+            BinSegDetector(penalty=float("nan")).fit_predict(X)
+
     """Verify that BaseSegmenter.fit() triggers param validation."""
 
     def test_pelt_fit_valid(self):
