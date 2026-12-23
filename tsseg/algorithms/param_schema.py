@@ -29,7 +29,7 @@ from collections.abc import Sequence
 from copy import deepcopy
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import Any
+from typing import Any, TypeAlias
 
 __all__ = [
     # Core constraint objects
@@ -52,6 +52,9 @@ __all__ = [
 
 # Key used inside ``_parameter_schema`` dicts for cross-parameter constraints.
 CROSS_CONSTRAINTS_KEY = "_cross_constraints"
+
+# ``type`` is also a field name of the constraints below.
+_TypeSpec: TypeAlias = type | tuple[type, ...]
 
 # ---------------------------------------------------------------------------
 # Closed-side helper
@@ -152,7 +155,7 @@ class StrOptions:
 
     options: frozenset[str]
 
-    def __init__(self, options: set[str] | frozenset[str]):
+    def __init__(self, options: set[str] | frozenset[str]) -> None:
         object.__setattr__(self, "options", frozenset(options))
 
     def validate(self, value: Any, name: str = "value") -> str | None:
@@ -195,10 +198,10 @@ class Options:
         Additional acceptable values (e.g. ``{None}``).
     """
 
-    type: type | tuple[type, ...]
+    type: _TypeSpec
     sentinels: frozenset
 
-    def __init__(self, type: type | tuple[type, ...], sentinels: set | frozenset):
+    def __init__(self, type: _TypeSpec, sentinels: set | frozenset) -> None:
         object.__setattr__(self, "type", type)
         object.__setattr__(self, "sentinels", frozenset(sentinels))
 
@@ -282,7 +285,7 @@ class MutuallyExclusive:
     params: tuple[str, ...]
     required_count: int = 1
 
-    def __init__(self, params: Sequence[str], required_count: int = 1):
+    def __init__(self, params: Sequence[str], required_count: int = 1) -> None:
         object.__setattr__(self, "params", tuple(params))
         object.__setattr__(self, "required_count", required_count)
 
@@ -396,6 +399,12 @@ class DependsOn:
         return None
 
 
+def _context_bound(data_ctx: dict[str, Any], key: str) -> int | float | None:
+    """Value of a data dimension, ``None`` if the context does not have it."""
+    bound: int | float | None = data_ctx.get(key)
+    return bound
+
+
 @dataclass(frozen=True)
 class DataDependent:
     r"""Constraint that involves the input data dimensions.
@@ -468,8 +477,7 @@ class DataDependent:
             self.expr,
         )
         if m:
-            key = m.group(1)
-            return data_ctx.get(key)
+            return _context_bound(data_ctx, m.group(1))
 
         # Match "param < n_samples - K"
         m = re.match(
@@ -478,7 +486,7 @@ class DataDependent:
         )
         if m:
             key, offset = m.group(1), int(m.group(2))
-            base = data_ctx.get(key)
+            base = _context_bound(data_ctx, key)
             if base is not None:
                 return base - offset
 
@@ -489,7 +497,7 @@ class DataDependent:
         )
         if m:
             key, divisor = m.group(1), int(m.group(2))
-            base = data_ctx.get(key)
+            base = _context_bound(data_ctx, key)
             if base is not None:
                 return base // divisor
 
@@ -500,7 +508,7 @@ class DataDependent:
         )
         if m:
             multiplier, key = int(m.group(1)), m.group(2)
-            base = data_ctx.get(key)
+            base = _context_bound(data_ctx, key)
             if base is not None and multiplier > 0:
                 return base // multiplier
 
@@ -511,7 +519,7 @@ class DataDependent:
         )
         if m:
             multiplier, key, offset = int(m.group(1)), m.group(2), int(m.group(3))
-            base = data_ctx.get(key)
+            base = _context_bound(data_ctx, key)
             if base is not None and multiplier > 0:
                 return (base - offset) // multiplier
 
@@ -620,6 +628,12 @@ def get_parameter_schema(cls: type) -> dict[str, ParamDef]:
     return deepcopy(merged)
 
 
+def _cross_constraints(schema: dict[str, Any]) -> list[Any]:
+    """Constraints of a resolved schema that involve several parameters."""
+    constraints: list[Any] = schema.get(CROSS_CONSTRAINTS_KEY, [])
+    return constraints
+
+
 # ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------
@@ -662,8 +676,7 @@ def validate_params(
             errors.append(err)
 
     # Cross-parameter and data-dependent constraints
-    cross = schema.get(CROSS_CONSTRAINTS_KEY, [])
-    for constraint in cross:
+    for constraint in _cross_constraints(schema):
         if isinstance(constraint, MutuallyExclusive | ConditionalRequired | DependsOn):
             err = constraint.validate(params)
             if err:
@@ -714,7 +727,7 @@ def get_ui_hints(
 
     # Grab defaults from __init__ signature
     try:
-        sig = _inspect.signature(cls.__init__)
+        sig = _inspect.signature(cls.__init__)  # type: ignore[misc]
     except (ValueError, TypeError):
         sig = None
 
@@ -726,7 +739,7 @@ def get_ui_hints(
             if p.default is not _inspect.Parameter.empty:
                 defaults[p.name] = p.default
 
-    cross = schema.get(CROSS_CONSTRAINTS_KEY, [])
+    cross = _cross_constraints(schema)
     hints: dict[str, dict[str, Any]] = {}
 
     for pname, pdef in schema.items():

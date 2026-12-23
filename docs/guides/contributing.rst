@@ -27,8 +27,8 @@ Development Setup
         cd tsseg
 
 2.  **Install Development Dependencies**:
-    We use ``ruff`` for linting/formatting and ``pytest`` for testing, both in
-    the ``dev`` extra. In a virtual environment:
+    We use ``ruff`` for linting/formatting, ``mypy`` for the types and
+    ``pytest`` for testing, all in the ``dev`` extra. In a virtual environment:
 
     .. code-block:: bash
 
@@ -57,6 +57,16 @@ This project adheres to strict code quality standards to maintain professional r
 
 You can also run ``make lint`` which combines both. Please ensure all checks
 pass before submitting a Pull Request.
+
+-   **Types**: ``make typecheck`` runs ``mypy`` on the core modules listed in
+    ``[tool.mypy]`` of ``pyproject.toml``: the base classes, the parameter
+    schemas, ``tsseg.testing``, ``tsseg.metrics`` and ``tsseg.data``.
+
+Every function of these modules needs annotations. Users' type checkers read
+them, since the package ships ``py.typed``: annotate what a function accepts,
+lists included, not only what it is usually given. ``tests/typing_usage.py``
+holds typical calls with the types they must have. Errors inside the detectors
+are not reported yet.
 
 Constructor compatibility
 -------------------------

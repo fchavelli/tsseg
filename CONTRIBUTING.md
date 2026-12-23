@@ -39,6 +39,7 @@ Follow the existing style and use NumPy-style docstrings for public APIs.
 
 ```bash
 make lint
+make typecheck
 make test-fast
 make test PYTEST_ARGS="tests/algorithms -k PeltDetector"
 make docs DOCS_BUILD_DIR=/tmp/tsseg-docs

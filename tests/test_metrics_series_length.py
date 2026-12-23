@@ -209,3 +209,10 @@ def test_hausdorff_change_point_outside_series_rejected():
         metric.compute([300, 1200], PRED_CPS, n_timepoints=N)
     with pytest.raises(ValueError, match="n_timepoints"):
         metric.compute(TRUE_CPS, [-1], n_timepoints=N)
+
+
+def test_covering_accepts_a_list_and_a_tuple_without_n_timepoints():
+    """They are both sequences of change points; joining them used to fail."""
+    expected = Covering()([40, 100], [50, 100])
+    assert Covering()((40, 100), [50, 100]) == expected
+    assert Covering()([40, 100], (50, 100)) == expected

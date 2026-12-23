@@ -63,7 +63,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from copy import deepcopy
-from typing import Any
+from typing import Any, TypeVar
 
 import numpy as np
 import pandas as pd
@@ -76,6 +76,10 @@ from ._dependencies import check_python_dependencies
 
 # Public surface of this module.
 __all__ = ["BaseAeonEstimator", "BaseSeriesEstimator", "BaseSegmenter"]
+
+# Methods that return ``self`` or a copy keep the type of the detector.
+_EstimatorT = TypeVar("_EstimatorT", bound="BaseAeonEstimator")
+_SegmenterT = TypeVar("_SegmenterT", bound="BaseSegmenter")
 
 # ---------------------------------------------------------------------------
 # Type metadata
@@ -192,7 +196,7 @@ class BaseAeonEstimator(BaseEstimator, ABC):
             raise ValueError(f"Tag with name {tag_name} could not be found.")
         return tag_value_default
 
-    def set_tags(self, **tag_dict: Any) -> BaseAeonEstimator:
+    def set_tags(self: _EstimatorT, **tag_dict: Any) -> _EstimatorT:
         """Set dynamic tags and return ``self`` for chaining."""
 
         self._tags_dynamic.update(deepcopy(tag_dict))
@@ -227,7 +231,9 @@ class BaseAeonEstimator(BaseEstimator, ABC):
     # Reset/clone utilities
     # ------------------------------------------------------------------
 
-    def reset(self, keep: str | Iterable[str] | None = None) -> BaseAeonEstimator:
+    def reset(
+        self: _EstimatorT, keep: str | Iterable[str] | None = None
+    ) -> _EstimatorT:
         params = self.get_params(deep=False)
         attrs = [attr for attr in vars(self).keys() if "__" not in attr]
 
@@ -246,12 +252,12 @@ class BaseAeonEstimator(BaseEstimator, ABC):
             if attr not in keep_set:
                 delattr(self, attr)
 
-        self.__init__(**params)
+        self.__init__(**params)  # type: ignore[misc]
         return self
 
     def clone(
-        self, random_state: int | np.random.RandomState | None = None
-    ) -> BaseAeonEstimator:
+        self: _EstimatorT, random_state: int | np.random.RandomState | None = None
+    ) -> _EstimatorT:
         """Return an unfitted estimator with the same parameters.
 
         Parameters
@@ -503,8 +509,8 @@ class BaseSegmenter(BaseSeriesEstimator):
     # Public API -------------------------------------------------------
 
     def fit(
-        self, X: Any, y: Any | None = None, axis: int | None = None
-    ) -> BaseSegmenter:
+        self: _SegmenterT, X: Any, y: Any | None = None, axis: int | None = None
+    ) -> _SegmenterT:
         if self.get_tag("fit_is_empty"):
             self.is_fitted = True
             return self
@@ -546,7 +552,7 @@ class BaseSegmenter(BaseSeriesEstimator):
                 + "\n".join(f"  - {e}" for e in errors)
             )
 
-    def predict(self, X: Any, axis: int | None = None):
+    def predict(self, X: Any, axis: int | None = None) -> np.ndarray:
         if not self.get_tag("fit_is_empty"):
             self._check_is_fitted()
 
@@ -561,7 +567,9 @@ class BaseSegmenter(BaseSeriesEstimator):
 
         return self._predict(X_inner)
 
-    def fit_predict(self, X: Any, y: Any | None = None, axis: int | None = None):
+    def fit_predict(
+        self, X: Any, y: Any | None = None, axis: int | None = None
+    ) -> np.ndarray:
         self.fit(X, y, axis=axis)
         return self.predict(X, axis=axis)
 
@@ -577,11 +585,11 @@ class BaseSegmenter(BaseSeriesEstimator):
 
         return _get_schema(cls)
 
-    def _fit(self, X: Any, y: Any | None):
+    def _fit(self, X: Any, y: Any | None) -> Any:
         return self
 
     @abstractmethod
-    def _predict(self, X: Any): ...
+    def _predict(self, X: Any) -> np.ndarray: ...
 
     # Helper utilities -------------------------------------------------
 

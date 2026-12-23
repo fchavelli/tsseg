@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pickle
 from copy import deepcopy
+from typing import Any, TypeVar
 
 import numpy as np
 from joblib import hash as parameter_hash
@@ -16,13 +17,15 @@ from .algorithms.base_online import EVENT_DTYPE, BaseOnlineSegmenter
 
 __all__ = ["check_segmenter"]
 
+_SegmenterT = TypeVar("_SegmenterT", bound=BaseSegmenter)
 
-def _require(condition, message):
+
+def _require(condition: Any, message: str) -> None:
     if not condition:
         raise AssertionError(message)
 
 
-def _copy_series(X, name):
+def _copy_series(X: Any, name: str) -> np.ndarray:
     if not isinstance(X, np.ndarray):
         raise TypeError(f"{name} must be a NumPy array")
     if X.ndim not in (1, 2) or X.size == 0:
@@ -30,12 +33,12 @@ def _copy_series(X, name):
     if not (np.issubdtype(X.dtype, np.integer) or np.issubdtype(X.dtype, np.floating)):
         raise ValueError(f"{name} must have an integer or floating-point dtype")
     # Exercise strided inputs while giving the checker its own buffer.
-    copy = np.empty((*X.shape, 2), dtype=X.dtype)[..., 0]
+    copy: np.ndarray = np.empty((*X.shape, 2), dtype=X.dtype)[..., 0]
     copy[...] = X
     return copy
 
 
-def _check_fitted(segmenter, expected):
+def _check_fitted(segmenter: BaseSegmenter, expected: bool) -> None:
     _require(segmenter.is_fitted is expected, f"is_fitted should be {expected}")
     if expected:
         check_is_fitted(segmenter)
@@ -50,7 +53,9 @@ def _check_fitted(segmenter, expected):
             segmenter.get_fitted_params(deep=False)
 
 
-def _check_prediction(segmenter, prediction, n_points):
+def _check_prediction(
+    segmenter: BaseSegmenter, prediction: np.ndarray, n_points: int
+) -> None:
     _require(
         isinstance(prediction, np.ndarray)
         and prediction.ndim == 1
@@ -67,13 +72,16 @@ def _check_prediction(segmenter, prediction, n_points):
         _require(prediction.size == n_points, "predict must return one state per point")
 
 
-def _assert_events_equal(actual, expected, message):
+def _assert_events_equal(
+    actual: np.ndarray, expected: np.ndarray, message: str
+) -> None:
     _require(actual.dtype == expected.dtype == EVENT_DTYPE, message)
+    assert EVENT_DTYPE.names is not None  # structured dtype
     for field in EVENT_DTYPE.names:
         np.testing.assert_array_equal(actual[field], expected[field], err_msg=message)
 
 
-def _check_update(segmenter, X):
+def _check_update(segmenter: BaseOnlineSegmenter, X: np.ndarray) -> np.ndarray:
     start = segmenter.n_seen_
     stop = start + X.shape[segmenter.axis if X.ndim == 2 else 0]
     previous = segmenter.events_.copy()
@@ -106,8 +114,8 @@ def _check_update(segmenter, X):
     return events.copy()
 
 
-def _restore(segmenter):
-    restored = pickle.loads(pickle.dumps(segmenter))
+def _restore(segmenter: _SegmenterT) -> _SegmenterT:
+    restored: _SegmenterT = pickle.loads(pickle.dumps(segmenter))
     _require(type(restored) is type(segmenter), "pickle changed the estimator type")
     _require(
         parameter_hash(restored.get_params(deep=False))
@@ -118,7 +126,14 @@ def _restore(segmenter):
     return restored
 
 
-def _check_stream(segmenter, X, n_points, expected, deterministic, can_pickle):
+def _check_stream(
+    segmenter: BaseOnlineSegmenter,
+    X: np.ndarray,
+    n_points: int,
+    expected: np.ndarray,
+    deterministic: bool,
+    can_pickle: bool,
+) -> None:
     axis = segmenter.axis if X.ndim == 2 else 0
     first, second = np.split(X, [(n_points + 1) // 2], axis=axis)
     prefix = _check_update(segmenter, first)
@@ -161,7 +176,7 @@ def _check_stream(segmenter, X, n_points, expected, deterministic, can_pickle):
 def check_segmenter(
     segmenter: BaseSegmenter,
     X: np.ndarray,
-    y=None,
+    y: Any | None = None,
     *,
     X_predict: np.ndarray | None = None,
 ) -> None:

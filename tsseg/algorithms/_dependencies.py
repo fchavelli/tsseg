@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from importlib.util import find_spec
+from typing import Any
 
 __all__ = ["EXTRAS", "check_python_dependencies", "missing_dependencies"]
 
@@ -70,7 +71,7 @@ def _extras_for(missing: list[str], required: set[str]) -> tuple[list[str], set[
     return sorted(chosen), uncovered
 
 
-def check_python_dependencies(estimator) -> None:
+def check_python_dependencies(estimator: Any) -> None:
     """Raise ``ModuleNotFoundError`` if a declared dependency is missing.
 
     Parameters
@@ -86,7 +87,7 @@ def check_python_dependencies(estimator) -> None:
         the extras of tsseg that install them, e.g. ``ClapDetector requires
         numba, aeon: pip install "tsseg[accelerators,aeon]"``.
     """
-    cls = estimator if isinstance(estimator, type) else type(estimator)
+    cls: Any = estimator if isinstance(estimator, type) else type(estimator)
     modules = cls.get_class_tag(
         "python_dependencies", tag_value_default=None, raise_error=False
     )

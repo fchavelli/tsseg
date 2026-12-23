@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
@@ -87,7 +88,7 @@ class BidirectionalCovering(BaseMetric):
         *,
         convert_labels_to_segments: bool = False,
         aggregation: str = "harmonic",
-        **kwargs,
+        **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
         self.convert_labels_to_segments = convert_labels_to_segments
@@ -99,7 +100,7 @@ class BidirectionalCovering(BaseMetric):
             )
         self._aggregation = _AggregationStrategy(aggregation)
 
-    def compute(
+    def compute(  # type: ignore[override]
         self,
         y_true: Sequence[int] | np.ndarray,
         y_pred: Sequence[int] | np.ndarray,
