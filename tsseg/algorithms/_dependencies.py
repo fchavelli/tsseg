@@ -25,7 +25,6 @@ EXTRAS: dict[str, frozenset[str]] = {
     "l1tf": frozenset({"osqp"}),
     "prophet": frozenset({"prophet"}),
     "snlds": frozenset({"tensorflow", "tensorflow_probability", "tf_keras"}),
-    "tglad": frozenset({"torch", "networkx"}),
     "torch": frozenset({"torch"}),
     "tscp2": frozenset({"tensorflow", "tcn"}),
 }

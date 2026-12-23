@@ -91,8 +91,7 @@ extra, for instance `pip install "tsseg[torch]"`, or all of them at once with
 | --- | --- | --- |
 | `tsseg[accelerators]` | Numba | AutoPlait, CLaP, ClaSP, ClaSS and E-Agglo (required); Gaussian HMM, HDP-HSMM, PELT, DynP, BinSeg, BottomUp, Window and Seeded BinSeg (speed-up) |
 | `tsseg[aeon]` | aeon's time series classifiers | `ClapDetector` |
-| `tsseg[torch]` | PyTorch | `TireDetector`, `Time2StateDetector`, `E2USDDetector`, `KLCPDDetector` |
-| `tsseg[tglad]` | PyTorch, NetworkX | `TGLADDetector` |
+| `tsseg[torch]` | PyTorch | `TireDetector`, `Time2StateDetector`, `E2USDDetector`, `KLCPDDetector`, `TGLADDetector` |
 | `tsseg[tscp2]` | TensorFlow, TCN layer | `TSCP2Detector` |
 | `tsseg[snlds]` | TensorFlow, TensorFlow Probability | `SNLDSDetector` |
 | `tsseg[prophet]` | Prophet | `ProphetDetector` |
@@ -408,10 +407,10 @@ TSSEG's own code is released under the [AGPL-3.0](https://github.com/fchavelli/t
 
 ### Third-party components
 
-Several algorithms and metrics bundle adapted or vendored code. uGLAD has
-non-commercial terms. Redistribution permission is unverified for AutoPlait,
-the E2USD-specific code, ESPRESSO, TIRE and TS-CP². Their files ship in the wheel
-with every installation, including installations without optional dependencies.
+Several algorithms and metrics bundle adapted or vendored code. Redistribution
+permission is unverified for AutoPlait, the E2USD-specific code, ESPRESSO, TIRE
+and TS-CP². Their files ship in the wheel with every installation, including
+installations without optional dependencies.
 
 <details>
 <summary>Components, licenses and sources</summary>
@@ -436,7 +435,6 @@ with every installation, including installations without optional dependencies.
 | `ocd/` (online statistics, declaration rule and Monte Carlo thresholds of the R package ocd 1.1) | GPL-3 | [CRAN: ocd](https://CRAN.R-project.org/package=ocd) |
 | `rulsif/` (port of the authors' MATLAB code) | MIT | [anewgithubname/change_detection](https://github.com/anewgithubname/change_detection) |
 | `snlds/vendor/` | Apache-2.0 | [google-research/snlds](https://github.com/google-research/google-research/tree/master/snlds) |
-| `tglad/vendor/` (uGLAD) | Non-Commercial | [Harshs27/tGLAD](https://github.com/Harshs27/tGLAD) |
 | `autoplait/` (translation of the authors' C code) | not specified | [Matsubara et al.](https://www.dm.sanken.osaka-u.ac.jp/~yasuko/software.html) |
 | `e2usd/` | not specified; parts Apache-2.0 and MIT | [AI4CTS/E2Usd](https://github.com/AI4CTS/E2Usd); parts from [White-Link/UnsupervisedScalableRepresentationLearningTimeSeries](https://github.com/White-Link/UnsupervisedScalableRepresentationLearningTimeSeries) and [thuml/Autoformer](https://github.com/thuml/Autoformer) |
 | `espresso/` | not specified | [cruiseresearchgroup/ESPRESSO](https://github.com/cruiseresearchgroup/ESPRESSO) |

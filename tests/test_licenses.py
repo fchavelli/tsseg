@@ -15,6 +15,7 @@ The ``LICENSE`` file of these detector directories carries them.
 
 from __future__ import annotations
 
+import re
 from hashlib import sha256
 from pathlib import Path
 
@@ -53,6 +54,26 @@ AEON_COPIES = sorted(
     for path in ALGORITHMS.glob("*/LICENSE")
     if AEON_HOLDER in path.read_text(encoding="utf-8")
 )
+
+
+def test_no_component_forbids_commercial_use():
+    """The AGPL-3.0-only allows commercial use: so must all bundled code.
+
+    The uGLAD solver bundled up to 0.5.3 did not.
+    """
+    forbidden = re.compile(r"non-?commercial (licen[cs]e|use only)", re.IGNORECASE)
+    files = [
+        path
+        for path in ALGORITHMS.parent.rglob("*")
+        if path.suffix in {".py", ".md", ".txt"} or path.stem in {"LICENSE", "LICENCE"}
+    ]
+    assert files
+    found = [
+        str(path.relative_to(ALGORITHMS.parent))
+        for path in files
+        if forbidden.search(path.read_text(encoding="utf-8", errors="replace"))
+    ]
+    assert not found, f"terms that exclude commercial use: {found}"
 
 
 def _license_text(path: Path) -> list[str]:

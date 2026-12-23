@@ -64,6 +64,16 @@ Correctness and compatibility
 * **ClaSS / FLOSS:** PRs 167/184 resolve edge/split and profile-access concerns.
   Retain explicit score support/direction and distinguish short replay
   finalization from streaming readiness.
+* **tGLAD solver:** the bundled uGLAD code excluded commercial use, so it is
+  replaced by a solver written from the three papers. Constant penalties give
+  scikit-learn's graphical lasso, training reaches the known minimum of the
+  loss, and the update has an exact gradient at repeated eigenvalues
+  (``test_tglad.py``). The scores follow those of the former solver without
+  being equal to them: rerun benchmark cells. Correlation input, the
+  eigenvalue floor and counting each pair once are named adapter choices. The
+  univariate fallback is kept for compatibility but is not in the papers and
+  over-segments stationary noise; refusing univariate series is a separate
+  API decision.
 * **TIRE / ESPRESSO / TSCP2:** numerical/time-unit/profile/threshold and learned-
   parameter fixes shipped in later PRs. Recompute affected benchmark cells;
   retain physical-unit and changed-data tests, without universal quality claims.

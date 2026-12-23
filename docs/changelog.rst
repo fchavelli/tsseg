@@ -12,7 +12,7 @@ Unreleased
 Upgrading from 0.5.3: this release removes APIs deprecated since 0.3.0,
 0.3.1 and 0.5.0. Code that runs on 0.5.3 without a ``FutureWarning`` from
 them is unaffected. The outputs of the remaining detectors are unchanged,
-except for some ``TiccDetector`` fits (see below). The deprecations of 0.5.2
+except for ``TGLADDetector`` and some ``TiccDetector`` fits (see below). The deprecations of 0.5.2
 (``DynpDetector(semi_supervised=...)``, ``tsseg.data.datasets.fetch_dataset``
 and its module constants) and the inactive parameters that warn at ``fit``
 stay for at least one more release.
@@ -52,6 +52,29 @@ Breaking changes and migration
   0.3.1): ``tsseg.TGLADDetector`` raises ``AttributeError`` and
   ``from tsseg import TGLADDetector`` raises ``ImportError``. Import it with
   ``from tsseg.algorithms import TGLADDetector``, like every detector.
+* ``TGLADDetector`` no longer bundles the authors' uGLAD solver, whose license
+  excludes commercial use and is therefore incompatible with the AGPL-3.0-only
+  license of tsseg. The solver is rewritten in PyTorch from the equations of
+  the GLAD, uGLAD and tGLAD papers. The rule that turns scores into change
+  points is unchanged, **but the scores and some change points change**: rerun
+  the benchmarks that include this detector, and do not mix their results with
+  those of earlier versions. On the first three MoCap trials, with the default
+  parameters, 79 of the 92 change points of 0.5.3 are found again, among 91.
+  The scores of the first trial have a correlation of 0.97 with the former
+  ones; those of the other two, whose channels are nearly collinear, 0.67 and
+  0.80.
+
+  ``eval_offset`` is now the smallest eigenvalue allowed for the correlation
+  matrix of a window, and its default goes from 0.1 to 0.01. The new parameter
+  ``random_state`` makes the detector deterministic by default, and ``fit`` no
+  longer draws from the global PyTorch generator. A univariate series needs no
+  training (its summary has a closed form), ``verbose=True`` prints other
+  lines, and an epoch takes three to six times less time on one CPU thread.
+  ``networkx`` is no longer required, and ``tsseg[tglad]`` now
+  installs the same packages as ``tsseg[torch]``. The internal module
+  ``tsseg.algorithms.tglad.vendor`` is gone. Detectors fitted and pickled with
+  an earlier version must be fitted again. Versions up to 0.5.3 keep the
+  solver under its own license.
 
 Detector corrections
 ~~~~~~~~~~~~~~~~~~~~

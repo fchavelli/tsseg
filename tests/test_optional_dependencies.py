@@ -32,7 +32,6 @@ OPTIONAL_MODULES = sorted(
         "Rbeast",
         "aeon",
         "changeforest",
-        "networkx",
         "numba",
         "osqp",
         "prophet",
@@ -181,8 +180,6 @@ def test_missing_dependency_raises_at_construction():
         (["numba", "aeon"], ["numba", "aeon"], "tsseg[accelerators,aeon]"),
         (["numba", "aeon"], ["aeon"], "tsseg[aeon]"),
         (["torch"], ["torch"], "tsseg[torch]"),
-        (["torch", "networkx"], ["torch", "networkx"], "tsseg[tglad]"),
-        (["torch", "networkx"], ["torch"], "tsseg[torch]"),
         (["tensorflow", "tcn"], ["tensorflow"], "tsseg[tscp2]"),
         (
             ["tensorflow", "tensorflow_probability", "tf_keras"],

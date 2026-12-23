@@ -56,10 +56,7 @@ Optional extras
    * - ``tsseg[torch]``
      - PyTorch
      - ``TireDetector``, ``Time2StateDetector``, ``E2USDDetector``,
-       ``KLCPDDetector``
-   * - ``tsseg[tglad]``
-     - PyTorch, NetworkX
-     - ``TGLADDetector``
+       ``KLCPDDetector``, ``TGLADDetector``
    * - ``tsseg[tscp2]``
      - TensorFlow, TCN layer
      - ``TSCP2Detector``
