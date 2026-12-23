@@ -184,13 +184,13 @@ Type annotations
 Documentation
 ~~~~~~~~~~~~~
 
-* New page :doc:`library_comparison`: what ruptures, aeon, skchange, claspy, stumpy and
-  changeforest offer, and their results, speed and memory on the problems that they share
-  with tsseg.
 * New :doc:`API reference <api/index>`: the base classes, the helpers, the
   hyperparameter schemas, and a list of every public detector, metric and data
   function. The pages of 15 detectors, 12 of them online, had no description of
   their class. The parameters of the metrics are now described.
+* New page :doc:`library_comparison`: what ruptures, aeon, skchange, claspy, stumpy and
+  changeforest offer, and their results, speed and memory on the problems that they share
+  with tsseg.
 * The README and the guides recommend ``pip install "tsseg[accelerators]"``.
   Without Numba, the Gaussian HMM example of :doc:`guides/getting-started`
   takes more than a minute instead of a few seconds, with the same result.
