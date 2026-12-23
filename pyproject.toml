@@ -83,7 +83,7 @@ l1tf = [
 dev = [
     "pooch",  # downloads of the reproduction tests
     "pytest>=8.0",
-    "pytest-cov>=5.0",
+    "pytest-cov>=7.0",
     "ruff==0.16.7",
     "mypy==2.5.0",
     "build>=1.2",
@@ -194,6 +194,14 @@ quote-style = "double"
 indent-style = "space"
 skip-magic-trailing-comma = false
 line-ending = "auto"
+
+# Used by pytest --cov. The tests of missing dependencies run in subprocesses.
+[tool.coverage.run]
+branch = true
+source = ["tsseg"]
+relative_files = true
+concurrency = ["multiprocessing"]
+patch = ["subprocess"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

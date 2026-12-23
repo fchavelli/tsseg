@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Draw a series with its segmentation. Needs Matplotlib (``tsseg[plot]``)."""
 
 from __future__ import annotations

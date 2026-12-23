@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """``tsseg.plotting.plot_segmentation``: what is drawn, and where."""
 
 from __future__ import annotations
