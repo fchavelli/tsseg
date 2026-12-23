@@ -41,7 +41,9 @@ on average. The
 hull is computed with QuickHull (``scipy.spatial.ConvexHull``) only when the
 candidate set has doubled since the last pruning (Algorithm 1 of the paper,
 :math:`\alpha = 2`, :math:`\beta = 1`; the package counts steps instead), and the statistic stays exact.
-Above about five channels the exact hull is slow: ``projection_dim=k`` keeps
+Above 3 channels the hull costs more than it saves: by default the statistic is
+then evaluated at every change time since the last restart, with the same
+outputs. ``projection_dim=k`` keeps
 instead the union of the hull vertices of the projections on the :math:`p`
 circular subsets of :math:`k` consecutive channels (the approximation of the
 authors' package; the paper's, with :math:`k = 2` for 50 and 100 channels,

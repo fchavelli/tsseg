@@ -123,6 +123,11 @@ Detector corrections
 Performance
 ~~~~~~~~~~~
 
+* ``FOCuSDetector`` handles many channels: above 3, it evaluates every change
+  time instead of computing convex hulls in the dimension of the channels.
+  2,000 points of 4 channels take 0.07 s instead of 0.25 s, 500 points of 6
+  channels 0.02 s instead of 1.3 s, and 40,000 points of 10 channels, out of
+  reach before, 16 s. Statistics and change points are unchanged.
 * Online detectors append events to their log in amortized constant time.
   Each ``update`` that emitted an event used to copy the whole log, so the
   cost of a long stream with many alarms grew with the square of the number

@@ -33,7 +33,9 @@ replays the points after it.
 On `p` channels (MD-FOCuS) the statistic is the sum of the channel
 statistics for a common change time, and the candidates kept are the
 vertices of the convex hull of the points `(t, S_t)` in dimension `p + 1`,
-recomputed with QuickHull when the candidate set has doubled. NP-FOCuS runs
+recomputed with QuickHull when the candidate set has doubled. Above 3 channels
+every change time is evaluated instead, which is faster and gives the same
+statistic. NP-FOCuS runs
 a Bernoulli FOCuS on the indicators `y_t <= q_m` for each quantile `q_m` and
 detects a change when the sum or the maximum of their statistics exceeds its
 threshold.
