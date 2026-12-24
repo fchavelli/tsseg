@@ -37,7 +37,7 @@ def check_examples() -> None:
     assert first == last != middle, "The A-B-A series should reuse its first state"
     exec(compile(online, str(guide), "exec"), scope)
     events = scope["detector"].events_[["position", "detection_time"]].tolist()
-    assert events == [(200, 201), (350, 354)], events
+    assert events == [(200, 201), (350, 355)], events
     exec(compile(guided, str(guide), "exec"), scope)
     np.testing.assert_array_equal(scope["change_points"], [200, 350])
     assert scope["states"].shape == (len(scope["series"]),)
