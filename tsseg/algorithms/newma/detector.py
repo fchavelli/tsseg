@@ -325,7 +325,8 @@ class NEWMADetector(BaseOnlineSegmenter):
         ),
         "min_distance": ParamDef(
             constraint=Interval(int, 0, None, Closed.LEFT),
-            description="Smallest distance between two alarms (None: window_size).",
+            description="Smallest distance between two alarms "
+            "(None: window_size // 2).",
             nullable=True,
         ),
         "random_state": ParamDef(

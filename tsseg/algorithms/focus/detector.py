@@ -21,8 +21,8 @@ from functools import partial
 import numpy as np
 from scipy.spatial import ConvexHull, QhullError
 
-from ..base_online import BaseOnlineSegmenter, _CalibratedStream
-from ..param_schema import Closed, Interval, ParamDef
+from ..base_online import BaseOnlineSegmenter, _CalibratedStream, _StartScaler
+from ..param_schema import Closed, HasType, Interval, ParamDef
 
 __all__ = ["FOCuSDetector"]
 
@@ -325,15 +325,29 @@ class _MDFOCuSScan:
 
 
 class _FOCuSStream:
-    """FOCuS restarted at each detected change, with the points since then."""
+    """FOCuS restarted at each detected change, with the points since then.
 
-    def __init__(self, threshold: float, new_run=_FOCuSRun) -> None:
+    With ``raised``, the threshold after a change is multiplied by
+    :meth:`factor`, which fades as the run grows.
+    """
+
+    def __init__(
+        self, threshold: float, new_run=_FOCuSRun, raised: bool = False
+    ) -> None:
         self.threshold = threshold
         self.new_run = new_run
+        self.raised = raised
         self.offset = 0  # stream index of the first point of the current run
         self.buffer: list = []  # points of the current run
         self.run = new_run()
         self.statistic = 0.0
+
+    def factor(self) -> float:
+        """``log(t) / log(t - s)`` for ``t`` points and a last change at ``s``."""
+        if not self.raised or self.offset == 0:
+            return 1.0
+        n = self.run.n
+        return math.log(self.offset + n) / math.log(max(n, 2)) if n else math.inf
 
     def step(self, x: float) -> list[tuple[int, float]]:
         """Ingest one point; return the ``(position, statistic)`` detected."""
@@ -344,7 +358,7 @@ class _FOCuSStream:
             stat, tau = self.run.update(self.buffer[i])
             self.statistic = stat
             i += 1
-            if stat > self.threshold:
+            if stat > self.threshold * self.factor():
                 # Restart at the estimated change (paper, Section 5) and
                 # replay the points after it, the current one included.
                 events.append((self.offset + tau, stat))
@@ -396,12 +410,14 @@ class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
         (the package's multivariate example uses 30 for 3 channels; the
         MD-FOCuS paper calibrates it by Monte Carlo, Section 4.7), or let
         the calibration raise it.
-    sigma : float, default=1.0
-        Known standard deviation of the noise, the same for every channel:
-        the stream is divided by ``sigma`` before detection (standardise the
-        channels beforehand if their scales differ). The model assumes it known (Section 3);
-        the statistic of a stream on another scale is not comparable with
-        ``threshold``. The stream need not be centred: the statistic does not
+    sigma : float or None, default=None
+        Standard deviation of the noise, the same for every channel: the
+        stream is divided by ``sigma`` before detection. The model assumes it
+        known (Section 3); the statistic of a stream on another scale is not
+        comparable with ``threshold``. ``None`` divides each channel by its
+        standard deviation on the ``n_calibration`` first points, which are
+        held back until then (without calibration, the stream is used as it
+        is). A change of level in these points makes that value too large. The stream need not be centred: the statistic does not
         depend on its level.
     projection_dim : int or None, default=None
         Multivariate streams only. ``None`` gives the exact statistic: with
@@ -438,6 +454,14 @@ class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
     threshold_factor : float, default=1.5
         Multiple of the largest statistic of the calibration period (the
         paper's 1.5). Ignored when ``n_calibration=0``.
+    raise_after_change : bool, default=True
+        Multiply the threshold by ``log(t) / log(t - s)`` after a change, where
+        ``t`` counts the points of the stream and ``s`` those before the last
+        change. This is the rule of the paper's application (Section 5), which
+        computes the factor once per change; here it fades as the segment grows,
+        so that one short segment does not mute the detector. It limits the
+        series of alarms after a change of variance or on a smooth stream.
+        ``False`` keeps the threshold fixed.
     axis : int, default=0
         Time axis of the input.
 
@@ -452,7 +476,8 @@ class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
         restart above 3 channels with ``projection_dim=None``).
     threshold_ : float
         Threshold in use: ``inf`` during the calibration period, then the
-        calibrated one (``threshold`` if ``n_calibration=0``).
+        calibrated one (``threshold`` if ``n_calibration=0``), with the factor of
+        ``raise_after_change``.
 
     Notes
     -----
@@ -501,7 +526,7 @@ class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
     threshold after each detection, by a factor
     ``log(tau_s) / log(tau_s - tau_{s-1})`` for its anomaly benchmark (of the
     estimated changes in Section 5, of the stopping times in Appendix D);
-    this detector keeps the threshold fixed.
+    see ``raise_after_change`` for the version used here.
 
     **Memory.** The candidates are few, but the points since the last
     restart are kept for the replay: memory grows with the length of the
@@ -559,7 +584,9 @@ class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
         ),
         "sigma": ParamDef(
             constraint=Interval(float, 0, None, Closed.NEITHER),
-            description="Known standard deviation of the noise.",
+            nullable=True,
+            description="Standard deviation of the noise (None: estimated on "
+            "the calibration period).",
         ),
         "projection_dim": ParamDef(
             constraint=Interval(int, 1, None, Closed.LEFT),
@@ -577,18 +604,23 @@ class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
             description="Calibrated threshold, as a multiple of the largest "
             "statistic of the calibration period.",
         ),
+        "raise_after_change": ParamDef(
+            constraint=HasType((bool,)),
+            description="Raise the threshold after a change, less and less.",
+        ),
     }
 
-    _stream_attributes = ("_stream", "_calibration")
+    _stream_attributes = ("_stream", "_calibration", "_scaler")
 
     def __init__(
         self,
         *,
         threshold: float = 20.0,
-        sigma: float = 1.0,
+        sigma: float | None = None,
         projection_dim: int | None = None,
         n_calibration: int = 300,
         threshold_factor: float = 1.5,
+        raise_after_change: bool = True,
         axis: int = 0,
     ) -> None:
         self.threshold = threshold
@@ -596,12 +628,14 @@ class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
         self.projection_dim = projection_dim
         self.n_calibration = n_calibration
         self.threshold_factor = threshold_factor
+        self.raise_after_change = raise_after_change
         super().__init__(axis=axis)
 
     def _init_stream(self) -> None:
         self._start_calibrated_stream(
             self.threshold, self.n_calibration, self.threshold_factor
         )
+        self._scaler = _StartScaler(self.n_calibration, centre=False)
 
     def _new_stream(self, n_points: int | None = None) -> _FOCuSStream:
         p = self.n_channels_
@@ -614,15 +648,19 @@ class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
                 new_run = partial(_MDFOCuSScan, p)
             else:
                 new_run = partial(_MDFOCuSRun, p, projections)
-        return _FOCuSStream(self.threshold, new_run)
+        return _FOCuSStream(self.threshold, new_run, bool(self.raise_after_change))
 
     def _step(self, stream, point, t: int) -> list[tuple[int, float]]:
         return stream.step(point)
 
     def _update(self, X: np.ndarray) -> np.ndarray:
-        values = np.asarray(X, dtype=np.float64) / float(self.sigma)
+        values, start = np.asarray(X, dtype=np.float64), self.n_seen_
+        if self.sigma is not None:
+            values = values / float(self.sigma)
+        elif self.n_calibration > 0:
+            values, start = self._scaler.scale(values, start)
         return self._update_calibrated(
-            values[:, 0].tolist() if values.shape[1] == 1 else list(values)
+            values[:, 0].tolist() if values.shape[1] == 1 else list(values), start
         )
 
     def _stream_state(self) -> _FOCuSStream:
@@ -644,7 +682,8 @@ class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
     @property
     def threshold_(self) -> float:
         """Threshold in use (``inf`` during the calibration period)."""
-        return self._stream_state().threshold
+        stream = self._stream_state()
+        return stream.threshold * stream.factor()
 
     @classmethod
     def _get_test_params(cls, parameter_set: str = "default"):

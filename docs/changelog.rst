@@ -16,6 +16,7 @@ In short:
 * Fewer false change points: SeededBinSeg and Cachalot on short series, NEWMA on
   streams.
 * A change during the calibration no longer silences four online detectors.
+  BOCD online and FOCuS give fewer false alarms, and FOCuS works in any unit.
 * ``tsseg.list_detectors`` finds a detector by what it accepts, and
   ``tsseg.plotting.plot_segmentation`` draws a result.
 * The two modes are called *guided* and *non-guided*. The former tags still work.
@@ -139,10 +140,15 @@ New
 * Two notebooks open in Colab and Binder from the :doc:`examples
   <examples/index>`. They ask for change points, states and online alarms, on
   simulated sensors and on the tide gauge of The Battery.
-* ``MSSADetector`` gains ``normalize`` (default ``False``, outputs unchanged):
-  ``True`` standardises each channel on the first base matrix of each run, so
-  that channels in different units weigh the same in the distance. The paper
-  does not describe this step.
+* ``MSSADetector`` gains ``normalize``: it standardises each channel on the first
+  base matrix of each run, so that channels in different units weigh the same in
+  the distance. The paper does not describe this step. It is on by default, which
+  changes the default results; ``normalize=False`` gives the former ones.
+* ``BOCDOnlineDetector`` and ``BOCPDMSDetector`` gain ``n_scaling``: the first
+  points of the stream standardise each channel, so that the priors fit data in any
+  unit. With the default priors, both miss clear changes on a series multiplied by
+  0.001 or shifted by 10,000, and find them with ``n_scaling=100``. The default, 0,
+  uses the data as they are.
 
 Detector corrections
 ~~~~~~~~~~~~~~~~~~~~
@@ -173,6 +179,19 @@ Detector corrections
   the synthetic stream of the paper, false alarms go from 0.10 to 0.04 per
   change, with the same delay and no missed change. A change that closely
   follows a false alarm can now be missed.
+* ``BOCDOnlineDetector`` waits until the probability of a change since the previous
+  one reaches ``min_probability``, 0.99 by default. It reported a change as soon as
+  the most probable segment was a new one. On simulated streams with changes of
+  mean, variance or waveform, the mean F1 goes from 0.64 to 0.70 with the same
+  delay, and white noise gives no more false alarms. ``min_probability=0`` gives the
+  former results.
+* ``FOCuSDetector`` estimates the noise level of each channel on the calibration
+  period: ``sigma`` is now ``None`` by default. With the former default, 1, it found
+  nothing on a series multiplied by 0.001. After a change, it raises its threshold,
+  which then comes back slowly (``raise_after_change``, from the paper): a doubled
+  noise level no longer gives an endless series of alarms. On the same streams, the
+  mean F1 goes from 0.50 to 0.59. ``sigma=1.0`` and ``raise_after_change=False`` give
+  the former results.
 * ``TSCP2Detector`` compiles its training step instead of running it eagerly.
   A step is about 2.5 times faster on a CPU (4,000 points, 6 channels, 4
   threads), after a few seconds of compilation at each fit. The computation is

@@ -191,7 +191,7 @@ class ClaSSDetector(BaseOnlineSegmenter):
         ),
         "excl_radius": ParamDef(
             constraint=Interval(int, 1, None, Closed.LEFT),
-            description="Minimum segment length, in multiples of window_size.",
+            description="Exclusion radius of the profile, in multiples of window_size.",
         ),
     }
 

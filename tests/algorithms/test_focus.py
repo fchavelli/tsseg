@@ -85,7 +85,7 @@ def test_restart_and_replay_match_brute_force(seed):
     means = rng.normal(0, 2.5, 6)
     x = np.concatenate([rng.normal(m, 1, 120) for m in means])
     expected = _brute_force_stream(x, 20.0)
-    events = FOCuSDetector(n_calibration=0).update(x)
+    events = FOCuSDetector(n_calibration=0, raise_after_change=False).update(x)
     assert len(expected) >= 3
     np.testing.assert_array_equal(events["position"], [e[0] for e in expected])
     np.testing.assert_array_equal(events["detection_time"], [e[1] for e in expected])
@@ -266,7 +266,9 @@ def test_multivariate_restart_and_replay_match_brute_force(seed):
     means = rng.normal(0, 1.5, (5, 2))
     x = np.concatenate([rng.normal(m, 1, (100, 2)) for m in means])
     expected = _md_brute_force_stream(x, 30.0)
-    events = FOCuSDetector(n_calibration=0, threshold=30.0).update(x)
+    events = FOCuSDetector(
+        n_calibration=0, raise_after_change=False, threshold=30.0
+    ).update(x)
     assert len(expected) >= 2
     np.testing.assert_array_equal(events["position"], [e[0] for e in expected])
     np.testing.assert_array_equal(events["detection_time"], [e[1] for e in expected])
@@ -322,3 +324,66 @@ def test_many_channels_are_tractable():
     events = np.concatenate([det.update(x[i : i + 50]) for i in range(0, 1500, 50)])
     assert len(events) == 1
     assert abs(int(events["position"][0]) - 900) <= 3
+
+
+@pytest.mark.parametrize("factor", [1e-3, 1.0, 1e4])
+def test_estimated_sigma_ignores_the_units_of_each_channel(factor):
+    rng = np.random.default_rng(3)
+    x = rng.standard_normal((1500, 2))
+    x[700:, 0] += 2.0
+    events = FOCuSDetector().update(x)
+    assert np.min(np.abs(events["position"] - 700)) <= 5
+    scaled = FOCuSDetector().update(x * [factor, 1.0])
+    np.testing.assert_array_equal(scaled["position"], events["position"])
+    np.testing.assert_allclose(scaled["score"], events["score"], rtol=1e-6)
+
+
+def test_estimated_sigma_is_the_standard_deviation_of_the_calibration():
+    rng = np.random.default_rng(4)
+    x = 5.0 * rng.standard_normal(1200)
+    x[800:] += 20.0
+    det = FOCuSDetector()
+    # Held back until the end of the calibration, whatever the blocks.
+    det.update(x[:299])
+    assert det.statistic_ == 0.0 and det.threshold_ == np.inf
+    det.update(x[299:])
+    known = FOCuSDetector(sigma=x[:300].std(ddof=1)).update(x)
+    np.testing.assert_array_equal(det.events_["position"], known["position"])
+    np.testing.assert_array_equal(
+        det.events_["detection_time"], known["detection_time"]
+    )
+
+
+def test_estimated_sigma_of_a_constant_channel():
+    x = np.full((900, 2), 0.1)
+    x[:, 1] = np.random.default_rng(5).standard_normal(900)
+    x[500:, 1] += 4.0
+    positions = FOCuSDetector().update(x)["position"]
+    assert np.min(np.abs(positions - 500)) <= 5
+
+
+def test_threshold_after_a_change_fades():
+    x = np.random.default_rng(6).standard_normal(2000)
+    x[1000:] += 5.0
+    det = FOCuSDetector(sigma=1.0)
+    det.update(x[:1000])
+    level = det.threshold_
+    det.update(x[1000:1010])
+    start = int(det.events_["position"][-1])
+    assert abs(start - 1000) <= 2
+    for n in (1010, 1100, 2000):
+        det.update(x[det.n_seen_ : n])
+        assert det.events_.shape[0] == 1
+        expected = level * np.log(n) / np.log(n - start)
+        assert det.threshold_ == pytest.approx(expected, rel=1e-12)
+    fixed = FOCuSDetector(sigma=1.0, raise_after_change=False)
+    fixed.update(x)
+    assert fixed.threshold_ == level
+
+
+def test_a_change_of_variance_gives_fewer_alarms_with_the_raised_threshold():
+    x = np.random.default_rng(8).standard_normal(3000)
+    x[1000:] *= 3.0
+    raised = FOCuSDetector(sigma=1.0).update(x).shape[0]
+    fixed = FOCuSDetector(sigma=1.0, raise_after_change=False).update(x).shape[0]
+    assert raised < 0.7 * fixed

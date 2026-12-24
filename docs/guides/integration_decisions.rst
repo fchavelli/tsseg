@@ -130,14 +130,15 @@ Online detectors
        length of a segment.
    * - BOCD
      - An alarm is raised when the most probable segment starts far enough after
-       the previous change. Its score is the probability of the segments that
-       this rule accepts.
-     - Assumes Gaussian channels. The priors are in the units of the series.
+       the previous change and the probability of a change reaches 0.99.
+     - Assumes Gaussian channels. The priors are in the units of the series,
+       unless its first points are used to scale it.
    * - ClaSS, FLOSS
      - The first points only fill the window: no alarm can come from them.
      -
    * - FOCuS
-     - The noise level is known or estimated on the first points. With several
+     - The noise level is known or estimated on the first points. After a
+       change, the threshold is raised, then comes back slowly. With several
        channels, a faster and approximate search is available.
      - The threshold does not adapt to the number of channels. Memory grows
        with the stream.

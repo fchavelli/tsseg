@@ -138,7 +138,13 @@ def test_matches_algorithms_1_and_2(moving, channels):
     h = 8.0 * channels
     expected_trace, expected_times = _reference(X, T0, L, k, c, h, moving)
     det = MSSADetector(
-        base_size=T0, lag=L, rank=k, shift=c, threshold=h, moving_window=moving
+        normalize=False,
+        base_size=T0,
+        lag=L,
+        rank=k,
+        shift=c,
+        threshold=h,
+        moving_window=moving,
     )
     trace, times = _stream_trace(det, X)
     assert len(expected_times) >= 3
@@ -162,7 +168,7 @@ def test_data_driven_parameters_follow_appendix_d1(channels, T0, L):
 
 def test_parameters_are_estimated_on_each_base_matrix():
     X = _shapes()
-    det = MSSADetector(base_size=100, moving_window=False)
+    det = MSSADetector(base_size=100, moving_window=False, normalize=False)
     L = 10
     seen = []
     for i in range(X.shape[0]):
@@ -271,7 +277,7 @@ def test_normalize_standardises_each_run_on_its_first_base(moving):
         if stop - start <= T0:
             continue
         Y = _standardise(X, start, T0)[start:stop]
-        expected, _ = _stream_trace(MSSADetector(**params), Y)
+        expected, _ = _stream_trace(MSSADetector(normalize=False, **params), Y)
         np.testing.assert_allclose(trace[start:stop], expected, atol=1e-9, rtol=1e-6)
 
 
@@ -291,7 +297,7 @@ def test_normalize_finds_a_change_in_a_small_channel():
     small = np.where(t < 600, np.sin(t / 8), np.sin(t / 2.5))
     X = np.column_stack([small, np.sin(t / 8)])
     X = (X + 0.05 * rng.standard_normal(X.shape)) * [1.0, 1e3]
-    plain = MSSADetector(rank=2).fit_predict(X)
+    plain = MSSADetector(rank=2, normalize=False).fit_predict(X)
     normalised = MSSADetector(rank=2, normalize=True).fit_predict(X)
     assert not np.any((plain >= 600) & (plain < 700))
     assert np.any((normalised >= 600) & (normalised < 700))
