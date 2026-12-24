@@ -30,6 +30,10 @@
   <a href="https://github.com/fchavelli/TSB-SEG"><b>Benchmark</b></a>
 </p>
 
+<p align="center">
+  <a href="https://doi.org/10.1007/978-3-032-37685-5_41"><img src="https://raw.githubusercontent.com/fchavelli/tsseg/main/assets/ecml-pkdd-2026-banner.svg" alt="Published at ECML-PKDD 2026 (Demo Track, Naples): tsseg: An Interactive Toolkit for Time Series Segmentation, Lecture Notes in Computer Science, Springer, doi:10.1007/978-3-032-37685-5_41" width="820"></a>
+</p>
+
 ## What is tsseg?
 
 A long recording is rarely uniform: a person walks, then sits; a machine starts,
@@ -210,10 +214,6 @@ follows the [Code of Conduct](CODE_OF_CONDUCT.md). For help, see
 [security policy](SECURITY.md).
 
 ## Citation
-
-<p align="center">
-  <a href="https://doi.org/10.1007/978-3-032-37685-5_41"><img src="https://raw.githubusercontent.com/fchavelli/tsseg/main/assets/ecml-pkdd-2026-banner.svg" alt="Published at ECML-PKDD 2026 (Demo Track, Naples): tsseg: An Interactive Toolkit for Time Series Segmentation, Lecture Notes in Computer Science, Springer, doi:10.1007/978-3-032-37685-5_41" width="820"></a>
-</p>
 
 If tsseg helps your work, please cite the
 [ECML-PKDD 2026 paper](https://doi.org/10.1007/978-3-032-37685-5_41) (also
