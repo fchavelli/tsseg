@@ -113,7 +113,7 @@ class FLUSSDetector(BaseSegmenter):
     >>> X, y = load_mocap(trial=0)
     >>> fluss = FLUSSDetector(window_size=50, n_segments=7)  # doctest: +SKIP
     >>> fluss.fit_predict(X)  # doctest: +SKIP
-    array([ 471, 1689, 1949, 3090, 3255, 3793])
+    array([ 471, 1686, 1949, 3087, 3233, 3772])
     """
 
     _tags = {

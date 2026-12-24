@@ -140,6 +140,9 @@ Detector corrections
   largest valid value. For constraints such as ``window_size < n_samples``, it
   was ``n_samples`` itself, which ``fit`` refuses. ``DataDependent.resolve_bound``
   changes in the same way.
+* The docstring examples of ``FLUSSDetector`` and ``RuLSIFDetector`` showed results of
+  earlier versions. Those of ``AmocDetector``, ``SSTDetector`` and four helpers of CLaP
+  now show their results. A test runs all the examples except three slow ones.
 
 Performance
 ~~~~~~~~~~~

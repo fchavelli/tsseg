@@ -98,17 +98,14 @@ class AmocDetector(BaseSegmenter):
     Examples
     --------
     >>> import numpy as np
-    >>> from tsseg.algorithms.amoc.detector import AmocDetector
+    >>> from tsseg.algorithms import AmocDetector
     >>> rng = np.random.default_rng(7)
     >>> x = np.concatenate([
     ...     rng.normal(0.0, 0.2, size=200),
     ...     rng.normal(1.0, 0.2, size=200),
     ... ])
-    >>> detector = AmocDetector(min_size=20)
-    >>> detector.fit(x)
-    AmocDetector(...)
-    >>> detector.predict(x)  # doctest: +SKIP
-    array([...])
+    >>> AmocDetector(min_size=20).fit_predict(x)
+    array([200])
     """
 
     _tags = {

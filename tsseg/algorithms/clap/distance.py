@@ -37,9 +37,13 @@ def sliding_mean_std(time_series, window_size):
 
     Examples
     --------
-    >>> time_series = [1, 2, 3, 4, 5, 6, 7]
-    >>> window_size = 3
-    >>> movmean, movstd = sliding_mean_std(time_series, window_size)
+    >>> import numpy as np
+    >>> time_series = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0])
+    >>> movmean, movstd = sliding_mean_std(time_series, window_size=3)
+    >>> movmean
+    array([2., 3., 4., 5., 6.])
+    >>> movstd.round(3)
+    array([0.816, 0.816, 0.816, 0.816, 0.816])
     """
     s = np.concatenate((np.zeros(1, dtype=np.float64), np.cumsum(time_series)))
     sSq = np.concatenate((np.zeros(1, dtype=np.float64), np.cumsum(time_series**2)))

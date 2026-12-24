@@ -38,9 +38,11 @@ def _sliding_dot(query, time_series):
 
     Examples
     --------
-    >>> query = [1, 2, 3]
-    >>> time_series = [1, 2, 3, 4, 5, 6, 7]
-    >>> dot_product = _sliding_dot(query, time_series)
+    >>> import numpy as np
+    >>> query = np.array([1.0, 2.0, 3.0])
+    >>> time_series = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0])
+    >>> _sliding_dot(query, time_series).round(6)
+    array([14., 20., 26., 32., 38.])
     """
     m = len(query)
     n = len(time_series)
@@ -97,10 +99,8 @@ def _argkmin(dist, k, lbound=0):
 
     Examples
     --------
-    >>> dist = [3, 2, 1, 4, 5]
-    >>> k = 3
-    >>> args = _argkmin(dist, k)
-    >>> args
+    >>> import numpy as np
+    >>> _argkmin(np.array([3.0, 2.0, 1.0, 4.0, 5.0]), k=3)
     array([2, 1, 0])
     """
     args = np.zeros(shape=k, dtype=np.int64)

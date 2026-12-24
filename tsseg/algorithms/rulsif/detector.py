@@ -143,7 +143,7 @@ class RuLSIFDetector(BaseSegmenter):
     >>> rng = np.random.default_rng(0)
     >>> X = np.concatenate([rng.normal(0, 1, 300), rng.normal(0, 4, 300)])
     >>> RuLSIFDetector(n_cps=1).fit_predict(X)  # doctest: +SKIP
-    array([300])
+    array([298])
     """
 
     _tags = {

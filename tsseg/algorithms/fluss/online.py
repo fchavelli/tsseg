@@ -163,11 +163,11 @@ class FLOSSDetector(BaseOnlineSegmenter):
     >>> t = np.arange(3000)
     >>> X = np.where(t < 1500, np.sin(t / 4), np.sign(np.sin(t / 9)))
     >>> X = X + 0.1 * rng.standard_normal(t.size)
-    >>> det = FLOSSDetector(window_size=20, sliding_window_size=1000)  # doctest: +SKIP
+    >>> det = FLOSSDetector(window_size=20, sliding_window_size=1000)
     >>> events = np.concatenate(
     ...     [det.update(X[i : i + 100]) for i in range(0, 3000, 100)]
-    ... )  # doctest: +SKIP
-    >>> events["position"], events["detection_time"]  # doctest: +SKIP
+    ... )
+    >>> events["position"], events["detection_time"]
     (array([1469, 1570]), array([1588, 1689]))
 
     The second change point lies just past the exclusion zone of the first:
