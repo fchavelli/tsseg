@@ -131,7 +131,7 @@ class SSTDetector(BaseSegmenter):
       offset widens the gap between the leading singular values).
     - Selection: the papers give the score only. In guided mode, the
       ``n_cps`` highest peaks are kept (tsseg's choice); there is no
-      unsupervised mode. At the ends of the series, where the matrices do
+      non-guided mode. At the ends of the series, where the matrices do
       not fit, the score is 0 ([2]_ uses periodic boundaries instead), and
       the first or last valid point can be a peak.
 
@@ -180,8 +180,8 @@ class SSTDetector(BaseSegmenter):
         "fit_is_empty": True,
         "returns_dense": True,
         "detector_type": "change_point_detection",
-        "capability:unsupervised": False,
-        "capability:semi_supervised": True,
+        "capability:non_guided": False,
+        "capability:guided": True,
     }
 
     _parameter_schema = {

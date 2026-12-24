@@ -51,7 +51,7 @@ def test_readme_example():
         {"minimal_relative_segment_length": 0.05},
     ],
 )
-def test_unsupervised_matches_package(params):
+def test_non_guided_matches_package(params):
     """Without n_cps, the detector returns the package's split points."""
     X = _cic_example()
     detector = ChangeForestDetector(**params)

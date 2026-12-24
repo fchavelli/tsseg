@@ -16,7 +16,7 @@ sub-signal – and the ability to work whether the number of regimes is known
 beforehand or not.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised or semi-supervised
+| **Mode:** non-guided or guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(C\,n\log n)`
 

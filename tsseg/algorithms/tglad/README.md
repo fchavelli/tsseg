@@ -8,7 +8,7 @@ score reaches `threshold` is a change point.
 ## Key properties
 
 - Type: change point detection
-- Unsupervised (threshold-based)
+- Non-guided (threshold-based)
 - Multivariate; univariate series are accepted with a fallback summary that is
   not in the papers and over-segments (see the documentation page)
 - One small network per batch of windows, trained without labels (2000 epochs by

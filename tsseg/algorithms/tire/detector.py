@@ -157,8 +157,8 @@ class TireDetector(BaseSegmenter):
         "fit_is_empty": False,
         "python_dependencies": ["torch"],
         "detector_type": "change_point_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
     }
 
     _parameter_schema = {

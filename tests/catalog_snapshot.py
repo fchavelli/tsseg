@@ -22,7 +22,7 @@ def record(name: str) -> dict:
     """What the class says of itself, through its tags and its constructor."""
     cls = getattr(algorithms, name)
     tags = cls.get_class_tags()
-    guided = tags["capability:semi_supervised"]
+    guided = tags["capability:guided"]
     parameters = inspect.signature(cls.__init__).parameters
     dependencies = tags["python_dependencies"] or []
     extras, left_over = _extras_for(dependencies, set(dependencies))
@@ -34,7 +34,7 @@ def record(name: str) -> dict:
         "online_memory": tags.get("online:memory"),
         "univariate": tags["capability:univariate"],
         "multivariate": tags["capability:multivariate"],
-        "unsupervised": tags["capability:unsupervised"],
+        "non_guided": tags["capability:non_guided"],
         "guided": guided,
         "guided_by": [p for p in parameters if p in SUPERVISION_PARAMS and guided],
         "dependencies": dependencies,

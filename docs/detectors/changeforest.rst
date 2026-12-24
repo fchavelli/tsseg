@@ -24,13 +24,13 @@ a k-nearest-neighbour classifier (``"knn"``) and the parametric change in mean
 (``"change_in_mean"``). The search can use binary (the paper's method), seeded
 binary or wild binary segmentation.
 
-With ``n_cps=K`` (semi-supervised mode, not part of the paper), the detector
+With ``n_cps=K`` (guided mode, not part of the paper), the detector
 runs binary segmentation best-first: it repeatedly splits the segment whose
 best split has the largest gain, as computed by the package, until ``K``
 change points are found; the significance test is not used.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised (permutation test) or semi-supervised (``n_cps``)
+| **Mode:** non-guided (permutation test) or guided (``n_cps``)
 | **Scope:** univariate and multivariate
 | **Complexity:** random forest: a few forests per segment, each nearly linear
   in :math:`n` for a fixed tree depth (Section 3.3 of the paper); empirically
@@ -134,7 +134,7 @@ Parameters
    * - ``n_cps``
      - int / None
      - ``None``
-     - Number of change points (semi-supervised mode).
+     - Number of change points (guided mode).
 
 Usage
 -----
@@ -143,10 +143,10 @@ Usage
 
    from tsseg.algorithms import ChangeForestDetector
 
-   # Unsupervised: the permutation test selects the change points
+   # Non-guided: the permutation test selects the change points
    change_points = ChangeForestDetector().fit_predict(X)
 
-   # Semi-supervised: exactly three change points
+   # Guided: exactly three change points
    change_points = ChangeForestDetector(n_cps=3).fit_predict(X)
 
 **Implementation:** wraps the official

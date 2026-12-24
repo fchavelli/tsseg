@@ -8,7 +8,7 @@ determine the number of regimes and their boundaries.
 ## Key properties
 
 - Type: state detection
-- Unsupervised: the number of segments and regimes is chosen by MDL
+- Non-guided: the number of segments and regimes is chosen by MDL
   (`n_cps` is deprecated and ignored, AutoPlait has no guided mode)
 - Regime-based: each segment is assigned to a shared HMM regime
 - Multivariate

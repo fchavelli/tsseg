@@ -92,7 +92,7 @@ class ClapDetector(BaseSegmenter):
       segments are too short to split further (each part must span at least
       five windows). claspy validates them in this mode too, so it may return
       fewer, or none.
-    * **Fully unsupervised** – the default behaviour: ClaSP estimates the
+    * **Non-guided** – the default behaviour: ClaSP estimates the
       change points and their number, each change point passing its
       validation (``validation`` and ``threshold``, the significance test by
       default).
@@ -123,8 +123,8 @@ class ClapDetector(BaseSegmenter):
         "python_dependencies": ["numba", "aeon"],
         "fit_is_empty": False,
         "returns_dense": False,
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
     }
 
     _parameter_schema = {
@@ -307,7 +307,7 @@ class ClapDetector(BaseSegmenter):
             # Exact mode (via init). CLaP reads ``change_points.shape``.
             self.change_points_ = np.asarray(self.change_points, dtype=int)
         else:
-            # Unsupervised or Guided Semi-Supervised
+            # Non-guided or guided
             target_n_segments = self.n_segments
             if self.n_change_points is not None:
                 target_n_segments = int(self.n_change_points) + 1

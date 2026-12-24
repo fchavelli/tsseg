@@ -285,7 +285,7 @@ The generic checks are organised into seven modules:
 
 ``test_guided_no_change_point.py`` – **Guided mode**
     ``apply_supervision`` (in ``conftest.py``) sets the count of every
-    detector tagged ``capability:semi_supervised``, and a guidance without
+    detector tagged ``capability:guided``, and a guidance without
     any change point (``n_cps=0``, ``n_segments=1``, ``n_states=1``) passes
     the parameter validation; the module lists the detectors that still
     refuse it as expected failures.

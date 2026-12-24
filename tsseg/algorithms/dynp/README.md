@@ -6,7 +6,7 @@ finds the segmentation that globally minimises the sum of segment costs.
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised only (requires `n_cps`)
+- Guided only (requires `n_cps`)
 - Exact (globally optimal for the given cost)
 - Supports multiple cost models: L2, L1, RBF, linear, normal, cosine
 - O(C Q n^2) time, with C the number of change points, Q the complexity of the cost function on one sub-series

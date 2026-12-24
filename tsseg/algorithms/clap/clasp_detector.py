@@ -100,8 +100,8 @@ class ClaspDetector(BaseSegmenter):
         "python_dependencies": ["numba"],
         "fit_is_empty": False,
         "returns_dense": True,
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
     }
 
     _parameter_schema = {

@@ -7,7 +7,7 @@ lowest cost increase until a stopping criterion is reached.
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised (`n_cps`) or unsupervised (`penalty` or `epsilon`)
+- Guided (`n_cps`) or non-guided (`penalty` or `epsilon`)
 - Supports multiple cost models: L2, L1, RBF, linear, normal, cosine
 - O(n log n) time
 - Univariate and multivariate

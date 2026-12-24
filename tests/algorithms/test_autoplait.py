@@ -120,18 +120,18 @@ def test_runs_without_n_cps_or_y():
 
 @pytest.mark.parametrize("n_cps", [0, 2])
 def test_n_cps_is_deprecated_and_ignored(n_cps):
-    """A harness in guided mode still passes ``n_cps``: warn, run unguided."""
+    """A harness in guided mode still passes ``n_cps``: warn, run non-guided."""
     with pytest.warns(FutureWarning, match="n_cps"):
         y = AutoPlaitDetector(n_cps=n_cps).fit_predict(_series("ABA"))
 
     np.testing.assert_array_equal(extract_cps(y), [300, 600])
 
 
-def test_tags_declare_an_unsupervised_detector():
+def test_tags_declare_a_non_guided_detector():
     detector = AutoPlaitDetector()
 
-    assert detector.get_tag("capability:unsupervised") is True
-    assert detector.get_tag("capability:semi_supervised") is False
+    assert detector.get_tag("capability:non_guided") is True
+    assert detector.get_tag("capability:guided") is False
     assert detector.get_tag("python_dependencies") == ["numba"]
 
 

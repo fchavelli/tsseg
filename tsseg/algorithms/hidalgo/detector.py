@@ -26,7 +26,7 @@ class HidalgoDetector(BaseSegmenter):
 
     Hidalgo is a robust approach in discriminating regions with
     different local intrinsic dimensionality (topological feature
-    measuring complexity). Hidalgo offers unsupervised segmentation
+    measuring complexity). Hidalgo offers segmentation
     of high-dimensional data.
 
     Parameters
@@ -143,8 +143,8 @@ class HidalgoDetector(BaseSegmenter):
         "fit_is_empty": False,
         "returns_dense": False,
         "detector_type": "state_detection",
-        "capability:unsupervised": False,
-        "capability:semi_supervised": True,
+        "capability:non_guided": False,
+        "capability:guided": True,
     }
 
     _parameter_schema = {

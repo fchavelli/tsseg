@@ -8,7 +8,7 @@ criteria (what makes a segment homogeneous), the taxonomy of the TSB-SEG
 benchmark.
 
 The placement, complexity and reference of each method are declared below. The
-capabilities shown by the page (unsupervised or guided, multivariate, optional
+capabilities shown by the page (non-guided or guided, multivariate, optional
 extra) come from ``tsseg.list_detectors``, so they follow the code.
 The build warns, hence fails under ``-W``, when a public detector is missing
 from the taxonomy, when a detector page does not exist, or when an implemented
@@ -492,7 +492,7 @@ def build_data(env, docname: str) -> dict:
             )
         guidance = None
         if info["guided"]:
-            guidance = "opt" if info["unsupervised"] else "req"
+            guidance = "opt" if info["non_guided"] else "req"
         cx = spec["cx"]
         methods.append(
             {
@@ -507,7 +507,7 @@ def build_data(env, docname: str) -> dict:
                 "cx": complexity_html(cx) if cx else None,
                 "typical": spec["name"] in TYPICAL,
                 "guidance": guidance,
-                "unsup": info["unsupervised"],
+                "unsup": info["non_guided"],
                 "guided": info["guided"],
                 "uni": info["univariate"],
                 "mv": info["multivariate"],

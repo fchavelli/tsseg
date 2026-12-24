@@ -81,8 +81,8 @@ class PeltDetector(BaseSegmenter):
         "fit_is_empty": False,
         "returns_dense": True,
         "detector_type": "change_point_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": False,
+        "capability:non_guided": True,
+        "capability:guided": False,
     }
 
     _parameter_schema = {

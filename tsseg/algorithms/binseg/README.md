@@ -7,7 +7,7 @@ significant change point until a stopping criterion is met.
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised (provide `n_cps`) or unsupervised (provide `penalty` or `epsilon`)
+- Guided (provide `n_cps`) or non-guided (provide `penalty` or `epsilon`)
 - Supports multiple cost models: L2, L1, RBF, linear, normal, cosine
 - O(n log n) time in practice
 - Univariate and multivariate

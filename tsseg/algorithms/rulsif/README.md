@@ -8,7 +8,7 @@ estimated by RuLSIF; change points are peaks of the score.
 ## Key properties
 
 - Type: change point detection
-- Unsupervised (peaks above `threshold`) or semi-supervised (`n_cps`)
+- Non-guided (peaks above `threshold`) or guided (`n_cps`)
 - Univariate and multivariate (subsequences concatenate the channels)
 - Cost: a cross-validated kernel fit per split and direction, about 8 ms per
   point with the defaults
@@ -36,7 +36,7 @@ estimated by RuLSIF; change points are peaks of the score.
   five regularisation parameters, 5-fold cross-validation, Section 4). Where
   the code is more specific than the paper (standardisation, median
   heuristic, folds), the code is followed; the class docstring lists these
-  points, the score alignment and the unsupervised threshold (tsseg
+  points, the score alignment and the non-guided threshold (tsseg
   choices).
 - Licence: AGPL-3.0 for tsseg, MIT for the ported code (`LICENSE`)
 

@@ -66,7 +66,7 @@ Use guidance available before inference
 In the guided example, an operator requests exactly one change point proposal
 per recording. ``DynpDetector(n_cps=1)`` takes that fixed budget even on the
 no-change recordings. Report these scores under the guided protocol alongside
-the unguided scores. If the operator gives a cap, choose a method that can
+the non-guided scores. If the operator gives a cap, choose a method that can
 return fewer proposals when the evidence supports fewer changes.
 
 Using the reference to set each recording's count, to choose its penalty, or

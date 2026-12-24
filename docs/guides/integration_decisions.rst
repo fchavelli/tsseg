@@ -92,7 +92,7 @@ Accepted scope and evidence follow-ups
 * **ChangeForest:** guided best-first raw-gain selection is an adapter with
   best-effort counts. Dependence-aware significance/ranking is a new variant.
 * **SST:** guidance is required. Document minimum length and blind score edges;
-  an unsupervised selector is a separate decision, not an assumed fix.
+  a non-guided selector is a separate decision, not an assumed fix.
 * **Laplacian:** retain the named cosine/spectral-feature recipe and TSSEG count
   selector. Amplitude blindness is kernel-specific. Paper Euclidean/selector
   modes are extensions. `PR 246 <https://github.com/fchavelli/tsseg/pull/246>`_
@@ -109,7 +109,7 @@ Accepted scope and evidence follow-ups
 * **Time2State / E2USD:** retain scale/mixed-window and global-RNG limitations;
   window resolution alone does not explain the learned-quality gap. Tail/channel
   fixes shipped. Compare the window-label oracle before relaxing quality tests.
-* **ClaSP / CLaP:** unsupervised validation is a named choice, now exposed by
+* **ClaSP / CLaP:** non-guided validation is a named choice, now exposed by
   both detectors: the significance test (claspy's default p-values) or a
   minimum score. Neither is better on every series; the test refuses more
   candidates as the series grows. The z-normalised distance stays the default;

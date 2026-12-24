@@ -125,8 +125,8 @@ class AutoPlaitDetector(BaseSegmenter):
         "fit_is_empty": False,
         "returns_dense": False,
         "detector_type": "state_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": False,
+        "capability:non_guided": True,
+        "capability:guided": False,
         "python_dependencies": ["numba"],
     }
 
@@ -155,7 +155,7 @@ class AutoPlaitDetector(BaseSegmenter):
         X : np.ndarray
             The time series, of shape (n_timepoints, n_channels).
         y : None
-            Not used: AutoPlait is unsupervised.
+            Not used: AutoPlait has no guided mode.
 
         Returns
         -------

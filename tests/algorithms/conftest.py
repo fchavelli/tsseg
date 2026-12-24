@@ -43,7 +43,7 @@ class AlgorithmOverride:
     semi_supervised : bool
         If ``True``, the generic tests run the algorithm in guided mode:
         :func:`apply_supervision` sets its counts from the labels, and
-        ``fit`` receives ``y``.  For detectors without an unsupervised mode.
+        ``fit`` receives ``y``.  For detectors without a non-guided mode.
     skip_reason : str | None
         If set, the algorithm is unconditionally skipped with this message.
     """
@@ -62,7 +62,7 @@ ALGORITHM_OVERRIDES: dict[str, AlgorithmOverride] = {
     "BeastDetector": AlgorithmOverride(dependencies=("Rbeast",)),
     "ChangeForestDetector": AlgorithmOverride(dependencies=("changeforest",)),
     "DynpDetector": AlgorithmOverride(semi_supervised=True),
-    # n_cps is required (no unsupervised rule in the SST papers); the default
+    # n_cps is required (no non-guided rule in the SST papers); the default
     # window (200) reports no change point in the first 399 points
     "SSTDetector": AlgorithmOverride(
         semi_supervised=True, init_kwargs={"window_size": 50, "random_state": 0}
@@ -214,7 +214,7 @@ def apply_supervision(instance, y: np.ndarray) -> None:
     """Pass the counts of ``y`` to a detector, as guided mode does.
 
     Calls :func:`tsseg.algorithms.utils.set_supervision` with the labels
-    ``y``, mimicking what a benchmark harness does in guided (semi-supervised)
+    ``y``, mimicking what a benchmark harness does in guided
     mode. Unlike it, does nothing for a detector that takes no count (a guided
     detector of ``_GUIDED_WITHOUT_COUNT``, for instance).
     """

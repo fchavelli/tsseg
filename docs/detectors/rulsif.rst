@@ -42,7 +42,7 @@ random walk), where no threshold separates the changes: use ``n_cps`` there.
 The score is kept in the ``scores_`` attribute after ``predict``.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised (``threshold``) or semi-supervised (``n_cps``)
+| **Mode:** non-guided (``threshold``) or guided (``n_cps``)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(T \cdot F S L \cdot n^3)` for a series of length
   :math:`T`, :math:`F` folds, :math:`S` kernel widths and :math:`L`

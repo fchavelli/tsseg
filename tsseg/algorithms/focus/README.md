@@ -9,7 +9,7 @@ in distribution (`NPFOCuSDetector`).
 ## Key properties
 
 - Type: change point detection, online (`update` API)
-- Unsupervised (detection threshold, no number of change points)
+- Non-guided (detection threshold, no number of change points)
 - `FOCuSDetector`: univariate or multivariate (MD-FOCuS, a change at the
   same time in the mean of every channel); Gaussian noise of known standard
   deviation (`sigma`)

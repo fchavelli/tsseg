@@ -15,10 +15,10 @@ them for every detector, and so does ``tsseg.list_detectors`` from Python (see
    series. Online detectors take the points as they arrive and report each
    change once, after a delay (see :ref:`online-detectors`).
 3. **Do you know how many change points or states there are?**
-   *Unsupervised* detectors find this number themselves. *Guided* ones take it
+   *Non-guided* detectors find this number themselves. *Guided* ones take it
    through the constructor parameter named in the column *Guided by*, or
    through :func:`tsseg.algorithms.utils.set_supervision` (see
-   :doc:`index`). A detector with *no* under *Unsupervised* needs it.
+   :doc:`index`). A detector with *no* under *Non-guided* needs it.
 4. **What can you install?** *core* detectors run with ``pip install tsseg``;
    the others name the extra they need, as in ``pip install "tsseg[torch]"``
    (see :doc:`../guides/installation`).

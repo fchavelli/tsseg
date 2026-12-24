@@ -36,7 +36,7 @@ factor of ``stride``. Strided training still differs from training every
 window; no equivalence of the learned features is implied.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised or semi-supervised
+| **Mode:** non-guided or guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(d\,n\,\ell)` per training epoch, where
   :math:`\ell` is ``window_size``

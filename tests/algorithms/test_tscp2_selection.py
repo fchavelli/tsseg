@@ -25,7 +25,7 @@ def _score(*peaks: tuple[int, float], width: int = 20) -> np.ndarray:
 def test_one_centre_per_peak():
     score = _score((30, 1.0), (70, 0.5))
     assert _spaced_peaks(CENTRES, score, 20, n_peaks=2).tolist() == [30, 70]
-    below = score > 0.1  # the candidates of the unsupervised mode
+    below = score > 0.1  # the candidates of the non-guided mode
     assert _spaced_peaks(CENTRES[below], score[below], 20).tolist() == [30, 70]
 
 

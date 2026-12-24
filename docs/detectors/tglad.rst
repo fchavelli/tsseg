@@ -49,7 +49,7 @@ correlation matrix of the window.  What to expect:
   default ``threshold``.  Prefer another detector for a univariate series.
 
 | **Type:** change point detection
-| **Supervision:** fully unsupervised
+| **Mode:** non-guided
 | **Scope:** multivariate; univariate accepted (fallback summary, see above)
 | **Complexity:** :math:`O(d^{3}\,n)` per training epoch
 | **Requires:** PyTorch

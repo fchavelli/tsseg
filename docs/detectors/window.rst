@@ -23,7 +23,7 @@ of the fastest methods.  The ``jump`` parameter further speeds up prediction at
 the expense of positional precision.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised or semi-supervised
+| **Mode:** non-guided or guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(n\,w)`
 
