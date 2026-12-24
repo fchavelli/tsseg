@@ -103,6 +103,13 @@ Parameters
      - ``25``
      - Minimum number of points between two change points, and before the
        first one.
+   * - ``n_scaling``
+     - int
+     - ``0``
+     - Points at the start of the stream used to standardise each channel, so
+       that the priors fit data in any unit. They are held back, then processed
+       together: no change is reported before the last of them. ``0`` uses the
+       data as they are.
    * - ``axis``
      - int
      - ``0``
@@ -111,8 +118,9 @@ Parameters
 The priors, lags, hazard and pruning are those of the official end-to-end
 test on the Nile data (``test_nile_example.py``; the example script uses a
 prior variance of 0.0075); the official example standardises the whole series
-first, which an online detector cannot do: scale the stream, or set
-``prior_b`` and ``prior_mean_scale`` to the scale of the data.
+first, which an online detector cannot do: set ``n_scaling`` to scale the
+stream on its first points, or ``prior_b`` and ``prior_mean_scale`` to the scale
+of the data.
 ``min_distance=25`` is that of :doc:`BOCD online <bocd_online>`.
 
 Usage

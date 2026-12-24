@@ -102,7 +102,7 @@ detector = FOCuSDetector(sigma=0.5, n_calibration=100)
 for block in np.array_split(series, 6):
     events = detector.update(block)  # events raised during this block
 print(detector.events_[["position", "detection_time"]].tolist())
-# [(200, 201), (350, 354)]
+# [(200, 201), (350, 355)]
 ```
 
 The {ref}`online detectors <online-detectors>` section explains the `update` API

@@ -119,9 +119,13 @@ def test_events_on_mean_shifts(n_channels):
 
 def test_min_distance_spaces_the_events():
     x = _series(5)
-    dense = BOCDOnlineDetector(hazard_lambda=10.0, min_distance=1).update(x)
+    dense = BOCDOnlineDetector(
+        hazard_lambda=10.0, min_probability=0.0, min_distance=1
+    ).update(x)
     for min_distance in (5, 25):
-        events = BOCDOnlineDetector(hazard_lambda=10.0, min_distance=min_distance)
+        events = BOCDOnlineDetector(
+            hazard_lambda=10.0, min_probability=0.0, min_distance=min_distance
+        )
         positions = events.update(x)["position"]
         assert positions.shape[0] <= dense.shape[0]
         assert np.all(np.diff(np.concatenate([[0], positions])) >= min_distance)
@@ -130,7 +134,7 @@ def test_min_distance_spaces_the_events():
 
 def test_score_is_the_mass_of_the_accepted_runs():
     x = _series(5)
-    det = BOCDOnlineDetector(hazard_lambda=10.0, min_distance=5)
+    det = BOCDOnlineDetector(hazard_lambda=10.0, min_probability=0.0, min_distance=5)
     last = 0
     for t, value in enumerate(x):
         events = det.update(value)
@@ -167,3 +171,16 @@ def test_offline_detector_is_unchanged():
     assert params["hazard_lambda"] == 1000
     assert params["decoding"] == "map"
     assert params["standardize"] is True
+
+
+def test_min_probability_delays_and_filters_the_events():
+    x = _three_segments()
+    early = BOCDOnlineDetector(min_probability=0.0).update(x)
+    sure = BOCDOnlineDetector().update(x)
+    assert np.all(sure["score"] >= 0.99)
+    assert early["score"].min() < 0.99
+    np.testing.assert_allclose(sure["position"], early["position"], atol=3)
+    assert np.all(sure["detection_time"] >= early["detection_time"])
+    noise = np.random.default_rng(0).standard_normal(20_000)
+    assert BOCDOnlineDetector(min_probability=0.0).update(noise).shape[0] >= 2
+    assert BOCDOnlineDetector().update(noise).shape[0] == 0

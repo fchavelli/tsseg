@@ -117,7 +117,9 @@ def test_default_f1_on_the_synthetic_datasets(kind):
     true = np.arange(EVERY, LENGTH, EVERY)
     scores = []
     for moving in (False, True):
-        det = MSSADetector(base_size=int(0.6 * EVERY), moving_window=moving)
+        det = MSSADetector(
+            base_size=int(0.6 * EVERY), moving_window=moving, normalize=False
+        )
         scores.append(float(np.mean([_f1(true, det.predict(x)) for x in data])))
     print(kind, "mSSA / mSSA-MW:", np.round(scores, 3), "paper:", PAPER_F1[kind])
     for score, paper in zip(scores, PAPER_F1[kind], strict=True):
@@ -236,7 +238,10 @@ def test_mixed_recreation_matches_independent_cusum(moving, fixed_rank):
             )
             checkpoints = {t: (rank, c, h) for t, rank, c, h, _ in calibrations}
             det = MSSADetector(
-                base_size=MIXED_BASE_SIZE, moving_window=moving, rank=fixed_rank
+                base_size=MIXED_BASE_SIZE,
+                moving_window=moving,
+                rank=fixed_rank,
+                normalize=False,
             )
             observed = []
             for t, point in enumerate(data):

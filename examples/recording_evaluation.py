@@ -96,7 +96,9 @@ def select_detector(development):
 
 
 def replay_alarms(X, block_size=1):
-    detector = FOCuSDetector(threshold=16.0, sigma=NOISE_SD, n_calibration=0)
+    detector = FOCuSDetector(
+        threshold=16.0, sigma=NOISE_SD, n_calibration=0, raise_after_change=False
+    )
     for start in range(0, len(X), block_size):
         detector.update(X[start : start + block_size])
     return detector.events_

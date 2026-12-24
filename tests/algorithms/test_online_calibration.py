@@ -34,6 +34,13 @@ def _ratio(det) -> float:
     return det.statistic_ / FLOOR[type(det)]
 
 
+def _known(cls, **params):
+    """The detector on the given scale: FOCuS otherwise estimates ``sigma``."""
+    if cls is FOCuSDetector:
+        params["sigma"] = 1.0
+    return cls(**params)
+
+
 def _quiet(cls):
     """The detector without calibration nor alarms: its raw statistics."""
     if cls is NPFOCuSDetector:
@@ -60,7 +67,7 @@ def test_threshold_follows_the_training_period_rule(cls):
         ratio = _ratio(quiet)
         if math.isfinite(ratio):
             peak = max(peak, ratio)
-    det = cls()
+    det = _known(cls)
     det.update(x[:299])
     assert det.events_.shape[0] == 0
     assert _thresholds(det) == math.inf
@@ -147,7 +154,7 @@ def test_oscillation_is_not_taken_for_a_change(cls):
         ratio = _ratio(quiet)
         if math.isfinite(ratio):
             peak = max(peak, ratio)
-    det = cls()
+    det = _known(cls)
     det.update(x)
     assert _thresholds(det) == pytest.approx(1.5 * peak, rel=1e-12)
 
