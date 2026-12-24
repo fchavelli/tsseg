@@ -343,6 +343,7 @@ tsseg: time series segmentation in Python
    detectors/index
    taxonomy
    evaluation
+   library_comparison
    api/index
    datasets
    prior_work

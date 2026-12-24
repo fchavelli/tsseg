@@ -1,0 +1,22 @@
+PELT (l1)          {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+DynP (l1)          {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+BinSeg (l1)        {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+BottomUp (l1)      {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+Window (l1)        {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+PELT (l2)          {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+DynP (l2)          {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+BinSeg (l2)        {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+BottomUp (l2)      {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+Window (l2)        {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+PELT (rbf)         {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40, 'grid of 1: KernelCPD also run': 4, 'grid of 1: same objective as KernelCPD': 4}
+DynP (rbf)         {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+BinSeg (rbf)       {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+BottomUp (rbf)     {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+Window (rbf)       {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 38, 'tsseg better': 2}
+PELT (cosine)      {'problems': 40, 'tsseg: both backends equal': 40, 'tsseg better': 18, 'same change points as ruptures': 22, 'grid of 1: KernelCPD also run': 4, 'grid of 1: same objective as KernelCPD': 4}
+DynP (cosine)      {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+BinSeg (cosine)    {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+BottomUp (cosine)  {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 40}
+Window (cosine)    {'problems': 40, 'tsseg: both backends equal': 40, 'same change points as ruptures': 37, 'ruptures better': 3}
+ClaSP (claspy)     {'problems': 10, 'same change points': 10}
+FLUSS (stumpy)     {'problems': 10, 'same change points': 10}
