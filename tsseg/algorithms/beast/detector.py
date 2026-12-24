@@ -119,6 +119,31 @@ def _failed_output(o) -> bool:
     return True
 
 
+def _cpu_has_avx512() -> bool:
+    """Whether NumPy finds AVX-512 on this CPU (``False`` if it does not say)."""
+    try:
+        from numpy._core._multiarray_umath import __cpu_features__
+    except ImportError:  # NumPy 1
+        try:
+            from numpy.core._multiarray_umath import __cpu_features__
+        except ImportError:
+            return False
+    return bool(__cpu_features__.get("AVX512F", False))
+
+
+def _cputype() -> str | None:
+    """Routines to ask Rbeast for: ``"AVX2"`` on an AVX-512 CPU, else its choice.
+
+    On a CPU with AVX-512, Rbeast 0.1.25 seeds its random generator from memory
+    it has not set: ``avx512_pcg_set_seed`` reads ``rng->increment``, the
+    fields of the AVX2 generator, before writing ``rng->increment512``. The
+    output then changes from one call to the next at a fixed ``mcmc_seed``.
+    Every CPU with AVX-512 has AVX2. Rbeast reads ``"AVX2"`` in capitals only:
+    it takes ``"avx2"`` for no request.
+    """
+    return "AVX2" if _cpu_has_avx512() else None
+
+
 def _import_rbeast():
     """Import Rbeast (``pip install tsseg[beast]``), version 0.1.25 or later.
 
@@ -212,8 +237,9 @@ class BeastDetector(BaseSegmenter):
         Seed of the MCMC sampler. ``0`` lets Rbeast pick a random seed, so the
         output changes from one call to the next. A fixed seed gives the same
         output on one machine, not necessarily on another: Rbeast picks its
-        numerical routines by CPU instruction set (SSE, AVX2, AVX-512), and
-        the sampler amplifies their rounding differences (Rbeast issue #53).
+        numerical routines by CPU instruction set, and the sampler amplifies
+        their rounding differences (Rbeast issue #53). On a CPU with AVX-512,
+        its AVX2 routines are used (see Notes).
     cp_prob_threshold : float, default=0.1
         Minimum posterior probability of being a change point for a time
         step to be selected.
@@ -294,6 +320,11 @@ class BeastDetector(BaseSegmenter):
     returned unset outputs (no change point, or wrong ones) and corrupted the
     memory, so that the process was killed later. A single series runs in
     the calling thread, on any CPU.
+
+    On a CPU with AVX-512, the detector asks Rbeast for its AVX2 routines.
+    The AVX-512 routines of Rbeast 0.1.25 start the random generator from
+    memory that is not set, so ``mcmc_seed`` did not fix the output: two calls
+    in a row could return different change points.
 
     On some machines, Rbeast 0.1.25 returned NaN for every output on a
     6,000-point series in which it finds the change point elsewhere; Rbeast
@@ -549,8 +580,10 @@ class BeastDetector(BaseSegmenter):
             return np.empty(0, dtype=np.int64)
         rb = _import_rbeast()
         kwargs = self._get_mcmc_kwargs()
+        cputype = _cputype()
+        routines = {} if cputype is None else {"cputype": cputype}
 
-        o = rb.beast(signal, **kwargs)
+        o = rb.beast(signal, **kwargs, **routines)
         if _all_nan_output(o):
             _warn_sse_rerun()
             o = rb.beast(signal, **kwargs, cputype="sse")
@@ -597,6 +630,9 @@ class BeastDetector(BaseSegmenter):
 
         extra = rb.args()
         extra.quiet = True
+        cputype = _cputype()
+        if cputype is not None:
+            extra.cputype = cputype
 
         def run_channel(ch: int, extra):
             # One series per call: a 2D array would go to threads pinned to

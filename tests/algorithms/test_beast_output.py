@@ -11,6 +11,12 @@ from tsseg.algorithms.beast import detector as beast_module
 NAN = float("nan")
 
 
+@pytest.fixture(autouse=True)
+def _no_avx512(monkeypatch):
+    """The calls to Rbeast do not depend on the CPU that runs the tests."""
+    monkeypatch.setattr(beast_module, "_cpu_has_avx512", lambda: False)
+
+
 def _use_fake_rbeast(monkeypatch, output, sse_output=None, received=None):
     """Stand in for Rbeast, which need not be installed.
 
@@ -199,6 +205,25 @@ def test_native_failed_channel_is_rerun_alone_with_sse(monkeypatch):
         cps = BeastDetector(max_cps=3).fit_predict(X)
     assert cps.tolist() == [200, 500, 800]
     assert calls == [(0, None), (1, None), (2, None), (1, "sse")]
+
+
+@pytest.mark.parametrize("shape", [(1000,), (1000, 2)])
+def test_avx2_routines_are_asked_for_on_an_avx512_cpu(monkeypatch, shape):
+    """The AVX-512 routines of Rbeast 0.1.25 do not honour ``mcmc_seed``.
+
+    The name is in capitals: Rbeast ignores ``"avx2"``.
+    """
+    n_channels = shape[1] if len(shape) == 2 else 1
+    sse_output = SimpleNamespace(trend=_trend([300, NAN], [0.9, NAN], [1.0]))
+    calls = _use_fake_rbeast(monkeypatch, sse_output)
+    monkeypatch.setattr(beast_module, "_cpu_has_avx512", lambda: True)
+    assert BeastDetector().fit_predict(np.zeros(shape)).tolist() == [300]
+    assert calls == ["AVX2"] * n_channels
+
+    calls = _use_fake_rbeast(monkeypatch, _all_nan_output(), sse_output)
+    with pytest.warns(RuntimeWarning, match="cputype='sse'"):
+        assert BeastDetector().fit_predict(np.zeros(shape)).tolist() == [300]
+    assert calls == ["AVX2"] * n_channels + ["sse"] * n_channels
 
 
 _PRIOR_PARAMS = dict(
