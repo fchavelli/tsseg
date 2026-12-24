@@ -83,7 +83,8 @@ on the cost: 10 returns 826 change points on this recording (see the
 The benchmark ran tsseg 0.3.1. Since then, the default outputs of BOCD,
 ChangeFinder, FLUSS, TICC and TIRE have changed and those of ESPRESSO may
 have (fixes and new defaults, see the :doc:`changelog <../changelog>`), so
-their TSB-SEG scores describe the 0.3.1 versions. Detectors marked *–* in the
+their TSB-SEG scores describe the 0.3.1 versions. The default penalty of PELT,
+BinSeg and BottomUp has changed too; their results with a given penalty have not. Detectors marked *–* in the
 column *TSB-SEG* were not evaluated by the benchmark. In that column, *main*
 marks the main pool, run on every series and ranked, and *extended* the
 methods that cannot run on every series. Every run of the benchmark is
