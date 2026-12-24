@@ -379,6 +379,13 @@ artifact digest, run ``pip check``, check the base imports and bundled MoCap
 trials, and execute the getting-started examples. On a ``v*`` tag, the PyPI
 job still builds its own distributions in a separate checkout.
 
+GitHub shows the citation of ``CITATION.cff``. Zenodo, which can archive each
+GitHub release under a DOI, reads ``.zenodo.json`` instead. Change the title, the
+authors, the summary or the keywords in both files; ``tests/test_citation.py``
+compares them, and checks the version and the license against
+``pyproject.toml``. While ``pyproject.toml`` carries a development version,
+``CITATION.cff`` names the release before it.
+
 Setuptools can include git-ignored folders it finds under ``tsseg*`` in
 a working copy. Build from an export of the intended commit. Run the
 following commands in that commit's checkout with ``build`` installed.

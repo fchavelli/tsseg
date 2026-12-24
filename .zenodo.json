@@ -1,0 +1,54 @@
+{
+  "upload_type": "software",
+  "access_right": "open",
+  "title": "tsseg",
+  "description": "tsseg gathers classic and recent algorithms for time series segmentation, change point detection and state detection, behind a single scikit-learn-style API, with the metrics to evaluate them and an interactive demo to compare them.",
+  "license": "AGPL-3.0-only",
+  "creators": [
+    {
+      "name": "Chavelli, Félix",
+      "affiliation": "Inria, ENS, CNRS, PSL"
+    },
+    {
+      "name": "Ermshaus, Arik",
+      "affiliation": "Humboldt-Universität zu Berlin"
+    },
+    {
+      "name": "Yang, Fan",
+      "affiliation": "The Ohio State University"
+    },
+    {
+      "name": "Schäfer, Patrick",
+      "affiliation": "Humboldt-Universität zu Berlin"
+    },
+    {
+      "name": "Paparrizos, John",
+      "affiliation": "The Ohio State University and Aristotle University of Thessaloniki"
+    },
+    {
+      "name": "Boniol, Paul",
+      "affiliation": "Inria, ENS, CNRS, PSL"
+    }
+  ],
+  "keywords": [
+    "time series",
+    "segmentation",
+    "change point detection",
+    "state detection",
+    "machine learning"
+  ],
+  "related_identifiers": [
+    {
+      "scheme": "doi",
+      "identifier": "10.1007/978-3-032-37685-5_41",
+      "relation": "isDescribedBy",
+      "resource_type": "publication-conferencepaper"
+    },
+    {
+      "scheme": "url",
+      "identifier": "https://fchavelli.github.io/tsseg/",
+      "relation": "isDocumentedBy",
+      "resource_type": "publication-softwaredocumentation"
+    }
+  ]
+}
