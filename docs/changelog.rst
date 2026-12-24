@@ -14,7 +14,7 @@ Upgrading from 0.5.3: this release removes APIs deprecated since 0.3.0,
 them is unaffected. The outputs of the remaining detectors are unchanged,
 except for ``TGLADDetector``, some ``TiccDetector`` fits, ``BeastDetector`` on
 CPUs with AVX-512 and the online detectors listed under *Detector
-corrections*. The deprecations of 0.5.2
+corrections*. Those of ``TSCP2Detector`` can differ by rounding. The deprecations of 0.5.2
 (``DynpDetector(semi_supervised=...)``, ``tsseg.data.datasets.fetch_dataset``
 and its module constants) and the inactive parameters that warn at ``fit``
 stay for at least one more release.
@@ -128,9 +128,8 @@ Detector corrections
   and their defaults are unchanged. On simulated mean shifts in white noise with
   segments of 150 points, the mean F1 over four detection deadlines goes from
   about 0.1 or less to between 0.6 and 0.85. False alarms are unchanged on
-  white noise; on strongly autocorrelated streams, Bagel can give more. ``GridCPDetector`` no longer goes silent after a very large step in
-  that period.
-
+  white noise; on strongly autocorrelated streams, Bagel can give more.
+  ``GridCPDetector`` no longer goes silent after a very large step in that period.
 * ``BeastDetector`` honours ``mcmc_seed`` on CPUs with AVX-512, which many recent
   servers have. The AVX-512 routines of Rbeast 0.1.25 start the random generator
   from memory that is not set, so two calls with the same seed could return
