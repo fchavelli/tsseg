@@ -11,6 +11,7 @@ from tsseg.algorithms.focus.detector import (
     _FOCuSRun,
     _hull_vertices,
     _MDFOCuSRun,
+    _MDFOCuSScan,
 )
 
 
@@ -290,3 +291,33 @@ def test_univariate_outputs_do_not_depend_on_the_channel_path():
 def test_invalid_parameters(params):
     with pytest.raises(ValueError):
         FOCuSDetector(**params).update(np.zeros(5))
+
+
+@pytest.mark.parametrize(("p", "n"), [(2, 600), (4, 500), (5, 300)])
+def test_scan_is_the_pruned_statistic(p, n):
+    """Without pruning, the statistic and its change time are the same."""
+    rng = np.random.default_rng(p)
+    x = rng.normal(size=(n, p)) + 1e3
+    x[n // 2 :] += 0.7
+    x[:, 1] = x[:, 0]  # a duplicated channel
+    hull, scan = _MDFOCuSRun(p, None), _MDFOCuSScan(p)
+    for value in x:
+        expected, got = hull.update(value), scan.update(value)
+        assert got[1] == expected[1]
+        assert got[0] == pytest.approx(expected[0], rel=1e-9, abs=1e-9)
+
+
+def test_scan_of_a_constant_stream_is_zero():
+    scan = _MDFOCuSScan(5)
+    assert all(scan.update(np.full(5, 2.0)) == (0.0, 0) for _ in range(600))
+
+
+def test_many_channels_are_tractable():
+    """20 channels: a hull in dimension 21 does not end."""
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=(1500, 20))
+    x[900:] += 1.0
+    det = FOCuSDetector()
+    events = np.concatenate([det.update(x[i : i + 50]) for i in range(0, 1500, 50)])
+    assert len(events) == 1
+    assert abs(int(events["position"][0]) - 900) <= 3

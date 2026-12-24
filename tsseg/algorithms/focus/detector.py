@@ -245,6 +245,84 @@ class _MDFOCuSRun:
         return int(self.taus.shape[0])
 
 
+# Above this number of channels, evaluating every change time is faster than
+# computing convex hulls to drop some of them.
+_MAX_HULL_CHANNELS = 3
+
+
+class _MDFOCuSScan:
+    """MD-FOCuS without pruning: every change time since the last restart.
+
+    The convex hull in dimension ``p + 1`` prunes little and costs more than it
+    saves beyond a few channels: a hull of ``m`` points can have of the order
+    of ``m**((p + 1) // 2)`` facets. Evaluating the statistic at every change
+    time takes ``O(n p)`` array operations per point, and gives the same maximum:
+    the pruning removes only candidates that cannot reach it (Theorem 5).
+    """
+
+    __slots__ = ("n", "S", "origin", "_sums", "_norms", "_taus")
+
+    _CAPACITY = 256
+
+    def __init__(self, n_channels: int) -> None:
+        self.origin = None
+        self.n = 0
+        self.S = np.zeros(n_channels)
+        self._sums = np.empty((self._CAPACITY, n_channels))
+        self._norms = np.empty(self._CAPACITY)
+        self._taus = np.arange(self._CAPACITY, dtype=np.float64)
+
+    def update(self, x: np.ndarray) -> tuple[float, int]:
+        """Ingest one point; return the statistic and its change time."""
+        if self.origin is None:
+            self.origin = x.copy()
+        if self.n == len(self._norms):
+            self._sums = np.concatenate([self._sums, np.empty_like(self._sums)])
+            self._norms = np.concatenate([self._norms, np.empty_like(self._norms)])
+            self._taus = np.arange(len(self._norms), dtype=np.float64)
+        self._sums[self.n] = self.S
+        self._norms[self.n] = self.S @ self.S
+        self.n += 1
+        self.S = self.S + (x - self.origin)
+        return self.statistic()
+
+    def statistic(self) -> tuple[float, int]:
+        """Likelihood ratio of the best change, and that change's time.
+
+        The squared distances are first expanded, which needs one matrix
+        product, then computed directly for the change times that rounding
+        leaves as possible maxima. Ties go to the oldest.
+        """
+        n = self.n
+        if n < 2:
+            return 0.0, 0
+        t = self._taus[1:n]
+        total = float(self.S @ self.S)
+        left = self._norms[1:n]
+        right = left - 2.0 * (self._sums[1:n] @ self.S)
+        right += total
+        right /= n - t
+        cost = left / t
+        cost += right
+        # Rounding of the expansion: relative to the squared norms it cancels.
+        slack = 1e-12 * (total + float(left.max()))
+        near = np.flatnonzero(cost >= cost.max() - slack)
+        s = self._sums[1:n][near]
+        d = self.S - s
+        exact = (
+            np.einsum("ij,ij->i", s, s) / t[near]
+            + np.einsum("ij,ij->i", d, d) / (n - t[near])
+            - total / n
+        )
+        best = int(np.argmax(exact))
+        if not exact[best] > 0:
+            return 0.0, 0
+        return float(exact[best]), int(near[best]) + 1
+
+    def n_candidates(self) -> int:
+        return self.n
+
+
 class _FOCuSStream:
     """FOCuS restarted at each detected change, with the points since then."""
 
@@ -325,9 +403,11 @@ class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
         ``threshold``. The stream need not be centred: the statistic does not
         depend on its level.
     projection_dim : int or None, default=None
-        Multivariate streams only. ``None`` keeps the exact candidate set
-        (convex hull in dimension ``p + 1``), practical up to about five
-        channels (Section 4.5 of the MD-FOCuS paper). An integer ``k`` keeps
+        Multivariate streams only. ``None`` gives the exact statistic: with
+        the convex hull in dimension ``p + 1`` up to 3 channels, and at every
+        change time above, where the hull costs more than it saves (it is
+        practical up to about five channels, Section 4.5 of the MD-FOCuS
+        paper). An integer ``k`` keeps
         the union of the hull vertices of the projections on the ``p``
         circular subsets of ``k`` consecutive channels, the approximation of
         the authors' package (``generate_circular_combinations``): fewer
@@ -367,7 +447,8 @@ class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
     n_candidates_ : int
         Number of candidate change times kept (univariate: both sides, each
         with the start of the run; multivariate: the hull vertices and the
-        candidates added since the last pruning).
+        candidates added since the last pruning, or every point since the last
+        restart above 3 channels with ``projection_dim=None``).
     threshold_ : float
         Threshold in use: ``inf`` during the calibration period, then the
         calibrated one (``threshold`` if ``n_calibration=0``).
@@ -404,7 +485,11 @@ class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
     is exact (tests compare it with the maximum over every change time). The
     hull is computed in the affine span of the points, so a constant or
     duplicated channel keeps the pruning exact. Ties go to the oldest
-    candidate. A univariate stream uses the univariate pruning above, so its
+    candidate. Above 3 channels, with ``projection_dim=None``, nothing is pruned:
+    the statistic is evaluated at every change time since the last restart, one
+    matrix product per point. The outputs are the same; the cost per point grows
+    with the length of the run instead of the size of the hulls. A univariate
+    stream uses the univariate pruning above, so its
     outputs are those of FOCuS.
 
     **Several changes.** The paper and the package detect one change and
@@ -524,7 +609,10 @@ class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
         else:
             k = self.projection_dim
             projections = None if k is None or k >= p else _circular_projections(p, k)
-            new_run = partial(_MDFOCuSRun, p, projections)
+            if projections is None and p > _MAX_HULL_CHANNELS:
+                new_run = partial(_MDFOCuSScan, p)
+            else:
+                new_run = partial(_MDFOCuSRun, p, projections)
         return _FOCuSStream(self.threshold, new_run)
 
     def _step(self, stream, point, t: int) -> list[tuple[int, float]]:

@@ -144,6 +144,11 @@ Detector corrections
 Performance
 ~~~~~~~~~~~
 
+* ``FOCuSDetector`` handles many channels: above 3, it evaluates every change
+  time instead of computing convex hulls in the dimension of the channels.
+  2,000 points of 4 channels take 0.07 s instead of 0.25 s, 500 points of 6
+  channels 0.02 s instead of 1.3 s, and 40,000 points of 10 channels, out of
+  reach before, 16 s. Statistics and change points are unchanged.
 * ``InformationGainDetector`` computes the gain of a candidate only when its
   segment is split, instead of every segment for every candidate: 0.07 s
   instead of 18 s for 40 change points in 1,200 points with ``step=1``. Change
