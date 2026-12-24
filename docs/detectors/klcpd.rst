@@ -42,7 +42,7 @@ thresholds (ROC curves); this rule is tsseg's. The score is kept in the
 ``scores_`` attribute after ``predict``.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised (``threshold``) or semi-supervised (``n_cps``)
+| **Mode:** non-guided (``threshold``) or guided (``n_cps``)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(E \cdot T \cdot w \cdot d_h (d_h + w))` for
   :math:`E` passes (``max_epochs``) over a series of length :math:`T`; about
@@ -105,7 +105,7 @@ Parameters
    * - ``threshold``
      - float
      - ``5.0``
-     - Unsupervised mode: minimum peak height above the median score, in
+     - Non-guided mode: minimum peak height above the median score, in
        robust standard deviations (tsseg).
    * - ``min_distance``
      - int or None

@@ -220,8 +220,8 @@ class HdpHsmmDetector(BaseSegmenter):
         "capability:multivariate": True,
         "detector_type": "state_detection",
         "non_deterministic": True,
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
     }
 
     def __init__(

@@ -1,7 +1,7 @@
 Time2State
 ==========
 
-Time2State – unsupervised latent state inference.
+Time2State – latent state inference.
 
 Description
 -----------
@@ -29,7 +29,7 @@ straddle a change point. The index is 0.90 to 0.95 with
 the segments are ten times longer.
 
 | **Type:** state detection
-| **Supervision:** unsupervised or semi-supervised
+| **Mode:** non-guided or guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(d\,n\,\ell)` per pass over the sliding windows,
   where :math:`\ell` is ``window_size``
@@ -122,7 +122,7 @@ Apache License 2.0, and partly from `locuslab/TCN
 <https://github.com/locuslab/TCN>`_, MIT licence. The ``LICENSE`` file of
 ``tsseg/algorithms/time2state`` holds the three licences.
 
-**Reference:** Wang, Wu, Zhou & Cai (2023), *Time2State: An Unsupervised
+**Reference:** Wang, Wu, Zhou & Cai (2023), *Time2State: An Non-guided
 Framework for Inferring the Latent States in Time Series Data*, SIGMOD.
 
 API reference

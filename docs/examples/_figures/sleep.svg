@@ -3466,7 +3466,7 @@ iVBORw0KGgoAAAANSUhEUgAABEQAAACuCAYAAAA/FdjUAAAFVklEQVR4nO3aPWoUUBhGYWcMRNQijYgg
    </g>
   </g>
   <g id="text_91">
-   <text style="fill: #203648; font: 700 17px 'DejaVu Sans'; text-anchor: start" x="80.352" y="38.621344" transform="rotate(-0 80.352 38.621344)">Unsupervised states compared with expert sleep stages</text>
+   <text style="fill: #203648; font: 700 17px 'DejaVu Sans'; text-anchor: start" x="80.352" y="38.621344" transform="rotate(-0 80.352 38.621344)">Detected states compared with expert sleep stages</text>
   </g>
   <g id="text_92">
    <text style="fill: #617080; font: 10px 'DejaVu Sans'; text-anchor: start" x="80.352" y="55.08" transform="rotate(-0 80.352 55.08)">Sleep-EDF SC4001 · 23:00–08:00 · 30-second epochs · expert labels not used for fitting</text>

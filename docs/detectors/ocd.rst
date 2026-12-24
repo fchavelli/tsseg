@@ -63,7 +63,7 @@ baseline no longer holds after the change.
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate (designed for many channels); change
   in mean, Gaussian observations with a diagonal covariance
 | **Complexity:** :math:`O(d^2 \log d)` time per point and memory in the

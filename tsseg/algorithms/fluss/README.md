@@ -7,7 +7,7 @@ boundaries at the valleys of this curve.
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised (`n_segments`) or unsupervised (`n_segments=None`)
+- Guided (`n_segments`) or non-guided (`n_segments=None`)
 - Univariate and multivariate
 - Requires the `stumpy` library (`pip install "tsseg[fluss]"`)
 

@@ -37,7 +37,7 @@ restores the distance units of the MATLAB source; it does not establish a
 detection-quality improvement or complete numerical parity with that source.
 
 | **Type:** change point detection
-| **Supervision:** semi-supervised (``n_segments`` required)
+| **Mode:** guided (``n_segments`` required)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(d\,n^{2}\log n)`: one matrix profile per channel,
   with an FFT for each subsequence

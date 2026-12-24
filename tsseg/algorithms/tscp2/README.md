@@ -7,7 +7,7 @@ measuring representation dissimilarity across sliding windows.
 ## Key properties
 
 - Type: change point detection
-- Unsupervised or semi-supervised
+- Non-guided or guided
 - Univariate and multivariate
 - Requires TensorFlow and the `tcn` package
 - Multiple contrastive loss functions: NCE, DCL, focal, hard-DCL

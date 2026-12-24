@@ -41,7 +41,7 @@ A state is thus a set of frames that look alike wherever they occur in the
 series (recurrence edges) and that stay together in time (path edges).
 
 **Number of states.** Guided, :math:`k` is ``n_states``, capped by the
-number of available eigenvectors. Unsupervised, the
+number of available eigenvectors. Non-guided, the
 paper keeps, among :math:`m = 2, \dots, 10`, the partition of largest label
 entropy whose mean segment lasts at least 10 s (Sec. 3.3), a threshold in
 seconds without a counterpart for an arbitrary series; msaf and the librosa
@@ -100,13 +100,13 @@ declared before an evaluation on the 592 series of TSB-SEG. Guided, the mean
 state matching score (SMS) is 0.717 per series, against 0.692 for CLaP, the
 best state detector of TSB-SEG. It is above CLaP on five of the six
 multivariate datasets and below it on the two univariate ones (TSSB: 0.697
-against 0.898). Unsupervised, it is close to
+against 0.898). Non-guided, it is close to
 CLaP on the mean over datasets and below it per series. The step is fixed in
 points, so that the median filters span the same duration on every series;
 there is no cap on the number of frames.
 
 | **Type:** state detection
-| **Supervision:** unsupervised or guided (``n_states``)
+| **Mode:** non-guided or guided (``n_states``)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(N^2 d w + N^3)` for :math:`N \approx n / s` frames
   of :math:`w` points and :math:`d` channels. The dense graph, frame
@@ -159,7 +159,7 @@ Parameters
    * - ``max_states``
      - int
      - ``20``
-     - Largest number of states of the unsupervised rule.
+     - Largest number of states of the non-guided rule.
    * - ``random_state``
      - int / None
      - ``None``
@@ -181,7 +181,7 @@ Usage
    X, y = load_mocap(trial=0)
    labels = LaplacianDetector(n_states=4, random_state=0).fit_predict(X)
 
-   detector = LaplacianDetector(random_state=0)  # unsupervised
+   detector = LaplacianDetector(random_state=0)  # non-guided
    labels = detector.fit_predict(X)
    detector.n_states_, detector.k_louvain_, detector.k_silhouette_  # (4, 6, 3)
 
@@ -193,7 +193,7 @@ filtering and Louvain are checked against librosa 0.11 and NetworkX 3.5;
 the graph limits above are deliberate differences. On the nine MoCap trials of
 ``load_mocap``, the reproduction test recovers the scores of the TSB-SEG
 evaluation to the sixth decimal (mean SMS 0.839 guided, 0.822
-unsupervised). The paper's own results, on songs, are not reproduced: they
+non-guided). The paper's own results, on songs, are not reproduced: they
 need the audio and its constant-Q features.
 
 **Reference:** McFee & Ellis (2014), *Analyzing song structure with spectral

@@ -29,7 +29,7 @@ class DetectorInfo(TypedDict):
     online_memory: str | None
     univariate: bool
     multivariate: bool
-    unsupervised: bool
+    non_guided: bool
     guided: bool
     guided_by: list[str]
     dependencies: list[str]
@@ -51,7 +51,7 @@ def list_detectors(
     online: bool | None = None,
     univariate: bool | None = None,
     multivariate: bool | None = None,
-    unsupervised: bool | None = None,
+    non_guided: bool | None = None,
     guided: bool | None = None,
     available: bool | None = None,
 ) -> list[DetectorInfo]:
@@ -70,7 +70,7 @@ def list_detectors(
         Whether it accepts series with one channel.
     multivariate : bool, optional
         Whether it accepts series with several channels.
-    unsupervised : bool, optional
+    non_guided : bool, optional
         Whether it runs without the number of change points or states.
     guided : bool, optional
         Whether it can take this number.
@@ -95,9 +95,9 @@ def list_detectors(
     Examples
     --------
     >>> from tsseg import list_detectors
-    >>> [d["name"] for d in list_detectors(unsupervised=False, multivariate=True)]
+    >>> [d["name"] for d in list_detectors(non_guided=False, multivariate=True)]
     ['DynpDetector', 'EspressoDetector', 'HidalgoDetector', 'SNLDSDetector', 'SSTDetector']
-    >>> dynp = list_detectors(unsupervised=False)[0]
+    >>> dynp = list_detectors(non_guided=False)[0]
     >>> dynp["guided_by"], dynp["extras"]
     (['n_cps'], [])
     """
@@ -110,7 +110,7 @@ def list_detectors(
         "online": online,
         "univariate": univariate,
         "multivariate": multivariate,
-        "unsupervised": unsupervised,
+        "non_guided": non_guided,
         "guided": guided,
         "available": available,
     }

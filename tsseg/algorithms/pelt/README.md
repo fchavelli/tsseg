@@ -8,7 +8,7 @@ sub-optimal.
 ## Key properties
 
 - Type: change point detection
-- Fully unsupervised (penalty-based)
+- Non-guided (penalty-based)
 - Supports multiple cost models: L2, L1, RBF, linear, normal, cosine
 - O(n) average time
 - Univariate and multivariate

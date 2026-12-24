@@ -8,7 +8,7 @@ models with moving-average smoothing.
 ## Key properties
 
 - Type: change point detection
-- Unsupervised or semi-supervised (`n_cps`)
+- Non-guided or guided (`n_cps`)
 - Univariate and multivariate (two strategies: L2 norm reduction or per-channel ensembling)
 - Online, single-pass algorithm with linear time complexity
 - Configurable scoring function and smoothing window
@@ -130,7 +130,7 @@ detector = ChangeFinderDetector(
 )
 cps = detector.fit_predict(X)
 
-# Semi-supervised: request exactly 5 change points
+# Guided: request exactly 5 change points
 detector = ChangeFinderDetector(n_cps=5)
 cps = detector.fit_predict(X)
 ```

@@ -56,7 +56,7 @@ For a non-parametric version (change in distribution, univariate), see
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate (change in mean, Gaussian noise of
   known scale, independent channels)
 | **Complexity:** about :math:`O(\log n)` time per point (univariate) and

@@ -18,9 +18,9 @@ from ..param_schema import (
 class RandomDetector(BaseSegmenter):
     """Random detector emitting change points and state labels.
 
-    The detector is primarily intended for testing pipelines. It can operate in a
-    purely unsupervised fashion, where the number of change points and states is
-    drawn at random (with bounds derived from available data), or in a semi-supervised
+    The detector is primarily intended for testing pipelines. It can operate in
+    non-guided mode, where the number of change points and states is
+    drawn at random (with bounds derived from available data), or in a guided
     mode where those quantities are given but locations and assignments remain random.
 
     Parameters
@@ -73,14 +73,14 @@ class RandomDetector(BaseSegmenter):
         "returns_dense": False,
         "detector_type": "state_detection",
         "non_deterministic": True,
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
     }
 
     _parameter_schema = {
         "semi_supervised": ParamDef(
             constraint=HasType((bool,)),
-            description="Enable semi-supervised mode.",
+            description="Enable guided mode.",
         ),
         "n_change_points": ParamDef(
             constraint=Interval(int, 0, None, Closed.LEFT),
@@ -148,9 +148,6 @@ class RandomDetector(BaseSegmenter):
         self._n_timepoints_: int | None = None
         self._rng: np.random.Generator | None = None
         super().__init__(axis=axis)
-
-        if self.semi_supervised:
-            self.set_tags(semi_supervised=True)
 
     def _fit(self, X, y=None):
         """Generate a random segmentation for the provided series."""
@@ -222,7 +219,7 @@ class RandomDetector(BaseSegmenter):
     ) -> int:
         if self.semi_supervised:
             if self.n_change_points is None:
-                raise ValueError("n_change_points must be set in semi-supervised mode.")
+                raise ValueError("n_change_points must be set in guided mode.")
             if self.n_change_points > max_possible_cps:
                 raise ValueError(
                     f"Requested {self.n_change_points} change points but at most {max_possible_cps} fit "
@@ -246,7 +243,7 @@ class RandomDetector(BaseSegmenter):
     ) -> int:
         if self.semi_supervised:
             if self.n_states is None:
-                raise ValueError("n_states must be set in semi-supervised mode.")
+                raise ValueError("n_states must be set in guided mode.")
             if n_segments > 1 and self.n_states < 2:
                 raise ValueError(
                     "At least two states required when multiple segments exist."

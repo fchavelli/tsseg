@@ -12,6 +12,8 @@ import re
 
 import pytest
 
+from tsseg.algorithms import PeltDetector
+
 VALID_DETECTOR_TYPES = {"change_point_detection", "state_detection"}
 
 # Tags a detector may declare: those of the base classes plus the
@@ -40,12 +42,33 @@ KNOWN_TAGS = {
     "capability:unequal_length",
     # Declared by every detector
     "detector_type",
-    "capability:unsupervised",
-    "capability:semi_supervised",
+    "capability:non_guided",
+    "capability:guided",
 }
 
 # An importable top-level module name, e.g. "torch" or "tensorflow_probability".
 _MODULE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+@pytest.mark.parametrize(
+    ("former", "current"),
+    [
+        ("capability:unsupervised", "capability:non_guided"),
+        ("capability:semi_supervised", "capability:guided"),
+    ],
+)
+def test_former_supervision_tags_still_work(former, current):
+    class Former(PeltDetector):
+        _tags = {former: "declared"}
+
+    assert Former.get_class_tag(current) == "declared"
+    assert former not in Former.get_class_tags()
+    detector = Former().set_tags(**{former: "set"})
+    assert detector.get_tag(current) == "set"
+    for read, value in ((Former.get_class_tag, "declared"), (detector.get_tag, "set")):
+        with pytest.warns(FutureWarning, match=f"renamed '{current}'") as caught:
+            assert read(former) == value
+        assert caught[0].filename == __file__
 
 
 class TestTagContract:
@@ -128,18 +151,16 @@ class TestTagContract:
     def test_supervision_tags_declared(self, algorithm):
         """Both supervision tags are declared as bools, at least one ``True``.
 
-        ``capability:unsupervised`` and ``capability:semi_supervised`` have no
+        ``capability:non_guided`` and ``capability:guided`` have no
         default in the base classes: each detector states both.
         """
         _name, _cls, _ovr, instance = algorithm
         values = {}
-        for tag in ("capability:unsupervised", "capability:semi_supervised"):
+        for tag in ("capability:non_guided", "capability:guided"):
             val = instance.get_tag(tag, raise_error=False, tag_value_default=None)
             assert isinstance(val, bool), f"{_name}: '{tag}' must be a bool"
             values[tag] = val
-        assert any(values.values()), (
-            f"{_name} is neither unsupervised nor semi-supervised"
-        )
+        assert any(values.values()), f"{_name} is neither non-guided nor guided"
 
     def test_python_dependencies_format(self, algorithm):
         """``python_dependencies`` is ``None`` or a list of module names."""

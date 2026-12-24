@@ -22,7 +22,7 @@ def _cuda_available() -> bool:
 
 
 class E2USDDetector(BaseSegmenter):
-    """E2USD: unsupervised state detection from decomposed window embeddings.
+    """E2USD: state detection from decomposed window embeddings.
 
     An encoder trained without labels on the series itself maps sliding
     windows to embeddings; a Dirichlet process Gaussian mixture (DPGMM)
@@ -167,8 +167,8 @@ class E2USDDetector(BaseSegmenter):
         "detector_type": "state_detection",
         "python_dependencies": ["torch"],
         "non_deterministic": True,
-        "capability:unsupervised": True,  # n_states is an upper bound
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,  # n_states is an upper bound
+        "capability:guided": True,
     }
 
     _parameter_schema = {

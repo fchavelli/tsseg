@@ -429,7 +429,7 @@ def test_set_supervision_rejects_a_count_the_detector_does_not_take():
         set_supervision(TiccDetector(), n_cps=2)
 
 
-def test_set_supervision_rejects_an_unguided_detector():
+def test_set_supervision_rejects_a_non_guided_detector():
     from tsseg.algorithms import PeltDetector
 
     with pytest.raises(ValueError, match="takes no number of change points"):

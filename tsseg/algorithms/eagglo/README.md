@@ -8,7 +8,7 @@ keeps the segmentation with the largest statistic along the merging sequence.
 ## Key properties
 
 - Type: change point detection
-- Unsupervised: the number of change points maximises the (optionally
+- Non-guided: the number of change points maximises the (optionally
   penalised) goodness-of-fit statistic; from one cluster per point it
   usually over-segments, see the class docstring
 - Non-parametric

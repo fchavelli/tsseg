@@ -9,7 +9,7 @@ bottom-up or pruned by localised exhaustive searches.
 ## Key properties
 
 - Type: change point detection, offline
-- Unsupervised (significance level `alpha`, no number of change points)
+- Non-guided (significance level `alpha`, no number of change points)
 - Univariate; changes in the mean, independent errors with a locally
   constant variance (the asymptotic critical value assumes them)
 - Linear time per bandwidth pair; the default grid has `O(log n)` bandwidths

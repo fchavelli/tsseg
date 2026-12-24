@@ -28,7 +28,7 @@ stage, hence :math:`O(n \cdot k^3)` time after the reduction of the channels,
 making ChangeFinder efficient for long time series.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised or semi-supervised (``n_cps``)
+| **Mode:** non-guided or guided (``n_cps``)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(d\,n + n\,k^{3})` where *k* is the AR order
   (``"l2"`` strategy; ``"ensembling"``: :math:`O(d\,n\,k^{3})`)

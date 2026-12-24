@@ -31,7 +31,7 @@ fit each channel separately and merge the boundaries. Ensembling does not
 model cross-channel covariance; MAP then applies to each channel separately.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised or an upper bound on the number of changes
+| **Mode:** non-guided or an upper bound on the number of changes
 | **Scope:** univariate and multivariate
 
 Defaults and decision rule

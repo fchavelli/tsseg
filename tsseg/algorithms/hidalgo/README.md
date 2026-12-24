@@ -94,7 +94,7 @@ Gaussian segments, TwoNN dimension 2.0 to 2.2 in each) the ARI is 0.01; a
 | Property               | Value                            |
 |------------------------|----------------------------------|
 | Detector type          | state detection                  |
-| Supervision            | semi-supervised ($K$ must be set)|
+| Supervision            | guided ($K$ must be set)|
 | Univariate support     | **no** (see below)               |
 | Multivariate support   | yes (requires dim >= 2)          |
 | Returns                | dense label vector               |
@@ -171,7 +171,7 @@ a general technique applicable to any multivariate algorithm.
 
 An experimental wrapper (`univariate/embedding_detector.py`) was
 implemented and tested on TSSB (75 series) and UTSA (32 series) with
-$m \in \{3, 5, 10\}$, $\tau \in \{1, 2\}$, and semi-supervised $K$.
+$m \in \{3, 5, 10\}$, $\tau \in \{1, 2\}$, and guided $K$.
 **Mean ARI ≈ 0.009** (random-level) across all configurations.
 
 Oracle TWO-NN analysis confirmed the root cause: TSSB/UTSA segments differ

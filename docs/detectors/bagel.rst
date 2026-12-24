@@ -42,7 +42,7 @@ post-change parameters given that location as the prior of the new segment.
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate (change in mean, or in level and slope; Gaussian
   noise of unknown or known variance)
 | **Complexity:** posterior updates :math:`O(M)` for fixed model dimension,

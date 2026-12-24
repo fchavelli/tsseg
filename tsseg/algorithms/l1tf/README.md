@@ -16,7 +16,7 @@ best affine fit.
 ## Key properties
 
 - Type: change point detection
-- Fully unsupervised (penalty-based)
+- Non-guided (penalty-based)
 - Univariate and multivariate (union of the per-channel kinks)
 - Convex problem, unique minimiser; the number of change points follows from
   `penalty`, the kinks of a piecewise-linear trend are detected as changes

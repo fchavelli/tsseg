@@ -271,7 +271,7 @@ class MSSADetector(BaseOnlineSegmenter):
         ``T0``, number of points of the base matrix, rounded down to a
         multiple of the lag (footnote 2 of the paper). The paper sets it to
         0.6 times the mean distance between the change points of each dataset
-        (Appendix D.1), a statistic that an unsupervised detector does not
+        (Appendix D.1), a statistic that a non-guided detector does not
         know: the default suits segments of a few hundred points. A larger
         base estimates the subspace better (Proposition 4.1) but may cover a
         change; changes less than about ``base_size`` points after a

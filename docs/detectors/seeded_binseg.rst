@@ -32,7 +32,7 @@ The gain of a split is the decrease of a ruptures cost: for ``"l2"``, the
 squared CUSUM statistic of the papers, summed over channels.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised or semi-supervised
+| **Mode:** non-guided or guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(n \log n)` cost evaluations (seeded intervals)
 

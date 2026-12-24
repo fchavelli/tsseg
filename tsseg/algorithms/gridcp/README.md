@@ -7,7 +7,7 @@ so that the cost per point and the memory grow as `log(n)`.
 ## Key properties
 
 - Type: change point detection, online (`update` API)
-- Unsupervised (detection threshold, no number of change points)
+- Non-guided (detection threshold, no number of change points)
 - Univariate and multivariate (per-channel statistics, `max` or `sum`)
 - Gaussian likelihood ratio scores: change in mean (unknown or unit
   variance), in variance (zero mean), in mean and/or variance

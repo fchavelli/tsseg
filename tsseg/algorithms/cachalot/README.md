@@ -10,7 +10,7 @@ candidates; Cachalot is the complete three-stage procedure named in the paper.
 ## Key properties
 
 - Type: change point detection
-- Fully unsupervised (`nu` controls model selection)
+- Non-guided (`nu` controls model selection)
 - Univariate method; multivariate input is processed independently by channel
 - Per-channel cost: `O(n K + K^3)` time and `O(n + K^2)` auxiliary memory,
   where `n` is the series length and `K = min(max_candidates, n - 1)` for

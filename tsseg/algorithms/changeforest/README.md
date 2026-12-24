@@ -13,7 +13,7 @@ kept, and binary segmentation recurses on kept splits.
 ## Key properties
 
 - Type: change point detection
-- Unsupervised (permutation test) or semi-supervised (`n_cps`, best-first
+- Non-guided (permutation test) or guided (`n_cps`, best-first
   binary segmentation on the package's gains; not part of the paper)
 - Univariate and multivariate; detects changes in the whole distribution
   (mean, covariance, shape) without a parametric model

@@ -248,7 +248,7 @@ def test_guided_mean_shift(seed):
 
 
 @pytest.mark.slow
-def test_unsupervised_mean_shift_and_noise():
+def test_non_guided_mean_shift_and_noise():
     cps = RuLSIFDetector().fit_predict(_mean_shift(0))
     assert len(cps) >= 1
     assert np.any(np.abs(cps - 200) <= 10)

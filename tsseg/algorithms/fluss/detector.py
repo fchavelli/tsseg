@@ -123,8 +123,8 @@ class FLUSSDetector(BaseSegmenter):
         "returns_dense": True,
         "detector_type": "change_point_detection",
         "python_dependencies": ["stumpy"],
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
     }
 
     _parameter_schema = {
