@@ -254,7 +254,7 @@ class TrendFilteringDetector(BaseSegmenter):
     >>> detector = TrendFilteringDetector(penalty=5.0)
     >>> detector.fit(x)
     TrendFilteringDetector(penalty=5.0)
-    >>> detector.predict(x)  # doctest: +SKIP
+    >>> detector.predict(x)
     array([250])
     """
 

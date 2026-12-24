@@ -162,12 +162,15 @@ class SSTDetector(BaseSegmenter):
 
     Examples
     --------
+    The frequency changes at 500. The score peaks about one window later, as the
+    Notes say for a frequency change.
+
     >>> import numpy as np
     >>> from tsseg.algorithms import SSTDetector
     >>> t = np.arange(1000)
     >>> X = np.where(t < 500, np.sin(2 * np.pi * t / 40), np.sin(2 * np.pi * t / 10))
-    >>> SSTDetector(n_cps=1, random_state=0).fit_predict(X)  # doctest: +SKIP
-    array([...])
+    >>> SSTDetector(window_size=50, n_cps=1, random_state=0).fit_predict(X)
+    array([555])
     """
 
     _tags = {

@@ -178,15 +178,18 @@ def map_scores(score_name):
 
     Examples
     --------
-    >>> score_func = map_scores('f1')
-    >>> y_true = [0, 1, 1, 0, 1]
-    >>> y_pred = [0, 1, 0, 0, 1]
-    >>> score = score_func(y_true, y_pred)
+    >>> import numpy as np
+    >>> y_true = np.array([0, 1, 1, 0, 1])
+    >>> y_pred = np.array([0, 1, 0, 0, 1])
+    >>> print(round(map_scores("f1")(y_true, y_pred), 2))
+    0.8
 
-    >>> score_func = map_scores('roc_auc')
-    >>> y_true = [0, 1, 1, 0, 1]
-    >>> y_score = [0, 1, 0, 0, 1]
-    >>> score = score_func(y_score, y_true)
+    ``roc_auc`` takes the scores first, sorted in increasing order.
+
+    >>> y_score = np.array([0.1, 0.2, 0.3, 0.6, 0.9])
+    >>> y_true = np.array([0, 1, 0, 1, 1])
+    >>> print(round(map_scores("roc_auc")(y_score, y_true), 2))
+    0.83
     """
     if score_name not in _SCORE_MAPPING:
         raise ValueError(

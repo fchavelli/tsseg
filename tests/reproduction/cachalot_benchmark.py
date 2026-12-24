@@ -149,7 +149,10 @@ def main():
         "python": platform.python_version(),
         "numpy": np.__version__,
         "platform": platform.platform(),
-        "threadpools": threadpool_info(),
+        "threadpools": [
+            pool | {"filepath": Path(pool["filepath"]).name}
+            for pool in threadpool_info()
+        ],
         "baseline_ref": args.baseline_ref,
     }
     for name, core in [("baseline", baseline), ("current", _core)]:

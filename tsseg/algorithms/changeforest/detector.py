@@ -178,7 +178,7 @@ class ChangeForestDetector(BaseSegmenter):
     >>> from tsseg.algorithms import ChangeForestDetector
     >>> rng = np.random.default_rng(0)
     >>> X = np.concatenate([rng.normal(0, 1, (200, 3)), rng.normal(3, 1, (200, 3))])
-    >>> ChangeForestDetector().fit_predict(X)  # doctest: +SKIP
+    >>> ChangeForestDetector().fit_predict(X)
     array([200])
     """
 

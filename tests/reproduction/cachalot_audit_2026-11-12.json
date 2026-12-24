@@ -8,7 +8,7 @@
       "internal_api": "openblas",
       "num_threads": 1,
       "prefix": "libopenblas",
-      "filepath": "/home/fchavell/miniconda3/envs/tsseg-env/lib/python3.12/site-packages/numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so",
+      "filepath": "libopenblas64_p-r0-0cf96a72.3.23.dev.so",
       "version": "0.3.23.dev",
       "threading_layer": "pthreads",
       "architecture": "Haswell"
@@ -18,7 +18,7 @@
       "internal_api": "openblas",
       "num_threads": 1,
       "prefix": "libscipy_openblas",
-      "filepath": "/home/fchavell/miniconda3/envs/tsseg-env/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-68440149.so",
+      "filepath": "libscipy_openblas-68440149.so",
       "version": "0.3.28",
       "threading_layer": "pthreads",
       "architecture": "Haswell"
@@ -28,7 +28,7 @@
       "internal_api": "openmp",
       "num_threads": 14,
       "prefix": "libgomp",
-      "filepath": "/home/fchavell/miniconda3/envs/tsseg-env/lib/python3.12/site-packages/scikit_learn.libs/libgomp-e985bcbb.so.1.0.0",
+      "filepath": "libgomp-e985bcbb.so.1.0.0",
       "version": null
     }
   ],
