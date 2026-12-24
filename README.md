@@ -121,9 +121,8 @@ Many detectors work in both modes. The
 ## Detectors
 
 Not sure which one to use? For change points, start with
-`PeltDetector(pen_scale="bic")`: the default penalty of PELT, BinSeg and BottomUp
-is an absolute value and depends on the units of the series, `pen_scale="bic"`
-does not. For states, start with CLaP or Time2State.
+`PeltDetector(pen_scale="bic")`, whose penalty adapts to the length and the units
+of the series. For states, start with CLaP or Time2State.
 [Choosing a detector](https://fchavelli.github.io/tsseg/detectors/choosing.html)
 compares all of them by task, channels, mode, dependencies and running time, and
 so does `tsseg.list_detectors()` from Python. The
