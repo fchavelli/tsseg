@@ -50,9 +50,10 @@ Parameters
      - ``5``
      - Grid step for candidate positions.
    * - ``penalty``
-     - float
-     - ``10.0``
-     - Penalty threshold for the PELT stopping criterion.
+     - float / None
+     - ``None``
+     - Penalty per change point. ``None``: 10 on the scale of
+       ``pen_scale="bic"``, which adapts to the length and units of the series.
    * - ``pen_scale``
      - str / None
      - ``None``
@@ -85,8 +86,11 @@ Usage
 
    from tsseg.algorithms import PeltDetector
 
-   detector = PeltDetector(model="l2", penalty=10)
+   detector = PeltDetector()
    change_points = detector.fit_predict(X)
+
+   # Fewer or more change points: change the coefficient of the scaled penalty
+   detector = PeltDetector(penalty=5, pen_scale="bic")
 
 **Implementation:** Vendored from ruptures v1.1.8.  BSD 2-Clause.  With the
 ``"l1"``, ``"l2"``, ``"rbf"`` or ``"cosine"`` cost and numba installed, the

@@ -80,6 +80,31 @@ def test_bic_does_not_depend_on_the_units_of_the_signal(model):
         assert np.array_equal(found, expected)
 
 
+@pytest.mark.parametrize(
+    "cls", [PeltDetector, BinSegDetector, BottomUpDetector, WindowDetector]
+)
+def test_default_penalty_is_scaled(cls):
+    x = _signal(1)
+    name = "pen" if cls is WindowDetector else "penalty"
+    expected = cls(**{name: 10.0, "pen_scale": "bic"}).fit_predict(x)
+    detector = cls()
+    assert detector.get_params()[name] is None
+    for scale in (1e-3, 1.0, 1e3):
+        assert np.array_equal(cls().fit_predict(x * scale), expected)
+    assert np.array_equal(cls(pen_scale="bic").fit_predict(x), expected)
+    # a penalty given alone is still an absolute value
+    assert expected.size > 0
+    assert cls(**{name: 10.0}).fit_predict(1e-3 * x).size == 0
+    # and switching the detector to another stopping rule needs one parameter
+    if cls is not PeltDetector:
+        assert detector.set_params(n_cps=1).fit_predict(x).size == 1
+
+
+@pytest.mark.parametrize("cls", [BinSegDetector, BottomUpDetector, WindowDetector])
+def test_epsilon_replaces_the_default_penalty(cls):
+    assert cls(epsilon=1e9).fit_predict(_signal(1)).size == 0
+
+
 def test_n_cps_overrides_the_scaled_penalty():
     x = _signal(2)
     with pytest.warns(UserWarning):

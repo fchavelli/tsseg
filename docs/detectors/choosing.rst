@@ -69,16 +69,16 @@ channels, 6 change points, 4 states):
 
    X, y = load_mocap(trial=0)
 
-   PeltDetector(pen_scale="bic").fit_predict(X)  # 13 change points
+   PeltDetector().fit_predict(X)  # 13 change points
    DynpDetector(n_cps=6).fit_predict(X)  # the number is known: 6
    ClapDetector().fit_predict(X)  # 3 states; needs tsseg[accelerators,aeon]
 
-The penalty of PELT, BinSeg and BottomUp needs care: its default
-(``penalty=10``) is an absolute value on the cost, and ``PeltDetector()``
-returns 826 change points on this recording.
-``pen_scale="bic"`` makes it a coefficient on :math:`\log(n)` times the cost
-of one point, which carries across lengths and numbers of channels (see the
-:doc:`PELT page <pelt>`); tune it from there.
+The default penalty of PELT, BinSeg, BottomUp and Window is a coefficient of 10
+on :math:`\log(n)` times the cost of one point (``pen_scale="bic"``), which
+carries across lengths, units and numbers of channels. Tune this coefficient
+from there. A ``penalty`` given without ``pen_scale="bic"`` is an absolute value
+on the cost: 10 returns 826 change points on this recording (see the
+:doc:`PELT page <pelt>`).
 
 The benchmark ran tsseg 0.3.1. Since then, the default outputs of BOCD,
 ChangeFinder, FLUSS, TICC and TIRE have changed and those of ESPRESSO may

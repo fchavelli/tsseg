@@ -44,18 +44,17 @@ def test_n_cps_with_an_explicit_penalty_still_warns(cls):
 
 
 @pytest.mark.parametrize("cls", DETECTORS)
-def test_default_penalty_is_ten(cls):
+def test_default_penalty_is_ten_scaled(cls):
     x = _signal()
-    det = cls()
-    assert det.penalty == 10.0
-    np.testing.assert_array_equal(det.fit_predict(x), cls(penalty=10).fit_predict(x))
+    scaled = cls(penalty=10, pen_scale="bic")
+    np.testing.assert_array_equal(cls().fit_predict(x), scaled.fit_predict(x))
 
 
 @pytest.mark.parametrize("cls", DETECTORS)
-def test_penalty_none_alone_falls_back_to_ten(cls):
+def test_penalty_none_alone_is_the_default(cls):
     x = _signal()
     det = cls(penalty=None)
-    assert det.penalty == 10.0
+    assert det.penalty is None
     np.testing.assert_array_equal(det.fit_predict(x), cls().fit_predict(x))
 
 
