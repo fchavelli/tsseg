@@ -85,6 +85,8 @@ Breaking changes and migration
   ``capability:non_guided`` and ``capability:guided``. The former names still work in
   ``_tags``, ``set_tags``, ``get_tag`` and ``get_class_tag``, the last two with a
   ``FutureWarning``; ``get_tags`` returns the new names only.
+* ``InformationGainDetector`` is now listed as guided only: it always returns
+  ``k_max`` change points (10 by default) and does not estimate their number.
 
 New
 ~~~

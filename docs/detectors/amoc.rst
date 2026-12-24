@@ -12,7 +12,7 @@ used internally by multi-change detectors such as Binary Segmentation and PELT,
 which repeatedly apply the single-change solver on sub-segments of the signal.
 
 | **Type:** change point detection
-| **Mode:** non-guided
+| **Mode:** non-guided; always returns one change point
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(n\,d)` time and extra memory, for *n* samples and *d* channels
 
