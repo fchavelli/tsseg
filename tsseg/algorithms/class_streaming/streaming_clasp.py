@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause
 # Vendored from claspy 0.2.8 (https://github.com/ermshaua/claspy),
 # claspy/streaming/clasp.py, BSD-3-Clause, Copyright (c) 2023, Arik Ermshaus.
 # See LICENSE in this directory. tsseg changes: imports point to the vendored ClaSP

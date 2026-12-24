@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Detectors whose optional dependencies are missing.
 
 Every name of ``tsseg.algorithms.__all__`` must import without its optional

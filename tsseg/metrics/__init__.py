@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 from ._support import scored_islands
 from .base import BaseMetric
 from .bidirectional_covering import BidirectionalCovering

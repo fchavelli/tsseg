@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """SDAR (Sequential Discounting AR) learning algorithm.
 
 Implements the online discounting AR model from:

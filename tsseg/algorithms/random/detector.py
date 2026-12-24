@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Random detector producing synthetic states and change points."""
 
 from __future__ import annotations

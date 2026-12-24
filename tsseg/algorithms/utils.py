@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 import math
 import numbers
 from bisect import bisect_left, insort

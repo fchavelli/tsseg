@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Declarative parameter constraint system for tsseg detectors.
 
 This module provides a lightweight, pure-Python framework for declaring,

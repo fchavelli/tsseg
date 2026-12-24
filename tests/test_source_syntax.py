@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Every module of the package compiles without a warning.
 
 Python only compiles a module the first time it is imported (afterwards it

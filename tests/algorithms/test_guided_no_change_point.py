@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Guided mode on a series without any change point.
 
 A benchmark harness running detectors in guided (semi-supervised) mode passes

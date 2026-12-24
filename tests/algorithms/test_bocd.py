@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """BOCD against exhaustive Bayesian inference on short series."""
 
 from __future__ import annotations

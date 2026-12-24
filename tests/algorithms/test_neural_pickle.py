@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Fitted optional TensorFlow models must retain weights and predictions."""
 
 import pickle

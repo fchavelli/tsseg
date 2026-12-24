@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of the ChangeFinder alarm evaluation on simulated data.
 
 Publication: J. Takeuchi and K. Yamanishi, *A unifying framework for

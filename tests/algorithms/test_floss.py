@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """FLOSSDetector: curve and change points against stumpy.floss, edge cases."""
 
 import numpy as np

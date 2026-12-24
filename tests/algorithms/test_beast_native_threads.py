@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """BeastDetector ``"native"`` and the threads of Rbeast's ``beast123``.
 
 Given a 2D array, Rbeast 0.1.25 fits its columns independently, in threads

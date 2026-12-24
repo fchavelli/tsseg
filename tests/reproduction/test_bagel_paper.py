@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of Bagel on the paper's online simulation (Section 3.2).
 
 Yang, Fearnhead and Grose (2026), Table 3, "Mean change, unknown variance",

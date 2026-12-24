@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests for the RuLSIF change-point detector (Liu et al., 2013)."""
 
 from __future__ import annotations

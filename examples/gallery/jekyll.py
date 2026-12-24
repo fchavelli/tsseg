@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Narrative voice in Jekyll and Hyde: PELT on two pronoun rates."""
 
 from examples.gallery._data import load

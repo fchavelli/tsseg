@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Random forest change point detection (changeforest) wrapper."""
 
 from __future__ import annotations

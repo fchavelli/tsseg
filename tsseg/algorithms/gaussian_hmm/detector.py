@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Gaussian hidden Markov model fitted by Baum-Welch (EM) and decoded by Viterbi."""
 
 from __future__ import annotations

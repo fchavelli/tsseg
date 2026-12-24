@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of FOCuS on the AWS Cloudwatch series of the paper.
 
 Publication: G. Romano, I. A. Eckley, P. Fearnhead and G. Rigaill, *Fast

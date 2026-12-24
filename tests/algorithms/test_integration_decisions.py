@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Observable API decisions from the integration audit."""
 
 import numpy as np

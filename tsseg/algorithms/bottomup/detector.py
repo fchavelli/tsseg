@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Bottom-up detector built on the vendored ruptures implementation."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """FLUSS (Fast Low-cost Unipotent Semantic Segmentation) Segmenter."""
 
 __maintainer__ = []

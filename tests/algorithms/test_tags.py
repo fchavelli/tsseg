@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tag contract validation.
 
 Every ``BaseSegmenter`` exposes metadata through *tags*.  This module ensures

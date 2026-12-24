@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 r"""Sparse graph recovery with an unrolled graphical lasso, in PyTorch.
 
 Written from the equations of three papers: the GLAD cell (Shrivastava et al.,

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Seeded binary segmentation (Kovács et al., 2023), and wild binary
 segmentation (Fryzlewicz, 2014) on the same machinery."""
 

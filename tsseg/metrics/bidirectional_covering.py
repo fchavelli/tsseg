@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Bidirectional Covering metric for change-point segmentation."""
 
 from __future__ import annotations

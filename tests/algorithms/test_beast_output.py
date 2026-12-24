@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """How BeastDetector reads Rbeast outputs (stand-in outputs, no Rbeast needed)."""
 
 from types import SimpleNamespace

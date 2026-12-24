@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Direct-refitting offline detectors must notice edits to reused input buffers."""
 
 from __future__ import annotations

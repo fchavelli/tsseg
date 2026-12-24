@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND MIT
 # Port of the BOCPDMS recursion of the official implementation
 # (https://github.com/alan-turing-institute/bocpdms, commit f2dbdb5).
 # Copyright (c) 2018 The Alan Turing Institute. MIT License, see LICENSE.

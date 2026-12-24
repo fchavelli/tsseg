@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """The numba backend of the vendored ruptures (``ruptures.accel``) against the
 Python path.
 

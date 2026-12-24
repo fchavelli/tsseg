@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Vendored ``Window``: peaks are searched as upstream ruptures searches them,
 ``scipy.signal.argrelmax(score, order, mode="wrap")``.
 

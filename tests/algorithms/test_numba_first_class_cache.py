@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Numba functions that take a function as argument must not be cached on disk.
 
 Their cache key holds numba ``Dispatcher`` types, which compare by object

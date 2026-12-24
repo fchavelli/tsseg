@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of the Nile example of BOCPDMS (Knoblauch & Damoulas, 2018).
 
 Publication: J. Knoblauch and T. Damoulas, *Spatio-temporal Bayesian On-line

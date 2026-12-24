@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Generic contract of the online detectors (``capability:online``).
 
 Parametrised over the online detectors of ``tsseg.algorithms.__all__`` and a

@@ -399,3 +399,25 @@ Besides the code, the wheel carries the data files that
 trials of ``tsseg/data`` and the license file of each vendored component.
 README files and MATLAB files stay out. ``tests/test_packaging.py`` checks
 that every license file under ``tsseg/`` is selected.
+
+.. _license-of-each-file:
+
+License of each file
+^^^^^^^^^^^^^^^^^^^^
+
+Every Python file starts with the license of its code. For code written for
+tsseg:
+
+.. code-block:: python
+
+    # SPDX-License-Identifier: AGPL-3.0-only
+
+A directory that adapts code published elsewhere adds the license of that code,
+for example ``AGPL-3.0-only AND MIT``. It keeps the original notices and a
+``LICENSE`` file, and is listed in the table of third-party components of the
+README and in ``THIRD_PARTY`` of ``tests/test_provenance.py``.
+
+``tests/test_provenance.py`` fails when a file has no such line or names the wrong
+license, when a third-party license is not compatible with the AGPL, when a
+copyright notice appears outside the declared directories, or when a data table
+has no stated source. Code published without a license cannot be added.

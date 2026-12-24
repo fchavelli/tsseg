@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Fitted-state agreement independent of diagnostic trailing-underscore fields."""
 
 from __future__ import annotations

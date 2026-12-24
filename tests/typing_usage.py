@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Typical calls of the public API, read by mypy and never run.
 
 ``assert_type`` fails when a call loses its type, ``Any`` included. The file is

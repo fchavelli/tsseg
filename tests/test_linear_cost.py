@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Least-squares segment costs include residuals for rank-deficient designs."""
 
 import pickle

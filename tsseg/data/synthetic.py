@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Small synthetic time series with known segmentation ground truth."""
 
 from collections.abc import Sequence

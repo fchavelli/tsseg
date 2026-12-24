@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-only
 """ocd: high-dimensional, multiscale online changepoint detection.
 
 The statistics, their online update and the Monte Carlo thresholds follow the

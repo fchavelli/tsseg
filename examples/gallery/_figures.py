@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Figures for the gallery: observations, fitted structure, then a reference."""
 
 from __future__ import annotations

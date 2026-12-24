@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Offline detectors accept integer series without integer-only arithmetic."""
 
 from __future__ import annotations

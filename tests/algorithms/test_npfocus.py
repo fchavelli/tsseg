@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of the NP-FOCuS online detector against brute force."""
 
 from __future__ import annotations

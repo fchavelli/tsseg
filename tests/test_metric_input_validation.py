@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Check that metric inputs describe the same observed series."""
 
 import numpy as np

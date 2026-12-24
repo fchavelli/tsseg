@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of TiccDetector: solver output, number of states chosen by BIC, predict."""
 
 from __future__ import annotations

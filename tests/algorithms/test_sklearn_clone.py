@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Every detector survives scikit-learn's ``clone``.
 
 ``sklearn.base.clone`` rebuilds an estimator from ``get_params()`` and checks

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-or-later
 """MOSUM procedures for multiple changes in the mean (port of R ``mosum`` 1.3.0).
 
 Adapted from the R package mosum 1.3.0 (CRAN, 2026-12-09; GPL (>= 3)),

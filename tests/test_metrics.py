@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests for tsseg.metrics — change-point and state-detection metrics."""
 
 import numpy as np

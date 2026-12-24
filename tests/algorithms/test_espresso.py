@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """EspressoDetector: ``random_state`` seeds the matrix profile computation."""
 
 import numpy as np

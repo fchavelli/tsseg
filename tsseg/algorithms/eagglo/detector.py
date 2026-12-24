@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause
 """E-Agglo: agglomerative clustering algorithm that preserves observation order."""
 
 import warnings

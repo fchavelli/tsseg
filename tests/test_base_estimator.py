@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Unit tests for the estimator base classes of :mod:`tsseg.algorithms.base`.
 
 The generic suite (``tests/algorithms``) runs every detector through ``fit``

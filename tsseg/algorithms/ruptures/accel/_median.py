@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-2-Clause
 """The median heuristic of ``CostRbf`` without the n x n distance matrix."""
 
 from __future__ import annotations

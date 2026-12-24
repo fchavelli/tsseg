@@ -66,7 +66,8 @@ run `make catalog`, document its parameters and dependencies, and add its
 documentation page.
 Document the origin of any adapted or vendored implementation and preserve its
 license and attribution notices. Only contribute third-party code with a
-license compatible with the project.
+license compatible with the project. Each Python file starts with
+[a line that names its license](https://fchavelli.github.io/tsseg/guides/contributing.html#license-of-each-file).
 
 ## Submit a pull request
 

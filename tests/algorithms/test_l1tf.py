@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests specific to :class:`~tsseg.algorithms.l1tf.TrendFilteringDetector`.
 
 The numerical ground truth is the l1 trend filtering paper (Kim, Koh, Boyd &

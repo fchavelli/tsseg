@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Boundary cases for the random segmentation baseline."""
 
 import numpy as np

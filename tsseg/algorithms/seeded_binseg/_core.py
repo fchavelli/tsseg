@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Interval systems, selection rules and information criterion of seeded binary
 segmentation (Kovács et al., 2023) and wild binary segmentation (Fryzlewicz,
 2014), written from the papers.

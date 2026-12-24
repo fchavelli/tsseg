@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """BOCPDMSDetector: joint run length and model recursion, MAP events."""
 
 from __future__ import annotations

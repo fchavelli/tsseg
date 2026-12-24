@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause
 import numpy as np
 import numpy.fft as fft
 from numba import get_num_threads, njit, objmode, prange, set_num_threads

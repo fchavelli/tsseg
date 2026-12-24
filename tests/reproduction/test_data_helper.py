@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of the reproduction download helper and of the marker setup.
 
 These tests are fast and offline (a local HTTP server stands in for the

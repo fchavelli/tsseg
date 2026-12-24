@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause
 # This module is adapted from aeon (https://github.com/aeon-toolkit/aeon),
 # distributed under the license below. tsseg as a whole is distributed under
 # the GNU Affero General Public License v3.0 (LICENSE at the repository root).

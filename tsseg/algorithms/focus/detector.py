@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-or-later
 """FOCuS and MD-FOCuS: online detection of a change in mean by functional pruning.
 
 The candidate pruning and the Gaussian likelihood ratio follow the Gaussian

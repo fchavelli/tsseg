@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause AND ISC
 # Adapted from NetworkX 3.5 (``networkx/algorithms/community/louvain.py`` and
 # ``modularity`` in ``networkx/algorithms/community/quality.py``): the
 # undirected, weighted case only, on a minimal adjacency structure, without

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Capability tables of the tsseg detectors.
 
 Sphinx extension providing the ``tsseg-capabilities`` directive of the

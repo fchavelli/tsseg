@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """KL-CPD (Chang et al., ICLR 2019) against Table 2 of the paper on Bee-Dance."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Load the gallery's numeric snapshots, offline, after checking their hashes."""
 
 import hashlib

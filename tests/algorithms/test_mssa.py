@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of the mSSA-CPD online detector against the paper's algorithms."""
 
 from __future__ import annotations

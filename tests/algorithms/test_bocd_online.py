@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """BOCDOnlineDetector: run length posterior of Adams & MacKay, causal events."""
 
 from __future__ import annotations

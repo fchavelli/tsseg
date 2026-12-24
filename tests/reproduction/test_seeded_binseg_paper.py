@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of Table 1 of seeded binary segmentation (Kovács et al., 2023).
 
 Publication: S. Kovács, P. Bühlmann, H. Li and A. Munk, *Seeded binary

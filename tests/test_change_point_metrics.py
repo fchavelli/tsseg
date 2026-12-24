@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Edge cases of the change-point metrics in ``tsseg.metrics.change_point_detection``.
 
 The main behaviour is tested in ``test_metrics.py`` and

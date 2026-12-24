@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """HidalgoDetector: duplicated rows must not stall the Gibbs sampler.
 
 A point whose nearest neighbour is a copy of it has no defined distance ratio;

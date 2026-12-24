@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """GC content along a chloroplast genome: PELT, checked against rRNA genes."""
 
 from examples.gallery._data import load

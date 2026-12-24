@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Detector constructors are keyword-only, with ``axis: int = 0`` last.
 
 Until 0.5.x, 17 of the constructors listed in ``FORMERLY_POSITIONAL`` kept

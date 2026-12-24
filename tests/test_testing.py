@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Exercise the reusable checks with working and deliberately broken estimators."""
 
 from itertools import cycle

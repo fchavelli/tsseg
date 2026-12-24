@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Ruptures wrappers preserve cost parameters for scikit-learn cloning."""
 
 from __future__ import annotations

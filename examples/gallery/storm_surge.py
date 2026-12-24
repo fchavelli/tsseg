@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Storm surge at The Battery, New York: PELT on the non-tidal residual."""
 
 from examples.gallery._data import load

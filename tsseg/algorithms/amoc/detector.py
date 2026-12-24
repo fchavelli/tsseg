@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """AMOC detector integrated with aeon's BaseSegmenter API."""
 
 from __future__ import annotations

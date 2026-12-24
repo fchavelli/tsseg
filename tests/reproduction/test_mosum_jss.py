@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of the Nile example of the mosum JSS paper (MOSUMDetector).
 
 Meier, Kirch and Cho, *mosum: A package for moving sums in change-point

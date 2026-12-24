@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """HDP-HSMM predictions belong to the requested series."""
 
 import numpy as np

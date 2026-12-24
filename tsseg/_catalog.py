@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """List the public detectors and what they accept, without importing them.
 
 Importing ``tsseg.algorithms`` loads SciPy, scikit-learn and, when they are

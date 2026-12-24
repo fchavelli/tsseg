@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of ocd on the simulations of the paper (Table 2).
 
 Publication: Y. Chen, T. Wang and R. J. Samworth, *High-dimensional,

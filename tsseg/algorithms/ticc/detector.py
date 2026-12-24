@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-2-Clause
 """TICC detector, a wrapper of :mod:`tsseg.algorithms.ticc.ticc`."""
 
 import warnings

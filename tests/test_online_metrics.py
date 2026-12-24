@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Hand-computed detection-time matching and online event integration."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of mSSA-CPD on the paper's synthetic datasets (Table 3).
 
 Publication: A. Alanqary, A. Alomar and D. Shah, *Change Point Detection via

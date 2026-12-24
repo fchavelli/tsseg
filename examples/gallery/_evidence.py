@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Study-specific checks against references that never enter detector features."""
 
 from __future__ import annotations

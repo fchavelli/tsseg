@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """The top-level ``tsseg`` package.
 
 ``import tsseg`` must stay light and free of side effects: it neither patches

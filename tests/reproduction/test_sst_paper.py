@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of the score error of FFT rSVD SST (Weber & Lenz, 2025, Table 4).
 
 Publication: L. Weber and R. Lenz, *Accelerating singular spectrum

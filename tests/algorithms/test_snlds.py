@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Packaging and behavioural tests of SNLDSDetector."""
 
 import ast

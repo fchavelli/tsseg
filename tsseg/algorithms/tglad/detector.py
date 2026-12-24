@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """tGLAD change point detector (Imani and Shrivastava, AALTD 2023)."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of the Bagel online detector and of its sequential engine."""
 
 from __future__ import annotations

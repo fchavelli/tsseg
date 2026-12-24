@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """HDP-HSMM state detector: the weak-limit Gibbs sampler of Johnson & Willsky (2013).
 
 The model and the sampler follow Johnson & Willsky (2013), which extends Johnson &

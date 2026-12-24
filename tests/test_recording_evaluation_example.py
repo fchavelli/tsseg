@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Check the evaluation example's split, scoring and replay contracts."""
 
 from collections import defaultdict

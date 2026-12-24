@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """When four expressions entered climate research titles: one PELT fit each."""
 
 from examples.gallery._data import load

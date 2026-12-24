@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Behavioural tests of BeastDetector (need Rbeast >= 0.1.25)."""
 
 import warnings

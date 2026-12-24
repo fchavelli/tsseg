@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-2-Clause
 """The inner loops of ``Binseg`` and ``Window`` in numba (``BottomUp`` only
 needs ``segment_cost``)."""
 

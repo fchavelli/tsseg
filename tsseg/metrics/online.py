@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Evaluate online change point detections by their emission times."""
 
 from __future__ import annotations

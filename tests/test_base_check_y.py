@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests for the validation of ``y`` in :meth:`BaseSegmenter.fit`."""
 
 from __future__ import annotations

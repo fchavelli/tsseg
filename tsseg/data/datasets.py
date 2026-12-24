@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Dataset loaders of tsseg.
 
 ``load_mocap`` loads the MoCap trials bundled with the package. The remote

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """ChangeFinderOnlineDetector: same score as the batch class, causal alarms."""
 
 from __future__ import annotations

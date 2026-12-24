@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of GridCPDetector: dynamic grid, scores, reset rule, parameters."""
 
 from __future__ import annotations

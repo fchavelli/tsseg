@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 from .detector import ProphetDetector
 
 __all__ = ["ProphetDetector"]

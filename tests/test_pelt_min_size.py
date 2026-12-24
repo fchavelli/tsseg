@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Vendored ``Pelt``: pruning must respect ``min_size`` (upstream ruptures PR #383).
 
 A start dominated at endpoint ``s`` was pruned at once, although the segment

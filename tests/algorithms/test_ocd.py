@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of OCDDetector against a literal implementation of Algorithm 1."""
 
 from __future__ import annotations

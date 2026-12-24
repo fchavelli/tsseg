@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Exercise worker failure handling without invoking unsafe native code."""
 
 import os

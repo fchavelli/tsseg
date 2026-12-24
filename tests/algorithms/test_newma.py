@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Tests of the NEWMA online detector against independent implementations."""
 
 from __future__ import annotations

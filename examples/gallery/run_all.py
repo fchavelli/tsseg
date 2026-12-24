@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Run every gallery example, offline, in the order of the documentation."""
 
 import argparse

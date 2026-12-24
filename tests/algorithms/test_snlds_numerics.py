@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Numerical contracts of the vendored SNLDS model, independent of fit quality."""
 
 import itertools

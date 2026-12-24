@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Pytest configuration and shared fixtures for the algorithm test suite.
 
 This module auto-discovers **every** public detector listed in

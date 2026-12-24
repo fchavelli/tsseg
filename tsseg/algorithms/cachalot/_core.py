@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Numerical routines for the Cachalot change point method."""
 
 from __future__ import annotations

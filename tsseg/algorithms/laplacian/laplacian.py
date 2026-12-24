@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause AND ISC
 """Laplacian structural decomposition of a time series (McFee & Ellis, 2014).
 
 The recipe of the librosa gallery example "Laplacian segmentation" (ISC) and

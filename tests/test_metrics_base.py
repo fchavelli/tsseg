@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Unit tests for ``tsseg.metrics.BaseMetric``."""
 
 from __future__ import annotations

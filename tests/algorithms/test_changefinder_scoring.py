@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Predictive-loss oracle and a frozen pre-correction compatibility fixture."""
 
 from __future__ import annotations

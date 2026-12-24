@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Series length of the change-point metrics (``n_timepoints``).
 
 Without ``n_timepoints``, ``F1Score``, ``Covering``, ``BidirectionalCovering``

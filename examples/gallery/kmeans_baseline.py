@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Compare the labelled state examples with k-means, which ignores time order.
 
 The published fits stay fixed. K-means uses the same features and number of

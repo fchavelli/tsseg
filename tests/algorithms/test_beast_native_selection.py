@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """How the ``"native"`` strategy of BeastDetector selects its change points.
 
 ``beast123``, run on each channel, gives Rbeast's ranked candidates (``cp``)

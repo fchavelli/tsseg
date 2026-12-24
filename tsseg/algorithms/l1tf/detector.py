@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """l1 trend filtering change point detector (Kim, Koh, Boyd & Gorinevsky, 2009).
 
 The detector minimises the penalised objective of the paper (eq. 5) on every

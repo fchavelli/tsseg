@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Fitted ClaSP persistence must retain prediction and refit behavior."""
 
 import pickle

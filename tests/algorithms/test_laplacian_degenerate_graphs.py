@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Exact-duplicate and zero-bandwidth limits of the Laplacian graphs."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND MIT
 """Bayesian online change point detection (Adams & MacKay, 2007)."""
 
 from __future__ import annotations

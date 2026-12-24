@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Select and evaluate change point detectors on grouped synthetic recordings."""
 
 from dataclasses import dataclass

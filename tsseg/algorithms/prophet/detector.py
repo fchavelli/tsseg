@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Prophet-based change-point detector exposed as a tsseg segmenter."""
 
 from __future__ import annotations

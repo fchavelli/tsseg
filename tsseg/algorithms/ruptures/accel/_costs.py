@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-2-Clause
 """Segment costs of ``CostL1``, ``CostL2``, ``CostRbf`` and ``CostCosine``.
 
 Two ways to evaluate them:

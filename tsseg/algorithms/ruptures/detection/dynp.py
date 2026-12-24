@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-2-Clause
 """Dynamic programming segmentation."""
 
 from __future__ import annotations

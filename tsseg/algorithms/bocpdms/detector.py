@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND MIT
 """Bayesian online change point detection with model selection (BOCPDMS)."""
 
 from __future__ import annotations

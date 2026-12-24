@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Calibration of the Gaussian likelihood cost (``model="normal"``).
 
 The cost of a segment is n * log det of its maximum likelihood covariance, that

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of the well-log example of Bayesian online change point detection.
 
 Publication: R. P. Adams and D. J. C. MacKay, *Bayesian Online Changepoint

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND GPL-3.0-or-later
 """NP-FOCuS: non-parametric online change detection by functional pruning.
 
 One Bernoulli FOCuS per quantile, on the indicators of the points below that

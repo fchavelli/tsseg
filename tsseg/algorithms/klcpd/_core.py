@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause
 """KL-CPD networks, MMD estimate and training loop.
 
 Port to current PyTorch of the official KL-CPD code (``klcpd.py``,

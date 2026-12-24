@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Selection of TS-CP2's change points from the change score.
 
 The selection is plain NumPy: these tests run without TensorFlow, unlike

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """The deprecated HDP-HSMM aliases are removed; ``HdpHsmmDetector`` replaces them."""
 
 from __future__ import annotations

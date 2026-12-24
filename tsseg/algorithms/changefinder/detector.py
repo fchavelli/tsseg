@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """ChangeFinder: two-stage outlier-to-change-point detection.
 
 Implements the ChangeFinder algorithm from:

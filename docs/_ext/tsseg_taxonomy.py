@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Interactive taxonomy of the tsseg detectors.
 
 Sphinx extension providing the ``tsseg-taxonomy`` directive. It places every

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND MIT
 """Change-point score of Liu et al. (2013) by relative density-ratio estimation.
 
 Port of the authors' MATLAB code (``change_detection.m``, ``RelULSIF.m`` and

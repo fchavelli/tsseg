@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """TIRE postprocessing uses time units independently of window subsampling."""
 
 import numpy as np

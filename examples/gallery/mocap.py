@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Human activities in motion capture (CMU subject 86, trial 01): TICC."""
 
 import numpy as np

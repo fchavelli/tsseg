@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Reproduction of the ClaSS evaluation on the TSSB benchmark.
 
 Publication: A. Ermshaus, P. Schäfer and U. Leser, *Raising the ClaSS of
