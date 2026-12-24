@@ -532,10 +532,10 @@ html[data-theme="dark"] .hero-svg .hero-state text {
   color: var(--ts-muted);
 }
 
-/* two tasks */
+/* three questions */
 .ts-tasks {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.25rem;
 }
 .ts-task {
@@ -563,6 +563,10 @@ html[data-theme="dark"] .hero-svg .hero-state text {
 .ts-task.is-sd {
   --ts-accent: var(--ts-orange);
   --ts-accent-soft: var(--ts-orange-soft);
+}
+.ts-task.is-online {
+  --ts-accent: var(--ts-green);
+  --ts-accent-soft: var(--ts-green-soft);
 }
 .ts-task-label {
   display: inline-flex;
@@ -995,6 +999,7 @@ html[data-theme="dark"] .ts-demo img.ts-shot {
 
 @media (max-width: 960px) {
   .ts-hero,
+  .ts-tasks,
   .ts-quick,
   .ts-explore,
   .ts-demo,
@@ -1019,7 +1024,6 @@ html[data-theme="dark"] .ts-demo img.ts-shot {
   }
 }
 @media (max-width: 640px) {
-  .ts-tasks,
   .ts-features,
   .ts-people {
     grid-template-columns: minmax(0, 1fr);

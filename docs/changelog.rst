@@ -19,9 +19,26 @@ corrections*. The deprecations of 0.5.2
 and its module constants) and the inactive parameters that warn at ``fit``
 stay for at least one more release.
 
+The default outputs of ``PeltDetector``, ``BinSegDetector`` and
+``BottomUpDetector`` also change, because their default penalty does (first item
+below).
+
 Breaking changes and migration
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+* The default penalty of ``PeltDetector``, ``BinSegDetector`` and
+  ``BottomUpDetector`` now adapts to the series. It was the absolute value 10, so
+  the result depended on the units: on 600 points with two clear changes, PELT found
+  none, 2 or 119 change points when the series was multiplied by 0.001, 1 or 1,000.
+  It is now 10 on the scale of ``pen_scale="bic"``, that is
+  :math:`10 \log(n)` times the cost of one point, and finds the two changes in
+  the three cases. On the nine bundled motion capture trials, the mean
+  bidirectional covering of the three detectors goes from 0.01 to 0.62 or more.
+  ``penalty=10`` gives the former results. A ``penalty`` given explicitly keeps its
+  meaning, with or without ``pen_scale``. ``get_params()["penalty"]`` is now
+  ``None`` by default.
+* ``WindowDetector()`` can be created without a stopping rule and uses the same
+  default penalty; it raised a ``ValueError``.
 * Detector constructors no longer accept positional arguments. The 17
   constructors that took them before 0.5.0 kept their old positional order
   with a ``FutureWarning``; a positional call now raises ``TypeError`` before

@@ -279,20 +279,28 @@ class HasType:
 class MutuallyExclusive:
     """Exactly *required_count* parameters among *params* must be non-None.
 
+    With ``optional=True``, all of them may also be ``None``.
+
     Parameters
     ----------
     params : tuple[str, ...]
         Names of the mutually-exclusive parameters.
     required_count : int
         How many of them must be set (non-None).  Typically ``1``.
+    optional : bool, default=False
+        Also accept that none is set.
     """
 
     params: tuple[str, ...]
     required_count: int = 1
+    optional: bool = False
 
-    def __init__(self, params: Sequence[str], required_count: int = 1) -> None:
+    def __init__(
+        self, params: Sequence[str], required_count: int = 1, optional: bool = False
+    ) -> None:
         object.__setattr__(self, "params", tuple(params))
         object.__setattr__(self, "required_count", required_count)
+        object.__setattr__(self, "optional", optional)
 
     def validate(self, param_values: dict[str, Any], name: str = "") -> str | None:
         """Check that exactly ``required_count`` of the parameters are not ``None``.
@@ -311,9 +319,10 @@ class MutuallyExclusive:
             An error message, or ``None`` if the constraint holds.
         """
         count = sum(1 for p in self.params if param_values.get(p) is not None)
-        if count != self.required_count:
+        if count != self.required_count and not (self.optional and count == 0):
+            quantity = "At most" if self.optional else "Exactly"
             return (
-                f"Exactly {self.required_count} of {list(self.params)} must be set "
+                f"{quantity} {self.required_count} of {list(self.params)} must be set "
                 f"(non-None), but {count} are set"
             )
         return None

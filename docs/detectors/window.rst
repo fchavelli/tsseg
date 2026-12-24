@@ -50,7 +50,8 @@ Parameters
    * - ``pen``
      - float / None
      - ``None``
-     - Penalty threshold.
+     - Penalty per change point. ``None``, when neither ``n_cps`` nor
+       ``epsilon`` is given, is 10 on the scale of ``pen_scale="bic"``.
    * - ``pen_scale``
      - str / None
      - ``None``
@@ -103,9 +104,9 @@ Usage
    detector = WindowDetector(width=50, model="l2", n_cps=3)
    change_points = detector.fit_predict(X)
 
-   # Penalty-based stopping
-   import numpy as np
-   detector = WindowDetector(width=50, model="l2", pen=np.log(n) * d * sigma**2)
+   # Unknown number of change points: the default penalty adapts to the
+   # length and units of the series; change its coefficient if needed
+   detector = WindowDetector(width=50, pen=10, pen_scale="bic")
    change_points = detector.fit_predict(X)
 
 **Implementation:** Vendored from ruptures v1.1.8.  BSD 2-Clause.  With the
