@@ -161,6 +161,10 @@ Others change in particular cases only: :doc:`ESPRESSO <detectors/espresso>` wit
 :doc:`changelog` gives the details, and the effect of each correction when it was
 measured.
 
+The default penalty of :doc:`PELT <detectors/pelt>`, :doc:`BinSeg <detectors/binseg>`
+and :doc:`BottomUp <detectors/bottomup>` changed after 0.5.3: a run without a penalty
+gives other change points, a run with a given penalty the same ones.
+
 Two metrics changed in 0.4.0. :class:`~tsseg.metrics.GaussianF1Score` now pairs the
 change points optimally, so its scores can only increase, and
 :class:`~tsseg.metrics.WeightedAdjustedRandIndex` can differ slightly on short series.
