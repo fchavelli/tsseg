@@ -226,6 +226,10 @@ class TestMutuallyExclusive:
         assert c.validate({"a": None, "b": None, "c": None}) is not None
 
     def test_two_set(self):
+        c = MutuallyExclusive(["a", "b"], optional=True)
+        assert c.validate({"a": None, "b": None}) is None
+        assert c.validate({"a": 1, "b": None}) is None
+        assert "At most 1" in c.validate({"a": 1, "b": 2})
         c = MutuallyExclusive(["a", "b"], required_count=1)
         assert c.validate({"a": 1, "b": 2}) is not None
 
@@ -584,7 +588,7 @@ class TestValidateParams:
         # Manually set penalty to trigger mutual exclusion
         det.penalty = 10.0
         errors = validate_params(det)
-        assert any("Exactly 1" in e for e in errors)
+        assert any("At most 1" in e for e in errors)
 
     def test_pelt_valid(self):
         det = PeltDetector(model="rbf", penalty=5.0)
@@ -680,7 +684,7 @@ class TestValidateParams:
         det = WindowDetector(n_cps=3)
         det.pen = 10.0  # force both to be set
         errors = validate_params(det)
-        assert any("Exactly 1" in e for e in errors)
+        assert any("At most 1" in e for e in errors)
 
 
 # ======================================================================

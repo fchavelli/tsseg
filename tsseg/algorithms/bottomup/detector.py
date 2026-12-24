@@ -17,12 +17,9 @@ from ..param_schema import (
     StrOptions,
 )
 from ..ruptures.detection import BottomUp
-from ..ruptures.utils import bic_penalty
+from ..ruptures.utils import resolve_penalty
 
 __all__ = ["BottomUpDetector"]
-
-# penalty used when none of n_cps, penalty and epsilon is given
-_DEFAULT_PENALTY = 10.0
 
 
 class BottomUpDetector(BaseSegmenter):
@@ -51,8 +48,9 @@ class BottomUpDetector(BaseSegmenter):
     penalty : float or None, default=None
         Penalty per change point, used when ``n_cps`` is ``None``: merging
         continues while the cheapest merge increases the cost by less than
-        ``penalty``. Must be strictly positive. ``None`` means 10 when neither
-        ``n_cps`` nor ``epsilon`` is given, and no penalty otherwise. At most
+        ``penalty``. Must be strictly positive. ``None``, when neither
+        ``n_cps`` nor ``epsilon`` is given, is 10 on the scale of
+        ``pen_scale="bic"``, whatever ``pen_scale``. At most
         one of ``penalty`` and ``epsilon`` may be set when ``n_cps`` is ``None``.
     pen_scale : {None, "bic"}, default=None
         ``None``: ``penalty`` is used as is. ``"bic"``: ``penalty`` is a
@@ -153,7 +151,7 @@ class BottomUpDetector(BaseSegmenter):
         "_cross_constraints": [
             MutuallyExclusive(
                 ["n_cps", "penalty", "epsilon"],
-                required_count=1,
+                optional=True,
             ),
             DataDependent(
                 "min_size * 2 <= n_samples",
@@ -183,9 +181,7 @@ class BottomUpDetector(BaseSegmenter):
         epsilon_value = epsilon
 
         if self.n_cps is None:
-            if penalty_value is None and epsilon_value is None:
-                penalty_value = _DEFAULT_PENALTY
-            elif penalty_value is not None and epsilon_value is not None:
+            if penalty_value is not None and epsilon_value is not None:
                 raise ValueError("Provide at most one of n_cps, penalty, epsilon")
         else:
             if penalty_value is not None:
@@ -247,11 +243,14 @@ class BottomUpDetector(BaseSegmenter):
         return self
 
     def _resolved_penalty(self) -> float | None:
-        """``penalty``, or with ``pen_scale="bic"`` the penalty it scales
-        (:func:`~tsseg.algorithms.ruptures.utils.bic_penalty`)."""
-        if self.penalty is None or self.pen_scale is None:
-            return self.penalty
-        return bic_penalty(self.penalty, self._estimator.cost)
+        """The penalty of the search
+        (:func:`~tsseg.algorithms.ruptures.utils.resolve_penalty`)."""
+        return resolve_penalty(
+            self.penalty,
+            self.pen_scale,
+            self._estimator.cost,
+            default=self.n_cps is None and self.epsilon is None,
+        )
 
     def _predict(self, X):
         if self._estimator is None:

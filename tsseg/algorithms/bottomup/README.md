@@ -15,7 +15,7 @@ lowest cost increase until a stopping criterion is reached.
 When `n_cps` is given, it takes precedence: any supplied `penalty` or `epsilon`
 is ignored, with one `UserWarning` per ignored argument. Without `n_cps`,
 provide at most one of `penalty` and `epsilon`; providing neither uses a penalty
-of 10.
+of 10 on the scale of `pen_scale="bic"`.
 
 ## Implementation
 

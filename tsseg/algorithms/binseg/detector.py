@@ -20,12 +20,9 @@ from ..param_schema import (
 )
 from ..ruptures.base import BaseCost
 from ..ruptures.detection.binseg import Binseg
-from ..ruptures.utils import bic_penalty
+from ..ruptures.utils import resolve_penalty
 
 __all__ = ["BinSegDetector"]
-
-# penalty used when none of n_cps, penalty and epsilon is given
-_DEFAULT_PENALTY = 10.0
 
 
 def _ensure_time_major(X: Any) -> np.ndarray:
@@ -61,8 +58,9 @@ class BinSegDetector(BaseSegmenter):
     penalty : float or None, default=None
         Penalty per change point, used when ``n_cps`` is ``None``: splitting
         continues while the best split lowers the cost by more than
-        ``penalty``. Must be strictly positive. ``None`` means 10 when neither
-        ``n_cps`` nor ``epsilon`` is given, and no penalty otherwise. At most
+        ``penalty``. Must be strictly positive. ``None``, when neither
+        ``n_cps`` nor ``epsilon`` is given, is 10 on the scale of
+        ``pen_scale="bic"``, whatever ``pen_scale``. At most
         one of ``penalty`` and ``epsilon`` may be set when ``n_cps`` is ``None``.
     pen_scale : {None, "bic"}, default=None
         ``"bic"``: ``penalty`` is a coefficient on ``log(n) * u``, u the cost of
@@ -171,7 +169,7 @@ class BinSegDetector(BaseSegmenter):
             ui_hidden=True,
         ),
         "_cross_constraints": [
-            MutuallyExclusive(["n_cps", "penalty", "epsilon"], required_count=1),
+            MutuallyExclusive(["n_cps", "penalty", "epsilon"], optional=True),
             DataDependent(
                 "n_cps < n_samples",
                 "n_cps must be less than the number of samples",
@@ -206,9 +204,7 @@ class BinSegDetector(BaseSegmenter):
         epsilon_value = epsilon
 
         if self.n_cps is None:
-            if penalty_value is None and epsilon_value is None:
-                penalty_value = _DEFAULT_PENALTY
-            elif penalty_value is not None and epsilon_value is not None:
+            if penalty_value is not None and epsilon_value is not None:
                 raise ValueError("Provide at most one of n_cps, penalty, epsilon")
         else:
             if penalty_value is not None:
@@ -266,11 +262,14 @@ class BinSegDetector(BaseSegmenter):
         return self
 
     def _resolved_penalty(self) -> float | None:
-        """``penalty``, or with ``pen_scale="bic"`` the penalty it scales
-        (:func:`~tsseg.algorithms.ruptures.utils.bic_penalty`)."""
-        if self.penalty is None or self.pen_scale is None:
-            return self.penalty
-        return bic_penalty(self.penalty, self._estimator.cost)
+        """The penalty of the search
+        (:func:`~tsseg.algorithms.ruptures.utils.resolve_penalty`)."""
+        return resolve_penalty(
+            self.penalty,
+            self.pen_scale,
+            self._estimator.cost,
+            default=self.n_cps is None and self.epsilon is None,
+        )
 
     def _predict(self, X):
         signal = _ensure_time_major(X)

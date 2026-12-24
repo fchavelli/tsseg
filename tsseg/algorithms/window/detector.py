@@ -18,7 +18,7 @@ from ..param_schema import (
     StrOptions,
 )
 from ..ruptures.detection import Window
-from ..ruptures.utils import bic_penalty
+from ..ruptures.utils import resolve_penalty
 
 __all__ = ["WindowDetector"]
 
@@ -44,6 +44,8 @@ class WindowDetector(BaseSegmenter):
         Penalty per change point: a peak is added while it lowers the cost of
         the segmentation of the whole series by more than ``pen``. Takes
         precedence over ``epsilon`` (with a ``UserWarning`` if both are set).
+        ``None``, when neither ``n_cps`` nor ``epsilon`` is given, is 10 on the
+        scale of ``pen_scale="bic"``, whatever ``pen_scale``.
     pen_scale : {None, "bic"}, default=None
         ``None``: ``pen`` is used as is. ``"bic"``: ``pen`` is a coefficient on
         ``log(n) * u``, u the cost of one sample of the whole signal (d for
@@ -71,12 +73,6 @@ class WindowDetector(BaseSegmenter):
         n x n Gram matrix. Same change points either way.
     axis : int, default=0
         Axis of ``X`` that represents time.
-
-    Raises
-    ------
-    ValueError
-        If ``n_cps``, ``pen`` and ``epsilon`` are all ``None``, which is the
-        default: one stopping criterion must be given.
     """
 
     _tags = {
@@ -155,7 +151,7 @@ class WindowDetector(BaseSegmenter):
             ui_hidden=True,
         ),
         "_cross_constraints": [
-            MutuallyExclusive(["n_cps", "pen", "epsilon"], required_count=1),
+            MutuallyExclusive(["n_cps", "pen", "epsilon"], optional=True),
             DataDependent(
                 "width <= n_samples",
                 "Window width must be <= series length",
@@ -181,8 +177,6 @@ class WindowDetector(BaseSegmenter):
         if pen_scale not in (None, "bic"):
             raise ValueError(f"pen_scale must be None or 'bic', got {pen_scale!r}")
         criteria = [n_cps is not None, pen is not None, epsilon is not None]
-        if not any(criteria):
-            raise ValueError("Configure at least one stopping criterion")
 
         penalty_value = pen
         epsilon_value = epsilon
@@ -242,11 +236,14 @@ class WindowDetector(BaseSegmenter):
         return self
 
     def _resolved_penalty(self) -> float | None:
-        """``pen``, or with ``pen_scale="bic"`` the penalty it scales
-        (:func:`~tsseg.algorithms.ruptures.utils.bic_penalty`)."""
-        if self.pen is None or self.pen_scale is None:
-            return self.pen
-        return bic_penalty(self.pen, self._estimator.cost)
+        """The penalty of the search
+        (:func:`~tsseg.algorithms.ruptures.utils.resolve_penalty`)."""
+        return resolve_penalty(
+            self.pen,
+            self.pen_scale,
+            self._estimator.cost,
+            default=self.n_cps is None and self.epsilon is None,
+        )
 
     def _predict(self, X):
         if self._estimator is None:
