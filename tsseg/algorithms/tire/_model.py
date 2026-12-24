@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """Parallel autoencoders of TIRE (torch is an optional dependency of tsseg)."""
 
 from __future__ import annotations
