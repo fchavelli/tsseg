@@ -382,13 +382,14 @@ class ClaSPEnsemble(ClaSP):
             Array of start and end indices for each temporal constraint.
         """
         tcs = [(0, self.time_series.shape[0])]
-        np.random.seed(self.random_state)
+        # local: the caller's global generator is left as it is
+        rng = np.random.RandomState(self.random_state)
 
         while (
             len(tcs) < self.n_estimators
             and self.time_series.shape[0] > 3 * self.min_seg_size
         ):
-            lbound, area = np.random.choice(self.time_series.shape[0], 2, replace=True)
+            lbound, area = rng.choice(self.time_series.shape[0], 2, replace=True)
 
             if self.time_series.shape[0] - lbound < area:
                 area = self.time_series.shape[0] - lbound

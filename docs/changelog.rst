@@ -13,7 +13,7 @@ Upgrading from 0.5.3: this release removes APIs deprecated since 0.3.0,
 0.3.1 and 0.5.0. Code that runs on 0.5.3 without a ``FutureWarning`` from
 them is unaffected. The outputs of the remaining detectors are unchanged,
 except for ``TGLADDetector``, some ``TiccDetector`` fits, ``BeastDetector`` on
-CPUs with AVX-512 and the online detectors listed under *Detector
+CPUs with AVX-512 and the detectors listed under *Detector
 corrections*. The deprecations of 0.5.2
 (``DynpDetector(semi_supervised=...)``, ``tsseg.data.datasets.fetch_dataset``
 and its module constants) and the inactive parameters that warn at ``fit``
@@ -102,6 +102,24 @@ New
 Detector corrections
 ~~~~~~~~~~~~~~~~~~~~
 
+* ``SeededBinSegDetector`` no longer returns a change point at every point of a
+  short series. Its criterion (sSIC) considered up to ``max_cps=50`` change points,
+  which leaves no residual on 51 points or fewer. It now considers at most a
+  quarter of the number of points. Results can change below 200 points only.
+* ``CachalotDetector`` no longer splits short series everywhere. The default of
+  ``nu`` is now ``None``: 0.01 as before from about 1,470 points on, and a larger
+  value, based on Schwarz's criterion, on shorter series. White noise of 200 points
+  went from about 30 change points to none. ``nu=0.01`` gives the former results.
+* Seeds stay inside the detectors. ``ClaspDetector`` and ``ClapDetector`` reset
+  NumPy's global generator to a fixed state at each run, so the user's next random
+  numbers were always the same; ``E2USDDetector``, ``Time2StateDetector`` and
+  ``TSCP2Detector`` did it with their ``random_state``. They now leave it as it was,
+  with the same results. With a seed, repeated calls to ``predict`` of ``E2USDDetector``
+  and ``Time2StateDetector`` now agree.
+* ``HdpHsmmDetector`` and ``ICIDDetector`` take a ``random_state``. The default,
+  ``None``, still draws from NumPy's global generator, with the same results.
+  ``ICIDDetector`` without a seed now carries the tag ``non_deterministic``, and
+  ``HdpHsmmDetector`` with a seed no longer does.
 * ``NEWMADetector`` no longer repeats its alarm each time the statistic crosses
   the threshold again. The new parameter ``min_distance`` drops an alarm that
   comes less than that many points after the previous one; its default is

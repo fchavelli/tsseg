@@ -97,7 +97,8 @@ Parameters
    * - ``random_state``
      - int / None
      - ``None``
-     - Random seed.
+     - Seed of the training and of the clustering. The global generators of
+       NumPy and PyTorch (CPU) are left as they were.
    * - ``axis``
      - int
      - ``0``

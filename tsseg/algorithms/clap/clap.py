@@ -171,7 +171,8 @@ class CLaP:
         return y_true, y_pred
 
     def _subselect_X_y(self, X, y):
-        np.random.seed(self.random_state)
+        # local: the caller's global generator is left as it is
+        rng = np.random.RandomState(self.random_state)
         labels = np.unique(y)
 
         X_sel, y_sel = [], []
@@ -181,7 +182,7 @@ class CLaP:
             X_label, y_label = X[args], y[args]
 
             if X_label.shape[0] > self.sample_size:
-                rand_idx = np.random.choice(
+                rand_idx = rng.choice(
                     np.arange(y.shape[0])[args], self.sample_size, replace=False
                 )
                 X_label, y_label = X[rand_idx], y[rand_idx]
@@ -192,12 +193,11 @@ class CLaP:
         X_sel, y_sel = np.array(X_sel, dtype=float), np.array(y_sel, dtype=int)
 
         # randomize order
-        args = np.random.choice(X_sel.shape[0], X_sel.shape[0], replace=False)
+        args = rng.choice(X_sel.shape[0], X_sel.shape[0], replace=False)
         return X_sel[args], y_sel[args]
 
     def fit(self, time_series, change_points, labels=None):
         self._require_aeon()
-        np.random.seed(self.random_state)
         # Todo: check ts, change points and labels
 
         if time_series.ndim == 1:
