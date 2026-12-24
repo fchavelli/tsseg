@@ -345,5 +345,6 @@ tsseg: time series segmentation in Python
    evaluation
    api/index
    datasets
+   prior_work
    changelog
    guides/contributing

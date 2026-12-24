@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import doctest
 import json
 import subprocess
 import sys
@@ -86,3 +87,10 @@ def test_availability_is_looked_up_at_each_call(monkeypatch):
 def test_records_are_independent_copies():
     list_detectors()[0]["guided_by"].append("changed")
     assert "changed" not in list_detectors()[0]["guided_by"]
+
+
+def test_counts_of_the_prior_work_page():
+    page = Path(__file__).parents[1] / "docs" / "prior_work.rst"
+    result = doctest.testfile(str(page), module_relative=False)
+    assert result.attempted
+    assert result.failed == 0, "update the counts of docs/prior_work.rst"
