@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import doctest
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -25,6 +26,30 @@ def _names(**filters):
 def test_records_match_the_classes():
     packaged = json.loads(PATH.read_text(encoding="utf-8"))
     assert packaged == snapshot(), "tsseg/_catalog.json is stale: run make catalog"
+
+
+def test_readme_lists_every_detector():
+    root = Path(__file__).resolve().parents[1]
+    if not (root / "docs/detectors").is_dir():
+        pytest.skip("needs a Git checkout")
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n## Detectors\n")[1].split("\n## ")[0]
+    blocks = re.split(r"\*\*[^*]+ \((\d+)\)\*\*", section)[1:]
+    offline = dict(online=False, detector_type="change_point_detection")
+    groups = [offline, {"online": True}, {"detector_type": "state_detection"}]
+    for total, block, filters in zip(blocks[::2], blocks[1::2], groups, strict=True):
+        pages = set(re.findall(r"detectors/(\w+)\.html", block)) - {"random"}
+        names = {
+            name
+            for page in pages
+            for name in re.findall(
+                r"\w+Detector\b",
+                (root / f"docs/detectors/{page}.rst").read_text("utf-8"),
+            )
+        }
+        expected = set(_names(**filters)) - {"RandomDetector"}
+        assert len(pages) == int(total) == len(expected)
+        assert expected <= names
 
 
 def test_records_have_the_documented_keys():

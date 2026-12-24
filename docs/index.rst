@@ -15,7 +15,7 @@ tsseg: time series segmentation in Python
          <b>ECML-PKDD 2026</b><span>Read the demo paper</span>
        </a>
        <p class="ts-title">Time series <span class="ts-grad">segmentation</span> in Python</p>
-       <p class="ts-sub">Change point detection and state detection: 40+ algorithms behind one
+       <p class="ts-sub">Change points, recurring states and online alarms: 50 detectors behind one
          scikit-learn-style API, with the metrics to evaluate them.</p>
        <div class="ts-install">
          <span class="ts-prompt">$</span><code>pip install tsseg</code>
@@ -43,8 +43,8 @@ tsseg: time series segmentation in Python
    </div>
 
    <div class="ts-stats">
-     <div class="ts-stat"><b>40+</b><span>detectors, classic to deep</span></div>
-     <div class="ts-stat"><b>2</b><span>tasks: change points and states</span></div>
+     <div class="ts-stat"><b>50</b><span>detectors, classic to deep</span></div>
+     <div class="ts-stat"><b>3</b><span>questions: where, which, when</span></div>
      <div class="ts-stat"><b>12</b><span>evaluation metrics</span></div>
      <div class="ts-stat"><b>592</b><span>series benchmarked in TSB-SEG</span></div>
    </div>
@@ -52,9 +52,10 @@ tsseg: time series segmentation in Python
    <section class="ts-section">
      <div class="ts-section-head">
        <span class="ts-kicker">What is tsseg?</span>
-       <h2 class="ts-h2">Two questions about one series</h2>
-       <p class="ts-lead">tsseg gathers classic and recent algorithms for time series segmentation
-         behind a single API. It covers the two faces of the problem.</p>
+       <h2 class="ts-h2">Three questions about one series</h2>
+       <p class="ts-lead">A long recording is rarely uniform: a person walks, then sits; a machine
+         starts, runs, then fails. tsseg finds these segments, with classic and recent methods
+         used in the same way.</p>
      </div>
      <div class="ts-tasks">
        <div class="ts-task is-cpd">
@@ -91,6 +92,23 @@ tsseg: time series segmentation in Python
          <div class="ts-task-links">
            <a href="detectors/index.html#state-detection">State detectors &rarr;</a>
            <a href="taxonomy.html#task=sd">In the taxonomy &rarr;</a>
+         </div>
+       </div>
+       <div class="ts-task is-online">
+         <span class="ts-task-label">Online detection</span>
+         <h3>When can a change be reported?</h3>
+         <svg viewBox="0 0 240 70" aria-hidden="true">
+           <path class="mini-cp" d="M82 10V64M166 10V64"/>
+           <path class="mini-tri" d="M106 2h10l-5 7zM190 2h10l-5 7z"/>
+           <path class="mini-line" d="M4 50Q10 46 16 51T28 50T40 49T52 51T64 50T80 49L83 26Q89 22 95 27T107 26T119 25T131 27T143 26T163 25L167 46Q173 42 179 47T191 46T203 45"/>
+         </svg>
+         <dl class="ts-io">
+           <dt>Output</dt><dd>events: the position of the change and the time of the alarm</dd>
+           <dt>Example</dt><dd><code>(593, 638), (1152, 1414)</code></dd>
+         </dl>
+         <div class="ts-task-links">
+           <a href="detectors/index.html#online-detectors">Online detectors &rarr;</a>
+           <a href="guides/getting-started.html#online-alarms">First example &rarr;</a>
          </div>
        </div>
      </div>
