@@ -87,6 +87,9 @@ New
   ``list_detectors(detector_type="state_detection", available=True)``. It
   imports no detector and no optional dependency. See
   :ref:`choosing a detector <list-detectors>`.
+* :func:`tsseg.plotting.plot_segmentation` draws a series with its change
+  points, its states and the alarms of an online detector. It needs the new
+  extra ``tsseg[plot]`` (Matplotlib).
 * Two notebooks open in Colab and Binder from the :doc:`examples
   <examples/index>`. They ask for change points, states and online alarms, on
   simulated sensors and on the tide gauge of The Battery.

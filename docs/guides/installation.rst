@@ -80,6 +80,9 @@ Optional extras
    * - ``tsseg[l1tf]``
      - OSQP
      - ``TrendFilteringDetector``
+   * - ``tsseg[plot]``
+     - Matplotlib
+     - :func:`tsseg.plotting.plot_segmentation`
    * - ``tsseg[docs]``
      - Sphinx toolchain
      - building the documentation

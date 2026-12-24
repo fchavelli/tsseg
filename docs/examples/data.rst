@@ -9,7 +9,7 @@ they are not installed with the ``tsseg`` package. From a checkout:
 
 .. code-block:: bash
 
-   python -m pip install -e '.[aeon,accelerators]' matplotlib
+   python -m pip install -e '.[aeon,accelerators,plot]'
    python -m examples.gallery.jekyll          # one example
    python -m examples.gallery.run_all --output /tmp/tsseg-gallery
    python -m examples.gallery.kmeans_baseline --output /tmp/kmeans.json

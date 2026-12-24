@@ -101,6 +101,7 @@ are slow. Detectors built on heavier libraries need another extra, for instance
 | `tsseg[changeforest]` | changeforest | `ChangeForestDetector` |
 | `tsseg[fluss]` | stumpy | `FLUSSDetector`, `FLOSSDetector` |
 | `tsseg[l1tf]` | OSQP | `TrendFilteringDetector` |
+| `tsseg[plot]` | Matplotlib | `tsseg.plotting.plot_segmentation` |
 | `tsseg[docs]` | Sphinx toolchain | building the documentation |
 | `tsseg[all]` | everything above | |
 

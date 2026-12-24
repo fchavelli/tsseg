@@ -29,6 +29,7 @@ MODULES = (
     "tsseg.data.datasets",
     "tsseg.data.synthetic",
     "tsseg.metrics",
+    "tsseg.plotting",
     "tsseg.testing",
 )
 

@@ -95,6 +95,14 @@ Data
    ~tsseg.data.datasets.load_mocap
    ~tsseg.data.synthetic.make_synthetic_series
 
+Plots
+-----
+
+.. autosummary::
+   :nosignatures:
+
+   ~tsseg.plotting.plot_segmentation
+
 Writing a detector
 ------------------
 
