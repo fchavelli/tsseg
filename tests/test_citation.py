@@ -30,8 +30,20 @@ PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
 ]
 
 
+def test_citation_names_the_last_release():
+    release, _, development = PROJECT["version"].partition(".dev")
+    if development:
+        # Between two releases, the citation keeps the one already published.
+        numbers = [
+            tuple(int(part) for part in version.split("."))
+            for version in (CITATION["version"], release)
+        ]
+        assert numbers[0] < numbers[1]
+    else:
+        assert CITATION["version"] == release
+
+
 def test_citation_matches_the_package():
-    assert CITATION["version"] == PROJECT["version"]
     assert CITATION["license"] == PROJECT["license"]["text"]
     assert CITATION["repository-code"] == PROJECT["urls"]["Repository"]
     assert CITATION["url"] == PROJECT["urls"]["Documentation"]
