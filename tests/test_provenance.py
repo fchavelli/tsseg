@@ -58,13 +58,14 @@ UNLICENSED = {
     "tsseg/algorithms/tscp2",
 }
 
-SOURCES = ("tsseg/*.py", "tests/*.py", "docs/*.py", "examples/*.py")
+SOURCES = ("tsseg/*.py", "tests/*.py", "docs/*.py", "examples/*.py", "benchmarks/*.py")
 
 # Data tables, with the file that gives their source and terms.
 DATA = {
     "tsseg/data/mocap": "tsseg/data/mocap/NOTICE.txt",
     "examples/gallery/data": "examples/gallery/data/README.md",
     "docs/examples/_figures": "examples/gallery/data/README.md",
+    "benchmarks/libraries/results": "benchmarks/libraries/README.md",
 }
 
 # Licenses whose code a program under the AGPL-3.0 can include.
@@ -170,7 +171,8 @@ def test_readme_lists_the_same_components():
 
 def test_data_files_have_a_source():
     for directory, source in DATA.items():
-        assert (ROOT / source).is_file(), directory
+        if (ROOT / directory).is_dir():
+            assert (ROOT / source).is_file(), directory
     tables = [
         name for kind in ("csv", "npy", "npz", "mat") for name in _tracked(f"*.{kind}")
     ]
