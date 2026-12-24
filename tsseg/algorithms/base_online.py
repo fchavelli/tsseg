@@ -176,7 +176,8 @@ class _StartScaler:
         if X is None:
             return np.empty((0, 0))
         self._estimate(X)
-        return (X - self.location) / self.deviation
+        scaled: np.ndarray = (X - self.location) / self.deviation
+        return scaled
 
     def _estimate(self, X: np.ndarray) -> None:
         self.held = None
