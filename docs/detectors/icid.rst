@@ -55,6 +55,11 @@ Parameters
      - list[int] / None
      - ``[2,4,8,16,32,64]``
      - Sub-sample sizes controlling granularity.
+   * - ``random_state``
+     - int / None
+     - ``None``
+     - Seed of the subsamples. ``None`` draws from NumPy's global generator
+       (``numpy.random.seed``).
    * - ``axis``
      - int
      - ``0``

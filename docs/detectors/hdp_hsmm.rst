@@ -139,6 +139,11 @@ Parameters
      - str
      - ``"states"``
      - Chain start: ``"states"`` (drawn from the prior HSMM, as pyhsmm) or ``"params"``.
+   * - ``random_state``
+     - int / None
+     - ``None``
+     - Seed of the sampler. ``None`` draws from NumPy's global generator
+       (``numpy.random.seed``).
    * - ``axis``
      - int
      - ``0``

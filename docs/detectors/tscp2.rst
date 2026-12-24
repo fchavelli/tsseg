@@ -118,7 +118,7 @@ Parameters
      - ``None``
      - Seed of the weight initialisation, the shuffling of the training
        windows and the dropout masks (``None`` = a different model at each
-       fit). Reseeds the global Python, NumPy and TensorFlow generators.
+       fit). A seed also reseeds TensorFlow's global generator.
    * - ``axis``
      - int
      - ``0``

@@ -96,7 +96,7 @@ def list_detectors(
     --------
     >>> from tsseg import list_detectors
     >>> [d["name"] for d in list_detectors(non_guided=False, multivariate=True)]
-    ['DynpDetector', 'EspressoDetector', 'HidalgoDetector', 'SNLDSDetector', 'SSTDetector']
+    ['DynpDetector', 'EspressoDetector', 'HidalgoDetector', 'InformationGainDetector', 'SNLDSDetector', 'SSTDetector']
     >>> dynp = list_detectors(non_guided=False)[0]
     >>> dynp["guided_by"], dynp["extras"]
     (['n_cps'], [])

@@ -205,3 +205,20 @@ def test_candidate_budget_is_capped_by_series_length(length):
 def test_invalid_parameters_are_rejected(params):
     with pytest.raises((ValueError, TypeError)):
         CachalotDetector(**params).fit_predict(np.arange(12.0))
+
+
+@pytest.mark.parametrize("n", [50, 200])
+def test_default_rule_does_not_split_short_noise(n):
+    # nu=0.01 alone found 49 change points on 50 points of noise, 30 on 200
+    rng = np.random.default_rng(0)
+    counts = [
+        len(CachalotDetector().fit_predict(rng.normal(size=n))) for _ in range(20)
+    ]
+    assert np.median(counts) == 0
+    assert max(counts) <= 5
+
+
+def test_default_rule_is_the_published_one_on_long_series():
+    x = np.repeat([0.0, 2.0, 0.0], 500) + np.random.default_rng(0).normal(size=1500)
+    published = CachalotDetector(nu=0.01).fit_predict(x)
+    assert_array_equal(CachalotDetector().fit_predict(x), published)

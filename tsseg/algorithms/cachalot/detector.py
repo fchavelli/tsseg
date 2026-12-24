@@ -37,10 +37,14 @@ class CachalotDetector(BaseSegmenter):
     max_candidates : int, default=50
         Maximum number of Lasso-path change-point candidates per channel.
         The actual limit is capped at ``n_timepoints - 1``.
-    nu : float, default=0.01
+    nu : float or None, default=None
         Relative-improvement threshold in the model-selection rule. The
         selected count is the first ``k`` for which
-        ``J(k + 1) / J(k) >= 1 - nu``.
+        ``J(k + 1) / J(k) >= 1 - nu``. ``None`` takes 0.01, the value of the
+        2007 paper, or ``1 - n ** (-2 / n)`` when it is larger, that is for
+        fewer than about 1,470 points: one more change point must then also
+        lower Schwarz's criterion ``n log(J(k)) + 2 k log(n)``. With 0.01 on
+        a short series, noise alone passes the test at almost every step.
     axis : int, default=0
         Axis of ``X`` that represents time.
 
@@ -95,17 +99,21 @@ class CachalotDetector(BaseSegmenter):
         ),
         "nu": ParamDef(
             constraint=Interval(float, 0, 1, Closed.NEITHER),
-            description="Relative-improvement threshold in the selection rule.",
+            description="Relative-improvement threshold in the selection rule; "
+            "None: 0.01, or more on short series.",
+            nullable=True,
         ),
     }
 
-    def __init__(self, *, max_candidates: int = 50, nu: float = 0.01, axis: int = 0):
+    def __init__(
+        self, *, max_candidates: int = 50, nu: float | None = None, axis: int = 0
+    ):
         self.max_candidates = max_candidates
         self.nu = nu
         super().__init__(axis=axis)
 
     def _predict(self, X):
-        if not np.isfinite(self.nu):
+        if self.nu is not None and not np.isfinite(self.nu):
             raise ValueError("nu must be finite and strictly between 0 and 1.")
 
         if X.shape[0] < 2:
@@ -117,6 +125,11 @@ class CachalotDetector(BaseSegmenter):
             self.change_points_ = empty
             return empty
 
+        nu = self.nu
+        if nu is None:
+            n = X.shape[0]
+            nu = max(0.01, 1.0 - n ** (-2.0 / n))
+
         candidates_by_channel = []
         objective_paths = []
         selected_by_channel = []
@@ -125,7 +138,7 @@ class CachalotDetector(BaseSegmenter):
             objective_path, change_points = reduced_dynamic_programming(
                 channel, candidates
             )
-            n_change_points = select_change_count(objective_path, self.nu)
+            n_change_points = select_change_count(objective_path, nu)
             candidates_by_channel.append(candidates)
             objective_paths.append(objective_path)
             selected_by_channel.append(change_points[n_change_points])

@@ -7,8 +7,8 @@ histogram of discretised values.
 ## Key properties
 
 - Type: change point detection
-- Guided (`k_max`) or non-guided with the default fixed budget of
-  10 change points; the count is not estimated automatically
+- Guided (`k_max`, 10 by default); the number of change points is not
+  estimated
 - Univariate and multivariate
 - Uses cumulative-sum optimisation (Eq. 5-6) for O(m) segment entropy
 

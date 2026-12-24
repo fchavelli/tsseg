@@ -89,7 +89,8 @@ Parameters
      - int
      - ``50``
      - Largest number of change points the sSIC considers (the criterion
-       needs a bound); a series with more gets ``max_cps`` at most. With
+       needs a bound); a series with more gets ``max_cps`` at most,
+       and one with fewer than 200 points, ``n // 4`` at most. With
        ``selection="narrowest"``, the solution path stops at its first
        solution with more change points (NOT evaluates all those with at
        most 25).

@@ -460,7 +460,7 @@
   "online_memory": null,
   "univariate": true,
   "multivariate": true,
-  "non_guided": true,
+  "non_guided": false,
   "guided": true,
   "guided_by": [
    "k_max"

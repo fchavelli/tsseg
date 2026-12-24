@@ -439,3 +439,25 @@ def test_ssic_considers_at_most_max_cps(selection):
     assert len(SeededBinSegDetector(selection=selection).fit_predict(x)) == 19
     capped = SeededBinSegDetector(selection=selection, max_cps=5).fit_predict(x)
     assert 0 < len(capped) <= 5
+
+
+@pytest.mark.parametrize("selection", ["greedy", "narrowest"])
+@pytest.mark.parametrize("n", [30, 50])
+def test_short_noise_is_not_split_at_every_point(n, selection):
+    # the sSIC used to consider n - 1 change points, hence a zero residual
+    rng = np.random.default_rng(0)
+    counts = [
+        len(SeededBinSegDetector(selection=selection).fit_predict(rng.normal(size=n)))
+        for _ in range(20)
+    ]
+    assert np.median(counts) == 0
+    assert max(counts) <= n // 4
+
+
+def test_short_series_keeps_its_change_points():
+    rng = np.random.default_rng(1)
+    exact = 0
+    for _ in range(20):
+        x = np.repeat([0.0, 8.0, 0.0], 15) + rng.normal(size=45)
+        exact += SeededBinSegDetector().fit_predict(x).tolist() == [15, 30]
+    assert exact >= 15  # none before the bound on short series

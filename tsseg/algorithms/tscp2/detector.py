@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 import warnings
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from .._random import numpy_state
 from ..base import BaseSegmenter
 from ..param_schema import (
     Closed,
@@ -211,8 +213,9 @@ class TSCP2Detector(BaseSegmenter):
         training windows and the dropout masks. ``None`` gives a different
         model at each fit. An integer makes ``fit`` reproducible on a given
         machine and TensorFlow build: every fit (including the refit done by
-        ``refit_on_predict``) calls ``tf.keras.utils.set_random_seed``, which
-        reseeds the global Python, NumPy and TensorFlow generators.
+        ``refit_on_predict``) calls ``tf.keras.utils.set_random_seed``. The
+        global Python and NumPy generators are then put back as they were;
+        TensorFlow's stays reseeded, as its state cannot be read.
     axis : int, default=0
         The time axis of ``X``: ``0`` if time points are rows.
 
@@ -541,6 +544,20 @@ class TSCP2Detector(BaseSegmenter):
             self._encoder.set_weights(weights)
 
     def _fit(self, X, y=None):  # noqa: D401 - docstring inherited
+        if self.random_state is None:
+            return self._train(X)
+        # Keras 3 initialisers draw their seeds from Python's ``random``:
+        # ``tf.random.set_seed`` alone leaves the weights unseeded.
+        caller = random.getstate()
+        with numpy_state(self.random_state):
+            try:
+                tf.keras.utils.set_random_seed(self.random_state)
+                return self._train(X)
+            finally:
+                random.setstate(caller)
+
+    def _train(self, X):
+        """Train the encoder on ``X`` with the current global generators."""
         # An in-place edit of the caller's buffer is a new prediction series.
         signal = self._ensure_2d(X).copy()
         window = self._fit_window_size(signal.shape[0])
@@ -548,10 +565,6 @@ class TSCP2Detector(BaseSegmenter):
         if history.shape[0] < 2:
             raise ValueError("Not enough windowed samples for contrastive training")
         n_features = signal.shape[1]
-        if self.random_state is not None:
-            # Keras 3 initialisers draw their seeds from Python's ``random``:
-            # ``tf.random.set_seed`` alone leaves the weights unseeded.
-            tf.keras.utils.set_random_seed(self.random_state)
         self._encoder_parameters = self.get_params(deep=False).copy()
         encoder = self._new_encoder(n_features, window)
         optimiser = tf.keras.optimizers.Adam(self.learning_rate)

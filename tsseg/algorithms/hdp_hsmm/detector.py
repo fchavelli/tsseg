@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
+from .._random import numpy_state
 from ..base import BaseSegmenter
 
 try:
@@ -191,6 +192,10 @@ class HdpHsmmDetector(BaseSegmenter):
     init : {"states", "params"}, default="states"
         Start of the chain: a state sequence drawn from the prior HSMM, as ``pyhsmm``, or
         parameters drawn from the prior, as the previous tsseg detector.
+    random_state : int or None, default=None
+        Seed of the sampler. ``None`` draws from NumPy's global generator, which
+        ``numpy.random.seed`` controls; the estimator then carries the
+        ``non_deterministic`` tag. A seed leaves the global generator unchanged.
 
     Attributes
     ----------
@@ -248,6 +253,7 @@ class HdpHsmmDetector(BaseSegmenter):
         block_features: str = "mean",
         normalize: bool = True,
         init: str = "states",
+        random_state: int | None = None,
         axis: int = 0,
     ) -> None:
         self.alpha = alpha
@@ -271,9 +277,17 @@ class HdpHsmmDetector(BaseSegmenter):
         self.block_features = block_features
         self.normalize = normalize
         self.init = init
+        self.random_state = random_state
 
         self._states_seq = None
         super().__init__(axis=axis)
+        self.set_tags(non_deterministic=random_state is None)
+
+    def set_params(self, **params):
+        """Keep the ``non_deterministic`` tag consistent with ``random_state``."""
+        super().set_params(**params)
+        self.set_tags(non_deterministic=self.random_state is None)
+        return self
 
     def _prepare_signal(self, X: np.ndarray) -> np.ndarray:
         arr = np.asarray(X, dtype=float)
@@ -449,7 +463,8 @@ class HdpHsmmDetector(BaseSegmenter):
             X, self._factor = _block_reduce(X, int(self.max_len), self.block_features)
         if self.normalize:
             X = _znorm(X)
-        z = self._gibbs(X, self._factor)
+        with numpy_state(self.random_state):
+            z = self._gibbs(X, self._factor)
         self._states_seq = np.repeat(z, self._factor)[:T0]
         return self
 

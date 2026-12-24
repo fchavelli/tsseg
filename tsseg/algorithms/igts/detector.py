@@ -523,7 +523,7 @@ class InformationGainDetector(BaseSegmenter):
         "returns_dense": True,
         "fit_is_empty": False,
         "detector_type": "change_point_detection",
-        "capability:non_guided": True,
+        "capability:non_guided": False,
         "capability:guided": True,
     }
 

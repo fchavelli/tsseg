@@ -74,7 +74,6 @@ The dataset ships with tsseg, so this runs from an installed package:
 
 .. code-block:: python
 
-   import numpy as np
    from sklearn.preprocessing import StandardScaler
 
    from tsseg.algorithms import TiccDetector
@@ -82,7 +81,6 @@ The dataset ships with tsseg, so this runs from an installed package:
 
    X, y = load_mocap(trial=0)  # 4,579 frames x 4 joint angles, activity labels
    X = StandardScaler().fit_transform(X)
-   np.random.seed(42)  # TICC draws from NumPy's global generator
    detector = TiccDetector(
        n_states=4,
        window_size=3,  # frames per window
