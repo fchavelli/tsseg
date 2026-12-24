@@ -9,6 +9,24 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+In short:
+
+* The default penalty of PELT, BinSeg and BottomUp adapts to the series: their
+  default results change.
+* Fewer false change points: SeededBinSeg and Cachalot on short series, NEWMA on
+  streams.
+* A change during the calibration no longer silences four online detectors.
+* ``tsseg.list_detectors`` finds a detector by what it accepts, and
+  ``tsseg.plotting.plot_segmentation`` draws a result.
+* The two modes are called *guided* and *non-guided*. The former tags still work.
+* Seeds: BEAST honours its seed on every CPU, HDP-HSMM and iCID have one, and no
+  detector resets NumPy's global generator any more.
+* tGLAD has a new solver, under the license of tsseg. Its scores change.
+* Removed: ``KCPDDetector``, ``HMMDetector``, ``PatssDetector`` and constructor
+  arguments without a name.
+* The documentation has an API reference, a comparison with other libraries and two
+  notebooks.
+
 Upgrading from 0.5.3: this release removes APIs deprecated since 0.3.0,
 0.3.1 and 0.5.0. Code that runs on 0.5.3 without a ``FutureWarning`` from
 them is unaffected. The outputs of the remaining detectors are unchanged,
@@ -107,7 +125,7 @@ New
 ~~~
 
 * ``tsseg.list_detectors`` lists the public detectors and what each one
-  accepts: task, online mode, channels, unsupervised or guided mode and the
+  accepts: task, online mode, channels, non-guided or guided mode and the
   parameters that guide it, optional modules and the extras that install them.
   Its filters combine, as in
   ``list_detectors(detector_type="state_detection", available=True)``. It

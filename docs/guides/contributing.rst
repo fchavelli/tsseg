@@ -152,9 +152,8 @@ If adding a new algorithm, ensure it passes the common estimator checks (see :do
 Algorithm test suite
 ^^^^^^^^^^^^^^^^^^^^
 
-New and changed integrations follow :doc:`integration_policy`. Record accepted
-variants and remaining work in :doc:`integration_decisions` before describing an
-integration as stable or paper-equivalent.
+:doc:`integration_policy` says what is checked before a detector is accepted.
+If yours differs from its paper, add the choice to :doc:`integration_decisions`.
 
 .. toctree::
    :hidden:
