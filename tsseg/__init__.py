@@ -11,7 +11,7 @@ from typing import Any as _Any
 from ._catalog import list_detectors
 from .data.datasets import load_mocap
 
-__version__ = "0.5.3"
+__version__ = "0.6.0.dev1"
 
 __all__ = ["list_detectors", "load_mocap"]
 
