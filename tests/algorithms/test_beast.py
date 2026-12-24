@@ -2,6 +2,7 @@
 """Behavioural tests of BeastDetector (need Rbeast >= 0.1.25)."""
 
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -89,9 +90,9 @@ def _cpu_has_avx512():
 def test_long_univariate_series_returns():
     """Rbeast 0.1.15 never returned beyond about 4,600 points.
 
-    Rbeast picks its numerical routines by CPU instruction set (SSE, AVX2,
-    AVX-512), so a fixed seed gives the same output on one machine only
-    (zhaokg/Rbeast#53). On some CI machines with AVX-512 CPUs, Rbeast 0.1.25
+    Rbeast picks its numerical routines by CPU instruction set, so a fixed
+    seed gives the same output on one machine only (zhaokg/Rbeast#53). The
+    detector no longer lets it take the AVX-512 ones. On some CI machines with AVX-512 CPUs, Rbeast 0.1.25
     returned NaN for every output on this series (zhaokg/Rbeast#56); the
     detector then reruns Rbeast with its SSE routines. This test long marked
     the case as an expected failure when the rerun returned NaN too, but the
@@ -126,6 +127,49 @@ def test_default_seed_is_reproducible():
     a = BeastDetector().fit_predict(x)
     b = BeastDetector().fit_predict(x)
     np.testing.assert_array_equal(a, b)
+
+
+@pytest.mark.parametrize("strategy", ["l2", "native"])
+def test_the_seed_fixes_every_probability(monkeypatch, strategy):
+    """Not only the change points, which often agree between two seeds.
+
+    With the AVX-512 routines of Rbeast 0.1.25, the state of the random
+    generator depended on what the stack held before the call: the
+    probabilities changed from one call to the next, the change points now
+    and then.
+    """
+    rb = beast_module._import_rbeast()
+    name = "beast" if strategy == "l2" else "beast123"
+    run, probabilities = getattr(rb, name), []
+
+    def record(*args, **kwargs):
+        output = run(*args, **kwargs)
+        probabilities.append(np.array(output.trend.cpOccPr, dtype=float))
+        return output
+
+    monkeypatch.setattr(rb, name, record)
+    x = np.random.default_rng(2).normal(size=(800, 1))
+    x[400:] += 1.0
+    x = np.repeat(x, 1 if strategy == "l2" else 2, axis=1)
+    for seed in (1, 1, 1, 2):
+        BeastDetector(multivariate_strategy=strategy, mcmc_seed=seed).fit_predict(x)
+        # Other work between two calls, to change what the stack holds.
+        np.linalg.svd(np.random.default_rng(len(probabilities)).normal(size=(60, 60)))
+    per_call = len(probabilities) // 4
+    first, *same, other = [
+        np.concatenate(probabilities[i * per_call : (i + 1) * per_call], axis=None)
+        for i in range(4)
+    ]
+    for again in same:
+        np.testing.assert_array_equal(again, first)
+    assert not np.array_equal(other, first), "the seed has no effect"
+
+
+def test_avx512_is_detected():
+    """NumPy, through a private name, agrees with the kernel."""
+    if not Path("/proc/cpuinfo").exists():
+        pytest.skip("no /proc/cpuinfo")
+    assert beast_module._cpu_has_avx512() == _cpu_has_avx512()
 
 
 @pytest.mark.parametrize(

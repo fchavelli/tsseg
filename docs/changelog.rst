@@ -12,8 +12,9 @@ Unreleased
 Upgrading from 0.5.3: this release removes APIs deprecated since 0.3.0,
 0.3.1 and 0.5.0. Code that runs on 0.5.3 without a ``FutureWarning`` from
 them is unaffected. The outputs of the remaining detectors are unchanged,
-except for ``TGLADDetector``, some ``TiccDetector`` fits and the online
-detectors listed under *Detector corrections*. The deprecations of 0.5.2
+except for ``TGLADDetector``, some ``TiccDetector`` fits, ``BeastDetector`` on
+CPUs with AVX-512 and the online detectors listed under *Detector
+corrections*. The deprecations of 0.5.2
 (``DynpDetector(semi_supervised=...)``, ``tsseg.data.datasets.fetch_dataset``
 and its module constants) and the inactive parameters that warn at ``fit``
 stay for at least one more release.
@@ -130,6 +131,12 @@ Detector corrections
   white noise; on strongly autocorrelated streams, Bagel can give more. ``GridCPDetector`` no longer goes silent after a very large step in
   that period.
 
+* ``BeastDetector`` honours ``mcmc_seed`` on CPUs with AVX-512, which many recent
+  servers have. The AVX-512 routines of Rbeast 0.1.25 start the random generator
+  from memory that is not set, so two calls with the same seed could return
+  different change points. The detector now asks Rbeast for its AVX2 routines on
+  these CPUs. Outputs change there, and only there; earlier ones cannot be
+  reproduced exactly.
 * A ``NaN`` penalty, threshold or other bounded parameter raises ``ValueError``
   at ``fit``. It passed the checks and gave a plausible output: with
   ``penalty=nan``, ``BinSegDetector`` found no change point and

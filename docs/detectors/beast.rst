@@ -158,10 +158,17 @@ its C extension misuses a function of the Python C API, which Python 3.12 and
 earlier ignore silently. The change points are unaffected.
 
 **Reproducibility:** Rbeast picks its numerical routines by CPU instruction
-set (SSE, AVX2, AVX-512), and the MCMC sampler amplifies their rounding
-differences, so a fixed ``mcmc_seed`` gives the same output on one machine,
-not necessarily on another (`Rbeast issue #53
-<https://github.com/zhaokg/Rbeast/issues/53>`_). On some machines, Rbeast
+set, and the MCMC sampler amplifies their rounding differences, so a fixed
+``mcmc_seed`` gives the same output on one machine, not necessarily on another
+(`Rbeast issue #53 <https://github.com/zhaokg/Rbeast/issues/53>`_).
+
+On a CPU with AVX-512, the detector asks Rbeast for its AVX2 routines. The
+AVX-512 routines of Rbeast 0.1.25 start the random generator from memory that
+is not set, so the seed did not fix the output there: two calls in a row could
+return different change points. Up to tsseg 0.5.3, results computed on such a CPU
+(many recent servers) cannot be reproduced exactly.
+
+On some machines, Rbeast
 0.1.25 returned NaN for every output on a 6,000-point series in which it
 finds the change point elsewhere. `Rbeast issue #56
 <https://github.com/zhaokg/Rbeast/issues/56>`_ reports wrong outputs on Intel
