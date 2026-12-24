@@ -16,6 +16,7 @@ tests/
 │   ├── conftest.py                     # detector discovery, overrides, guidance, synthetic data
 │   ├── test_common.py                  # estimator contract (get/set_params, clone, fit, reset, pickle)
 │   ├── test_predict.py                 # output contract, fit_predict consistency, determinism
+│   ├── test_public_contract.py         # every detector passes tsseg.testing.check_segmenter
 │   ├── test_tags.py                    # tags
 │   ├── test_input_validation.py        # invalid inputs, pandas inputs
 │   ├── test_docstrings.py              # the class docstring documents the constructor

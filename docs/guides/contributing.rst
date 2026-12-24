@@ -236,7 +236,7 @@ see :doc:`integration_policy`.
 In-repository checks
 ^^^^^^^^^^^^^^^^^^^^
 
-The generic checks are organised into six modules:
+The generic checks are organised into seven modules:
 
 ``test_common.py`` – **Estimator contract** (scikit-learn style)
     Verifies the generic API contract that every ``BaseSegmenter`` must honour:
@@ -249,6 +249,10 @@ The generic checks are organised into six modules:
     * ``reset`` clears fitted state
     * ``repr`` does not crash
     * Pickle round-trip (unless ``cant_pickle=True``)
+
+``test_public_contract.py`` – **Public contract check**
+    Every detector passes :func:`tsseg.testing.check_segmenter`, the check
+    offered for third-party segmenters.
 
 ``test_tags.py`` – **Tag contract**
     Ensures every algorithm declares valid metadata:
