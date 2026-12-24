@@ -30,7 +30,7 @@ The split is kept when it shortens the description of the regime by more than
 3 %; the two new regimes are then split in turn.
 
 | **Type:** state detection
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(n)` per cut point search (for a bounded number of
   states and of seeds)

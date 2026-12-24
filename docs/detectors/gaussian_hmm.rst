@@ -42,7 +42,7 @@ a finite likelihood or Viterbi path score. For inputs on extreme scales,
 rescale the data before fitting and use the same units when predicting.
 
 | **Type:** state detection
-| **Supervision:** unsupervised (BIC) or semi-supervised (``n_states``)
+| **Mode:** non-guided (BIC) or guided (``n_states``)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(nK^2 + nKd)` per EM iteration; the BIC search
   multiplies it by the number of candidates

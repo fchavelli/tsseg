@@ -22,7 +22,7 @@ Key tuning levers:
 - ``jump`` – grid step for admissible positions.
 
 | **Type:** change point detection
-| **Supervision:** fully unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(C\,n)` expected, :math:`O(C\,n^{2})` worst case
 

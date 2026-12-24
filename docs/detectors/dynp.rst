@@ -18,7 +18,7 @@ increase ``min_size`` and ``jump``:
 - ``jump`` controls the grid of admissible positions (only multiples of ``jump``).
 
 | **Type:** change point detection
-| **Supervision:** semi-supervised (``n_cps`` required)
+| **Mode:** guided (``n_cps`` required)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(C\,K\,n^{2})`
 

@@ -78,6 +78,14 @@ Breaking changes and migration
   an earlier version must be fitted again. Versions up to 0.5.3 keep the
   solver under its own license.
 
+* The two modes of a detector are now called *guided* (you give the number of change
+  points or states) and *non-guided* (you do not) everywhere. "Unsupervised" and
+  "semi-supervised" were ambiguous: no detector learns from labels in either mode. The
+  tags ``capability:unsupervised`` and ``capability:semi_supervised`` become
+  ``capability:non_guided`` and ``capability:guided``. The former names still work in
+  ``_tags``, ``set_tags``, ``get_tag`` and ``get_class_tag``, the last two with a
+  ``FutureWarning``; ``get_tags`` returns the new names only.
+
 New
 ~~~
 

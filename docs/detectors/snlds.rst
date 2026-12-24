@@ -52,7 +52,7 @@ sequences (50 to 100 steps) from many trajectories; tsseg draws its windows from
 the single series it segments.
 
 | **Type:** state detection
-| **Supervision:** semi-supervised (``n_states`` is the number of regimes)
+| **Mode:** guided (``n_states`` is the number of regimes)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(S\,B\,L)` time steps for training, independent of
   *n* (*S* is ``n_train_steps``, *B* ``batch_size``, *L* ``train_window``, or

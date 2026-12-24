@@ -67,7 +67,7 @@ class ChangeForestDetector(BaseSegmenter):
         paper's main simulations use 0.01.
     model_selection_alpha : float, default=0.02
         Threshold on the p-value of the pseudo-permutation test
-        (classifier-based methods, unsupervised mode): a split is kept when
+        (classifier-based methods, non-guided mode): a split is kept when
         ``(1 + #{permuted gains >= observed gain}) / (B + 1) <= alpha``. The
         paper calls it a tuning parameter rather than a valid significance
         level (Section 3.4); at 0.02, 2.5 to 5 % of its homogeneous series
@@ -76,7 +76,7 @@ class ChangeForestDetector(BaseSegmenter):
         Number ``B`` of permutations of the test.
     minimal_gain_to_split : float or None, default=None
         Minimal gain for a split to be kept (``method="change_in_mean"``,
-        unsupervised mode). ``None`` uses the BIC-motivated value
+        non-guided mode). ``None`` uses the BIC-motivated value
         ``log(n) * (d + 1)``.
     number_of_wild_segments : int, default=100
         Number of random intervals drawn by ``segmentation="wbs"``.
@@ -98,7 +98,7 @@ class ChangeForestDetector(BaseSegmenter):
         intervals of ``segmentation="wbs"``. The output is deterministic for
         a given seed.
     n_cps : int or None, default=None
-        Number of change points to return (semi-supervised mode). ``None``
+        Number of change points to return (guided mode). ``None``
         lets the permutation test (or ``minimal_gain_to_split``) choose. See
         Notes.
     axis : int, default=0
@@ -106,7 +106,7 @@ class ChangeForestDetector(BaseSegmenter):
 
     Notes
     -----
-    Unsupervised mode (``n_cps=None``) returns the significant split points
+    Non-guided mode (``n_cps=None``) returns the significant split points
     of the package's segmentation tree, exactly as ``changeforest`` does.
 
     The method assumes independent observations (Section 2 of the paper).
@@ -189,8 +189,8 @@ class ChangeForestDetector(BaseSegmenter):
         "fit_is_empty": True,
         "returns_dense": True,
         "detector_type": "change_point_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
         "python_dependencies": ["changeforest"],
     }
 

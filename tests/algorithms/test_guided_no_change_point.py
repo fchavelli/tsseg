@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Guided mode on a series without any change point.
 
-A benchmark harness running detectors in guided (semi-supervised) mode passes
+A benchmark harness running detectors in guided mode passes
 the true number of change points or states to the constructor.  On a series
 made of a single regime this is ``n_cps=0`` (``n_segments=1``) or
 ``n_states=1``, and a detector that advertises
-``capability:semi_supervised`` must accept it instead of failing its
+``capability:guided`` must accept it instead of failing its
 parameter validation.
 """
 
@@ -44,11 +44,11 @@ def test_supervision_sets_a_constructor_parameter(algorithm):
     """``apply_supervision`` guides every detector that has a guided mode.
 
     Otherwise the guided tests of this module and of the generic suite run
-    the detector with its unsupervised defaults.
+    the detector with its non-guided defaults.
     """
     name, _cls, _ovr, instance = algorithm
     if not instance.get_tag(
-        "capability:semi_supervised", raise_error=False, tag_value_default=False
+        "capability:guided", raise_error=False, tag_value_default=False
     ):
         pytest.skip(f"{name} has no guided mode")
     if name in _GUIDED_WITHOUT_COUNT:
@@ -70,7 +70,7 @@ def test_schema_accepts_single_regime_guidance(algorithm, request):
     """Supervision derived from a constant label sequence passes validation."""
     name, _cls, _ovr, instance = algorithm
     if not instance.get_tag(
-        "capability:semi_supervised", raise_error=False, tag_value_default=False
+        "capability:guided", raise_error=False, tag_value_default=False
     ):
         pytest.skip(f"{name} has no guided mode")
     if name in _NOT_YET_CHECKED:

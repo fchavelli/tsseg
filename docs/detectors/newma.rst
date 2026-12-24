@@ -39,7 +39,7 @@ does not estimate where a change starts), unless it comes less than
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate (changes in distribution)
 | **Complexity:** :math:`O(m d)` time and memory per point, for *m*
   random features and *d* channels, independent of the length of the

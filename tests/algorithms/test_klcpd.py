@@ -144,7 +144,7 @@ def test_finds_a_mean_shift():
 
 
 @pytest.mark.slow
-def test_scores_layout_and_unsupervised_mode():
+def test_scores_layout_and_non_guided_mode():
     X = _mean_shift()
     detector = KLCPDDetector(max_epochs=20, random_state=0)
     cps = detector.fit_predict(X)

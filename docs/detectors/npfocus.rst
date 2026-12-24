@@ -52,7 +52,7 @@ channel: raise them with :math:`p`, or let the calibration of
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate (any change in distribution of
   independent points, per channel)
 | **Complexity:** about :math:`O(p M \log n)` time per point on *p*

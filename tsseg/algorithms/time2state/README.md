@@ -1,6 +1,6 @@
 # Time2State
 
-Unsupervised state detection using learned temporal representations. A Causal
+State detection using learned temporal representations. A Causal
 CNN encoder maps sliding windows to an embedding space, then a Dirichlet
 Process Gaussian Mixture Model (DPGMM) clusters the embeddings to produce state
 labels.
@@ -8,7 +8,7 @@ labels.
 ## Key properties
 
 - Type: state detection
-- Unsupervised or semi-supervised (`n_states` is an upper bound for the DPGMM)
+- Non-guided or guided (`n_states` is an upper bound for the DPGMM)
 - Univariate and multivariate
 - Requires PyTorch
 - Each window gets one state, so `window_size` (256 by default) sets the time

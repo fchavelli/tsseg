@@ -12,7 +12,7 @@ change points at 200 and 400), the Dirichlet setup (n=1000, d=20, ten change
 points) and the iris and glass setups, where each class of a classification
 data set is one segment: classes with fewer than delta * n observations are
 discarded, the observations are shuffled within each class and the classes
-concatenated in a random order. ``ChangeForestDetector`` runs unsupervised
+concatenated in a random order. ``ChangeForestDetector`` runs non-guided
 with its defaults (those of the package, delta = 0.01, as in the main
 simulations). The ARI compares the segmentations as clusterings of the time
 points.

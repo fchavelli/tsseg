@@ -11,7 +11,7 @@ score.
 ## Key properties
 
 - Type: change point detection
-- Unsupervised (peaks above `threshold`) or semi-supervised (`n_cps`)
+- Non-guided (peaks above `threshold`) or guided (`n_cps`)
 - Univariate and multivariate
 - Requires PyTorch (`pip install tsseg[torch]`); trains on CPU at every
   `predict`

@@ -8,7 +8,7 @@ activity recognition.
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised (requires `n_segments`)
+- Guided (requires `n_segments`)
 - Univariate and multivariate
 - Combines matrix profile, information gain and semantic density
 

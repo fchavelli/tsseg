@@ -31,7 +31,7 @@ def test_records_have_the_documented_keys():
     for record in list_detectors():
         assert set(record) == set(catalog.DetectorInfo.__annotations__)
         assert record["univariate"] or record["multivariate"]
-        assert record["unsupervised"] or record["guided"], record["name"]
+        assert record["non_guided"] or record["guided"], record["name"]
         assert record["guided"] == bool(record["guided_by"]), record["name"]
         assert record["online"] == (record["online_memory"] is not None)
 
@@ -56,7 +56,7 @@ def test_filters_combine():
     assert len(_names()) == len(tsseg.algorithms.__all__)
     states = _names(detector_type="state_detection")
     assert "TiccDetector" in states and "PeltDetector" not in states
-    assert "DynpDetector" in _names(unsupervised=False, guided=True, online=False)
+    assert "DynpDetector" in _names(non_guided=False, guided=True, online=False)
     assert "PeltDetector" in _names(guided=False)
     assert _names(online=True, detector_type="state_detection") == []
     both = set(_names(online=True)) & set(_names(multivariate=True))

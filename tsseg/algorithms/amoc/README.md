@@ -7,7 +7,7 @@ building block for multi-change detectors such as Binary Segmentation.
 ## Key properties
 
 - Type: change point detection
-- Fully unsupervised (no hyperparameter for the number of segments)
+- Non-guided (no hyperparameter for the number of segments)
 - Detects at most one change point per call
 - Univariate and multivariate
 - O(n d) time and extra memory, for n samples and d channels

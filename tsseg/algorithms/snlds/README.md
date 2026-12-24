@@ -14,7 +14,7 @@ highest posterior probability.
   implementation has not been established.
 
 - Type: state detection
-- Semi-supervised (`n_states` is the number of regimes)
+- Guided (`n_states` is the number of regimes)
 - Univariate and multivariate
 - Requires TensorFlow, TensorFlow Probability and `tf-keras` (`pip install tsseg[snlds]`)
 - Slow: about 0.1 s per gradient step on one CPU thread with the defaults

@@ -15,7 +15,7 @@ start above-threshold runs and therefore lie on this block grid.
 ## Key properties
 
 - Type: change point detection
-- Fully unsupervised (automatic psi selection and adaptive threshold)
+- Non-guided (automatic psi selection and adaptive threshold)
 - Univariate and multivariate
 - Uses sklearn for nearest-neighbour computations
 

@@ -38,7 +38,7 @@ previous change point. Events are final.
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate (shared error variance)
 | **Complexity:** For *R* run lengths under consideration per model
   (``max_run_lengths + 1`` at most), the linear solves per point take

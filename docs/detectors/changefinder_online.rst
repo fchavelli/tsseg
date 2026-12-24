@@ -31,7 +31,7 @@ whole series. A fixed ``threshold`` replaces it.
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate (L2 norm of the channels)
 | **Complexity:** :math:`O(d + k^{3})` time per point, where *k* is the AR
   order; memory :math:`O(k^{2} + T)`

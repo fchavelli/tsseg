@@ -26,7 +26,7 @@ Three strategies handle multivariate inputs:
 - ``"ensembling"`` – runs BEAST per channel and aggregates change points.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised or semi-supervised (``max_cps``)
+| **Mode:** non-guided or guided (``max_cps``)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(d\,n)` per MCMC iteration
 | **Requires:** Rbeast >= 0.1.25 (``pip install tsseg[beast]``)

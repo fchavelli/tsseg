@@ -31,7 +31,7 @@ class LaplacianDetector(BaseSegmenter):
     Parameters
     ----------
     n_states : int or None, default=None
-        Number of states. ``None`` (unsupervised): ``k = round(sqrt(k_L *
+        Number of states. ``None`` (non-guided): ``k = round(sqrt(k_L *
         k_S))``, the geometric mean of the number of Louvain communities of
         the recurrence graph (``k_L``, tends to over-segment) and of the
         ``k`` with the best silhouette in the feature space (``k_S``, tends to
@@ -177,8 +177,8 @@ class LaplacianDetector(BaseSegmenter):
         "fit_is_empty": True,
         "returns_dense": False,
         "detector_type": "state_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
     }
 
     _parameter_schema = {

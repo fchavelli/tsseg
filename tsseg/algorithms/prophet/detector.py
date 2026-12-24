@@ -172,7 +172,7 @@ class ProphetDetector(BaseSegmenter):
     its fitted ``|delta|`` divided by the median ``|delta|`` over the
     candidates (averaged over the channels with ``"ensembling"``). It returns
     the ``n_changepoints`` strongest when this number is given
-    (semi-supervised), otherwise those whose score exceeds
+    (guided), otherwise those whose score exceeds
     ``delta_threshold``, a relative form of TCPDBench's rule [2]_. Two
     returned change points are at least ``tolerance`` apart (non-maximum
     suppression). A piecewise-linear trend cannot jump, so Prophet fits a
@@ -236,8 +236,8 @@ class ProphetDetector(BaseSegmenter):
         "fit_is_empty": False,
         "returns_dense": True,
         "detector_type": "change_point_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
         "python_dependencies": ["prophet"],
     }
 
@@ -263,7 +263,7 @@ class ProphetDetector(BaseSegmenter):
         ),
         "delta_threshold": ParamDef(
             constraint=Interval(float, 0, None, Closed.LEFT),
-            description="Minimum |rate change| of a change point (unsupervised).",
+            description="Minimum |rate change| of a change point (non-guided).",
         ),
         "seasonality": ParamDef(
             constraint=HasType((bool,)),

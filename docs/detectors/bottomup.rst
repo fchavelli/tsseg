@@ -16,7 +16,7 @@ Complexity is :math:`O(n\log n)` where *n* is the number of samples, and the
 algorithm supports any cost function available in the vendored ruptures library.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised or semi-supervised
+| **Mode:** non-guided or guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(n\log n)`
 

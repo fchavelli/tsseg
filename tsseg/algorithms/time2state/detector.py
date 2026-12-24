@@ -24,7 +24,7 @@ def _cuda_available() -> bool:
 
 
 class Time2StateDetector(BaseSegmenter):
-    """Time2State: unsupervised state detection from learned window embeddings.
+    """Time2State: state detection from learned window embeddings.
 
     A causal CNN encoder, trained without labels on the series itself with the
     LSE loss, maps sliding windows to embeddings; a Dirichlet process Gaussian
@@ -141,7 +141,7 @@ class Time2StateDetector(BaseSegmenter):
 
     References
     ----------
-    .. [1] C. Wang, K. Wu, T. Zhou and Z. Cai, "Time2State: An Unsupervised
+    .. [1] C. Wang, K. Wu, T. Zhou and Z. Cai, "Time2State: An Non-guided
        Framework for Inferring the Latent States in Time Series Data",
        Proceedings of the ACM on Management of Data 1(1), 2023 (SIGMOD),
        doi: 10.1145/3588697.
@@ -158,8 +158,8 @@ class Time2StateDetector(BaseSegmenter):
         "python_dependencies": ["torch"],
         "non_deterministic": True,
         "cant_pickle": True,
-        "capability:unsupervised": True,  # n_states is an upper bound
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,  # n_states is an upper bound
+        "capability:guided": True,
     }
 
     _parameter_schema = {

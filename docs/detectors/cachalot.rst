@@ -10,7 +10,7 @@ The total-variation Lasso supplies the candidates; Cachalot names the complete
 three-stage procedure in the 2007 paper.
 
 | **Type:** change point detection
-| **Supervision:** fully unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate method; multivariate input is processed independently
   by channel
 | **Complexity:** :math:`O(n K + K^3)` time and :math:`O(n + K^2)` auxiliary memory per channel

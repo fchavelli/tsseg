@@ -61,7 +61,7 @@ examples of the package's JSS paper (Meier, Kirch and Cho, 2021) it gives
 the printed change points and candidate sets.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate; changes in the mean, independent errors with a
   locally constant variance
 | **Complexity:** :math:`O(n)` per bandwidth pair, :math:`O(\log^2 n)` pairs

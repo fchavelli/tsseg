@@ -16,7 +16,7 @@ indicate change points.
 ### Key properties
 
 - Type: change point detection
-- Unsupervised or semi-supervised (`n_change_points`)
+- Non-guided or guided (`n_change_points`)
 - Univariate and multivariate
 - Detector class: `ClaspDetector` (in `clasp_detector.py`)
 
@@ -31,7 +31,7 @@ state label to each segment.
 ### Key properties
 
 - Type: state detection
-- Unsupervised or semi-supervised
+- Non-guided or guided
 - Univariate and multivariate
 - Detector class: `ClapDetector` (in `clap_detector.py`)
 

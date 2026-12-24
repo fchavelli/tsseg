@@ -42,7 +42,7 @@ from above by :math:`O(h)` (Theorems 4.1 and 4.2).
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate (changes of the linear dynamics:
   frequency, shape, amplitude, level while the lagged window straddles the
   change)
@@ -67,7 +67,7 @@ Parameters
      - ``200``
      - :math:`T_0`, points of the base matrix, rounded down to a multiple of
        the lag. The paper sets it to 0.6 times the mean distance between
-       change points of each dataset, which an unsupervised detector does
+       change points of each dataset, which a non-guided detector does
        not know. Changes less than about ``base_size`` points after a
        detection are not detected.
    * - ``lag``

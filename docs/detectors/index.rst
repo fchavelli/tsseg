@@ -26,9 +26,9 @@ Each detector declares its capabilities through tags, read with
   (aeon's "dense" format), ``False`` when it returns one state label per time
   point
 * ``capability:univariate`` / ``capability:multivariate``
-* ``capability:unsupervised`` – ``True`` when the detector runs without being
+* ``capability:non_guided`` – ``True`` when the detector runs without being
   told the number of change points or states
-* ``capability:semi_supervised`` – ``True`` when that number can be passed to
+* ``capability:guided`` – ``True`` when that number can be passed to
   the constructor (guided mode, e.g. ``n_cps`` or ``n_states``)
 * ``python_dependencies`` – ``None``, or the list of optional modules the
   detector imports (e.g. ``["torch"]``); the detector fails without them
@@ -147,7 +147,7 @@ An online detector (tag ``capability:online``, base class
 * ``reset_stream()`` restarts the stream and keeps the fitted state;
   ``fit`` (warm-up or calibration, empty for ClaSS) also restarts it.
 
-Online detectors take no number of change points (``capability:semi_supervised``
+Online detectors take no number of change points (``capability:guided``
 is ``False``), and the tag ``online:memory`` (``"constant"``, ``"window"`` or
 ``"growing"``) describes how their stream state grows, excluding the
 ``events_`` log, which takes 24 bytes per event, plus at most as much spare
@@ -218,14 +218,12 @@ Conventions
 
 .. note::
 
-   The ``fit`` signature is ``fit(X, y=None)``. For **unsupervised** algorithms
-   ``y`` must be ``None``; passing it is reserved for **semi-supervised** or
-   **supervised** detectors that explicitly support it.
+   The ``fit`` signature is ``fit(X, y=None)``, as in scikit-learn. No detector
+   learns from ``y``: leave it out.
 
-   Parameters that used to be inferred from ``y`` (such as ``n_segments`` or
-   ``n_states``) must now be passed explicitly to the constructor. Their name
-   depends on the detector (``n_cps``, ``n_change_points``, ``n_segments``,
-   ``n_states``, ...): see each detector's page, or let
+   In guided mode, the number of change points or states goes to the
+   constructor. The name of the parameter depends on the detector (``n_cps``,
+   ``n_change_points``, ``n_segments``, ``n_states``, ...): see each detector's page, or let
    :func:`tsseg.algorithms.utils.set_supervision` set the ones a detector takes,
    from a count or from state labels:
 

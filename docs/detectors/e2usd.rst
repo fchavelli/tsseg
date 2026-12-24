@@ -6,7 +6,7 @@ E2USD – Efficient-yet-Effective Unsupervised State Detection.
 Description
 -----------
 
-E2USD combines two key ideas for scalable, accurate unsupervised state detection
+E2USD combines two key ideas for scalable, accurate state detection
 in multivariate time series:
 
 1. **DDEM** (Decomposed Dual-view Embedding Module) – a lightweight encoder
@@ -30,7 +30,7 @@ lie inside a single segment, and the adjusted Rand index is 0.45 with
 segments are ten times longer.
 
 | **Type:** state detection
-| **Supervision:** unsupervised or semi-supervised
+| **Mode:** non-guided or guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(d\,n\,\ell\log\ell)` per pass over the sliding
   windows, where :math:`\ell` is ``window_size``

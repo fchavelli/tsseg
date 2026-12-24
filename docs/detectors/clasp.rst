@@ -16,7 +16,7 @@ distributional assumptions.
 
 ClaSP runs in two modes:
 
-- **Unsupervised** (``n_segments="learn"``, the default): the number of
+- **Non-guided** (``n_segments="learn"``, the default): the number of
   segments is learned, and each change point must pass the ``validation``
   test.
 - **Guided**: provide ``n_segments`` or ``n_change_points``. The count is
@@ -28,7 +28,7 @@ The state detector :doc:`CLaP <clap>` starts from the change points of ClaSP
 and shares its core routines.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised or semi-supervised
+| **Mode:** non-guided or guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(K\,d\,n^{2})`, where *K* is the number of change
   points
@@ -102,7 +102,7 @@ Usage
 
    from tsseg.algorithms import ClaspDetector
 
-   # Unsupervised: the number of change points is learned
+   # Non-guided: the number of change points is learned
    cps = ClaspDetector().fit_predict(X)  # change point indices
 
    # Guided: three change points

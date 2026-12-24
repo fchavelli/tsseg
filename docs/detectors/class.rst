@@ -29,7 +29,7 @@ ClaSS is the first online detector of tsseg: see
 :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate (one ClaSS per channel, merged)
 | **Complexity:** :math:`O(k\,d)` per point and channel, where *d* is the sliding window
   size; memory :math:`O(k\,d)`
