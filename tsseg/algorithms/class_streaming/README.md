@@ -9,7 +9,7 @@ significant.
 
 - Type: change point detection, online (`capability:online`, `update` API of
   `tsseg.algorithms.base_online.BaseOnlineSegmenter`)
-- Unsupervised; univariate
+- Non-guided; univariate
 - Detector class: `ClaSSDetector` (in `detector.py`)
 
 ## Origin

@@ -15,7 +15,7 @@ detectors without a seed parameter do not depend on earlier tests. The
 previous RNG state is restored afterward, including on a quality failure.
 Each detector runs in guided mode when it has one (the true count is passed
 to the constructor, so what is tested is where the change points or states
-fall), unsupervised otherwise.
+fall), non-guided otherwise.
 
 - Change point detectors: F1 score of at least 0.75 with a margin of 50
   points (5 % of the series), that is both change points found with at most
@@ -61,7 +61,7 @@ AT_MOST_ONE_CHANGE_POINT = {"AmocDetector"}
 KNOWN_FAILURES: dict[str, str] = {
     # --- change point detectors ----------------------------------------
     "ChangeFinderDetector": (
-        "[144, 306] guided; [306] unsupervised: the AR model predicts the "
+        "[144, 306] guided; [306] non-guided: the AR model predicts the "
         "change at 700, which leaves no peak near it"
     ),
     "ChangeFinderOnlineDetector": (
@@ -79,7 +79,7 @@ KNOWN_FAILURES: dict[str, str] = {
         "([273, 679] with distance='euclidean_distance')"
     ),
     "TrendFilteringDetector": (
-        "unsupervised, default penalty=1.0: 83 kinks of the fitted slope, "
+        "non-guided, default penalty=1.0: 83 kinks of the fitted slope, "
         "F1 0.05: a mean shift between two flat segments reads as a ramp of "
         "noise kinks that the l1 trend filter does not isolate (10 to 300 "
         "scattered kinks from penalty 10 to 300 on the easy series)"
@@ -96,7 +96,7 @@ KNOWN_FAILURES: dict[str, str] = {
         "z-normalised windows of white noise hide mean shifts"
     ),
     "FLUSSDetector": (
-        "[485, 739] guided; none unsupervised (threshold 0.5): on z-normalized "
+        "[485, 739] guided; none non-guided (threshold 0.5): on z-normalized "
         "windows of white noise the mean shifts do not show, the corrected arc "
         "curve stays above 0.95 ([293, 692] guided with normalize=False)"
     ),
@@ -108,12 +108,12 @@ KNOWN_FAILURES: dict[str, str] = {
         "data-driven threshold"
     ),
     "ProphetDetector": (
-        "[288, 308] guided; 14 change points unsupervised: the trend fits the "
+        "[288, 308] guided; 14 change points non-guided: the trend fits the "
         "shift at 300 as a ramp wider than tolerance (two change points), and "
         "the shift at 700 scores at the level of the noise"
     ),
     "TGLADDetector": (
-        "unsupervised, every window that has a score, with the suite's "
+        "non-guided, every window that has a score, with the suite's "
         "windows and with the defaults ([128, 256, 384]): the summary of a "
         "univariate window is the precision of its min-max scaled channel, "
         "which varies from window to window by far more than threshold, and "
@@ -124,10 +124,10 @@ KNOWN_FAILURES: dict[str, str] = {
     "ClapDetector": (
         "ARI 0.26 (2 states) guided, ClaSP's change points [206, 637]: "
         "z-normalised windows miss mean shifts in noise (0.86, 3 states, with "
-        "distance='euclidean_distance'); a single state unsupervised"
+        "distance='euclidean_distance'); a single state non-guided"
     ),
     "E2USDDetector": (
-        "ARI 0.45 (3 states) guided; 0.42 (6 states) unsupervised: each window "
+        "ARI 0.45 (3 states) guided; 0.42 (6 states) non-guided: each window "
         "gets one state, 5 of the 15 windows of the default 256 points lie "
         "inside a single segment, and windows that straddle a change point are "
         "not embedded next to the segment that covers most of them (0.96 if "
@@ -156,7 +156,7 @@ KNOWN_FAILURES: dict[str, str] = {
         "ones"
     ),
     "Time2StateDetector": (
-        "ARI 0.22 (3 states) guided; 0.37 (4 states) unsupervised: each window "
+        "ARI 0.22 (3 states) guided; 0.37 (4 states) non-guided: each window "
         "gets one state, 5 of the 15 windows of the default 256 points lie "
         "inside a single segment, and windows that straddle a change point are "
         "not embedded next to the segment that covers most of them (0.96 if "
@@ -238,7 +238,7 @@ def test_detects_the_easy_segmentation(algorithm, synthetic_data, request):
 
     X, y = data["X"], data["y"]
     guided = ovr.semi_supervised or detector.get_tag(
-        "capability:semi_supervised", raise_error=False, tag_value_default=False
+        "capability:guided", raise_error=False, tag_value_default=False
     )
     if guided:
         apply_supervision(detector, y)
@@ -252,7 +252,7 @@ def test_detects_the_easy_segmentation(algorithm, synthetic_data, request):
         if detector.get_tag("returns_dense")
         else f"states found: {np.unique(result).size}"
     )
-    mode = "guided" if guided else "unsupervised"
+    mode = "guided" if guided else "non-guided"
     assert score >= threshold, (
         f"{name} ({mode}): {metric} = {score:.2f} < {threshold} on the easy "
         f"series ({found}; true change points {data['change_points'].tolist()})"

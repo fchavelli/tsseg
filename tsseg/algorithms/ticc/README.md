@@ -7,8 +7,8 @@ via an EM-like procedure with a temporal consistency penalty.
 ## Key properties
 
 - Type: state detection
-- Unsupervised (`n_states=None`: number of states chosen by BIC, as the paper
-  recommends) or semi-supervised (`n_states` given)
+- Non-guided (`n_states=None`: number of states chosen by BIC, as the paper
+  recommends) or guided (`n_states` given)
 - Multivariate (models temporal cross-covariance structure)
 - `predict` returns the labels computed during `fit` on the series given to
   `fit`, and labels another series with a new fit, with a warning

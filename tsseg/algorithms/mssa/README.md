@@ -7,7 +7,7 @@ subspace of a base matrix of past data.
 ## Key properties
 
 - Type: change point detection, online (`update` API)
-- Unsupervised (CUSUM threshold, no number of change points)
+- Non-guided (CUSUM threshold, no number of change points)
 - Univariate and multivariate (stacked Page matrix, one subspace shared by
   the channels)
 - Detects changes of the linear dynamics (frequency, shape, amplitude)

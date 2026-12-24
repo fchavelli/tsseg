@@ -137,8 +137,8 @@ class SNLDSDetector(BaseSegmenter):
         # n_states is the number of regimes of the model, not an upper bound (the
         # optional cross-entropy regulariser pushes the posterior to use all of
         # them).
-        "capability:unsupervised": False,
-        "capability:semi_supervised": True,
+        "capability:non_guided": False,
+        "capability:guided": True,
         "python_dependencies": ["tensorflow", "tensorflow_probability", "tf_keras"],
         # set to True by __init__ when random_state is None
         "non_deterministic": False,

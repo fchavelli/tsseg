@@ -486,8 +486,8 @@ class GreedyGaussianDetector(BaseSegmenter):
         "returns_dense": True,
         "fit_is_empty": False,
         "detector_type": "change_point_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
     }
 
     _parameter_schema = {

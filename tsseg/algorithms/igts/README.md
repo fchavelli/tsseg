@@ -7,7 +7,7 @@ histogram of discretised values.
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised (`k_max`) or unsupervised with the default fixed budget of
+- Guided (`k_max`) or non-guided with the default fixed budget of
   10 change points; the count is not estimated automatically
 - Univariate and multivariate
 - Uses cumulative-sum optimisation (Eq. 5-6) for O(m) segment entropy

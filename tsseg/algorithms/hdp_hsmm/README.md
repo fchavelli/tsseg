@@ -7,7 +7,7 @@ shifted Poisson durations. The number of states is inferred up to `n_max_states`
 ## Key properties
 
 - Type: state detection
-- Fully unsupervised (non-parametric; infers number of states)
+- Non-guided (non-parametric; infers number of states)
 - Univariate and multivariate
 - NumPy/SciPy; numba (`tsseg[accelerators]`) compiles the forward messages
 

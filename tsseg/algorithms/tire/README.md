@@ -9,7 +9,7 @@ autocorrelation and frequency spectrum.
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised (`n_segments`) or unsupervised (prominence-based peak selection)
+- Guided (`n_segments`) or non-guided (prominence-based peak selection)
 - Univariate and multivariate
 - Requires PyTorch
 - Domains: TD (time), FD (frequency) or both

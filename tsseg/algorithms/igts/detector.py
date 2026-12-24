@@ -213,7 +213,7 @@ class _IGTS:
     """
     Information Gain based Temporal Segmentation (GTS).
 
-    GTS is an unsupervised method for segmenting multivariate time series
+    GTS is a method for segmenting multivariate time series
     into non-overlapping segments by locating change points that for which
     the information gain is maximized.
 
@@ -451,7 +451,7 @@ class _IGTS:
 class InformationGainDetector(BaseSegmenter):
     """Information Gain based Temporal Segmentation (IGTS) Estimator.
 
-    IGTS is an unsupervised method for segmenting time series into
+    IGTS is a method for segmenting time series into
     non-overlapping segments by locating change points that maximise the
     information gain.
 
@@ -523,8 +523,8 @@ class InformationGainDetector(BaseSegmenter):
         "returns_dense": True,
         "fit_is_empty": False,
         "detector_type": "change_point_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
     }
 
     _parameter_schema = {

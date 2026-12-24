@@ -86,7 +86,7 @@ def test_minimum_distance():
 
 
 @pytest.mark.slow
-def test_unsupervised_threshold():
+def test_non_guided_threshold():
     det = ProphetDetector()
     pred = det.fit_predict(_steps())
     assert 0 < len(pred) < det.n_candidates

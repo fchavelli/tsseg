@@ -42,7 +42,7 @@ def test_guided_random_accepts_maximum_change_point_count(n_samples):
     assert detector.n_change_points_drawn_ == n_samples - 1
 
 
-def test_unsupervised_random_accepts_one_sample():
+def test_non_guided_random_accepts_one_sample():
     detector = RandomDetector(random_state=0)
 
     labels = detector.fit_predict(np.zeros(1))

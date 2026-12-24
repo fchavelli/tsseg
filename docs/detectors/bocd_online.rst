@@ -32,7 +32,7 @@ point).
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate (independent channels)
 | **Complexity:** :math:`O(R\,d)` time and memory per point, where *R* is the
   number of run lengths kept (:math:`t + 2` without pruning; of the order of

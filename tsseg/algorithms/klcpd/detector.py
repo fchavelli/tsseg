@@ -64,7 +64,7 @@ class KLCPDDetector(BaseSegmenter):
         peaks of the score at least ``min_distance`` apart, or fewer if the
         score has fewer peaks. ``None`` keeps the peaks above ``threshold``.
     threshold : float, default=5.0
-        Unsupervised mode: a peak is kept when its score exceeds the median of
+        Non-guided mode: a peak is kept when its score exceeds the median of
         the score by ``threshold`` robust standard deviations (1.4826 times
         the median absolute deviation). Not from the paper, which evaluates
         the score over all thresholds (ROC curves); see Notes.
@@ -164,8 +164,8 @@ class KLCPDDetector(BaseSegmenter):
         "returns_dense": True,
         "python_dependencies": ["torch"],
         "detector_type": "change_point_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
     }
 
     _parameter_schema = {

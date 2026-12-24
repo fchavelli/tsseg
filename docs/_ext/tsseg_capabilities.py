@@ -8,7 +8,7 @@ detector selection guide. Its argument names the table:
 * ``online``: online (streaming) detectors;
 * ``sd``: state detectors.
 
-What a detector accepts (channels, unsupervised or guided mode and the
+What a detector accepts (channels, non-guided or guided mode and the
 constructor parameter that guides it, online memory, optional extra) comes from
 ``tsseg.list_detectors``, so the tables follow the code.
 Display names, pages and time complexities come from the taxonomy
@@ -156,7 +156,7 @@ def collect(
                 "cls": name,
                 "page": spec["page"],
                 "channels": _channels(info),
-                "unsup": "yes" if info["unsupervised"] else "no",
+                "unsup": "yes" if info["non_guided"] else "no",
                 "guided": _guided_by(info),
                 "memory": info["online_memory"] or "–",
                 "install": _install(info),
@@ -179,7 +179,7 @@ def table_rst(table: str, rows: list[dict], deprecated: list[str]) -> str:
         header = ["Detector", "Class", "Channels", "Memory", "Install", "Time"]
         keys = ["channels", "memory", "install", "time"]
     else:
-        header = ["Detector", "Class", "Channels", "Unsupervised", "Guided by"]
+        header = ["Detector", "Class", "Channels", "Non-guided", "Guided by"]
         header += ["Install", "Time", "TSB-SEG"]
         keys = ["channels", "unsup", "guided", "install", "time", "bench"]
     lines = [

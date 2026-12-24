@@ -25,7 +25,7 @@ class DynpDetector(BaseSegmenter):
 
     Returns the ``n_cps`` change points that minimise the sum of the segment
     costs, over the candidates allowed by ``min_size`` and ``jump``. The number
-    of change points must be known: the detector is semi-supervised only.
+    of change points must be known: the detector is guided only.
 
     Parameters
     ----------
@@ -64,8 +64,8 @@ class DynpDetector(BaseSegmenter):
         "fit_is_empty": False,
         "returns_dense": True,
         "detector_type": "change_point_detection",
-        "capability:unsupervised": False,
-        "capability:semi_supervised": True,
+        "capability:non_guided": False,
+        "capability:guided": True,
     }
 
     _parameter_schema = {
@@ -152,7 +152,7 @@ class DynpDetector(BaseSegmenter):
         super().__init__(axis=axis)
 
         # if self.n_cps is not None:
-        #     self._tags_dynamic["capability:unsupervised"] = True
+        #     self._tags_dynamic["capability:non_guided"] = True
 
     def _ensure_2d(self, X: np.ndarray) -> np.ndarray:
         X = np.asarray(X, dtype=float)

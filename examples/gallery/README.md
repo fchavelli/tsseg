@@ -14,7 +14,7 @@ section of the documentation.
 | `mocap` | Can a state detector recognise recurring human activities? | TICC (4 states given) | Activity labels |
 | `electricity` | Does Britain's generation mix return to an earlier state? | CLaP | Carbon intensity, weather |
 | `speakers` | Can a returning voice be recognised? | TICC (3 states given) | Speaker names |
-| `sleep` | Do unsupervised states match expert sleep stages? | HDP-HSMM | Expert hypnogram |
+| `sleep` | Do the detected states match expert sleep stages? | HDP-HSMM | Expert hypnogram |
 
 ```sh
 python -m pip install -e '.[aeon,accelerators,plot]'

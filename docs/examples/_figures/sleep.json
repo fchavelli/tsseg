@@ -1,6 +1,6 @@
 {
   "slug": "sleep",
-  "title": "Unsupervised states compared with expert sleep stages",
+  "title": "Detected states compared with expert sleep stages",
   "features": [
     "ch0_delta",
     "ch0_theta",

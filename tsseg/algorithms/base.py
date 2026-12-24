@@ -61,6 +61,7 @@ help diagnose future divergence.
 
 from __future__ import annotations
 
+import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from copy import deepcopy
@@ -126,6 +127,31 @@ def _clone_parameter(value: Any) -> Any:
 # ---------------------------------------------------------------------------
 
 
+# Former tag name -> current one. The former names are accepted in ``_tags`` and
+# ``set_tags``, and give a FutureWarning in ``get_tag`` and ``get_class_tag``.
+_RENAMED_TAGS = {
+    "capability:unsupervised": "capability:non_guided",
+    "capability:semi_supervised": "capability:guided",
+}
+
+
+def _with_current_names(tags: dict[str, Any]) -> dict[str, Any]:
+    return {_RENAMED_TAGS.get(name, name): value for name, value in tags.items()}
+
+
+def _current_name(tag_name: str) -> str:
+    if tag_name not in _RENAMED_TAGS:
+        return tag_name
+    current = _RENAMED_TAGS[tag_name]
+    warnings.warn(
+        f"the tag {tag_name!r} is renamed {current!r}; the former name will be "
+        "removed in a future release",
+        FutureWarning,
+        stacklevel=3,
+    )
+    return current
+
+
 class BaseAeonEstimator(BaseEstimator, ABC):
     """Minimal clone/reset/tag functionality matching aeon's BaseAeonEstimator."""
 
@@ -156,7 +182,7 @@ class BaseAeonEstimator(BaseEstimator, ABC):
         collected: dict[str, Any] = {}
         for parent in reversed(cls.__mro__[:-2]):
             if hasattr(parent, "_tags"):
-                collected.update(parent._tags)
+                collected.update(_with_current_names(parent._tags))
         return deepcopy(collected)
 
     @classmethod
@@ -168,6 +194,7 @@ class BaseAeonEstimator(BaseEstimator, ABC):
     ) -> Any:
         """Return a tag value declared on the class hierarchy."""
 
+        tag_name = _current_name(tag_name)
         tags = cls.get_class_tags()
         if tag_name in tags:
             return tags[tag_name]
@@ -190,6 +217,7 @@ class BaseAeonEstimator(BaseEstimator, ABC):
     ) -> Any:
         """Return a single tag value, including dynamic overrides."""
 
+        tag_name = _current_name(tag_name)
         tags = self.get_tags()
         if tag_name in tags:
             return tags[tag_name]
@@ -200,7 +228,7 @@ class BaseAeonEstimator(BaseEstimator, ABC):
     def set_tags(self: _EstimatorT, **tag_dict: Any) -> _EstimatorT:
         """Set dynamic tags and return ``self`` for chaining."""
 
-        self._tags_dynamic.update(deepcopy(tag_dict))
+        self._tags_dynamic.update(_with_current_names(deepcopy(tag_dict)))
         return self
 
     # ------------------------------------------------------------------

@@ -250,7 +250,7 @@ class BaseOnlineSegmenter(BaseSegmenter):
     from the start of the stream.
 
     Online detectors take no number of change points (``n_cps`` has no meaning
-    on an unbounded stream): the tag ``capability:semi_supervised`` is
+    on an unbounded stream): the tag ``capability:guided`` is
     ``False``. The tag ``online:memory`` declares how the stream state grows
     with the number of points ingested: ``"constant"``, ``"window"`` (bounded
     by a sliding window) or ``"growing"``.
@@ -275,8 +275,8 @@ class BaseOnlineSegmenter(BaseSegmenter):
         "fit_is_empty": True,
         "returns_dense": True,
         "detector_type": "change_point_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": False,
+        "capability:non_guided": True,
+        "capability:guided": False,
     }
 
     #: Attributes that hold the stream state of a subclass, discarded by

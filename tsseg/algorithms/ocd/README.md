@@ -7,7 +7,7 @@ scales in each coordinate, aggregated across scales and coordinates.
 ## Key properties
 
 - Type: change point detection, online (`update` API)
-- Unsupervised (Monte Carlo thresholds for a target patience, no number of
+- Non-guided (Monte Carlo thresholds for a target patience, no number of
   change points)
 - Univariate and multivariate (designed for many channels; a univariate
   stream uses the diagonal statistic only)

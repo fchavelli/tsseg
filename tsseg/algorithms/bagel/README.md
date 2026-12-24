@@ -8,7 +8,7 @@ particles obtained by merging neighbouring change candidates.
 ## Key properties
 
 - Type: change point detection, online (`update` API)
-- Unsupervised (detection threshold, no number of change points)
+- Non-guided (detection threshold, no number of change points)
 - Univariate; Gaussian noise of unknown (default) or known variance
 - Models: change in mean (`model="mean"`), change in level and slope
   (`model="slope"`)

@@ -30,7 +30,7 @@ constant series gets a change point at every time point), and a single
 remaining cluster that wraps around the end of the series has no change point.
 
 | **Type:** change point detection
-| **Supervision:** fully unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(n^{2})`
 | **Requires:** numba

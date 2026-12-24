@@ -12,7 +12,7 @@ starting at it.
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised (`n_cps`) or unsupervised (`pen` or `epsilon`)
+- Guided (`n_cps`) or non-guided (`pen` or `epsilon`)
 - Supports multiple cost models: L2, L1, RBF, linear, normal, cosine
 - Univariate and multivariate
 

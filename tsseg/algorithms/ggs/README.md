@@ -7,7 +7,7 @@ them with a local search.
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised (`k_max`, an upper bound on change points)
+- Guided (`k_max`, an upper bound on change points)
 - Multivariate (models full covariance structure)
 - Greedy with optional refinement
 

@@ -7,7 +7,7 @@ the repeated sections of songs, applied to frames of a time series.
 ## Key properties
 
 - Type: state detection
-- Unsupervised (`n_states=None`) or guided (`n_states`)
+- Non-guided (`n_states=None`) or guided (`n_states`)
 - Univariate and multivariate (frame features of the channels concatenated)
 - Cost: `O(N^2 d w + N^3)` time and `O(N^2)` memory for `N ≈ n / step`
   frames (dense graph and eigensolver); about 16 s and 0.9 GB for 56,000
@@ -46,7 +46,7 @@ the repeated sections of songs, applied to frames of a time series.
   fallback to other LAPACK drivers. Frame features are log-magnitude spectra
   per channel (or raw windows) instead of beat-synchronous constant-Q and
   MFCC features; per-channel standardisation; fixed step in points, no cap on
-  the number of frames. Unsupervised: `k = round(sqrt(k_L * k_S))`, Louvain
+  the number of frames. Non-guided: `k = round(sqrt(k_L * k_S))`, Louvain
   communities of the recurrence graph (`2 ceil(sqrt(N))` neighbours, no
   diagonal filter, no path edges) and best cosine silhouette in feature
   space, selected on held-out TSB-SEG series (the paper's selector, Sec. 3.3,

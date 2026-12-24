@@ -23,7 +23,7 @@ of change points is given (the first ``n_cps`` kept), and the centres below
 the similarity threshold otherwise.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised or semi-supervised
+| **Mode:** non-guided or guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(n\,\ell\,F\,(d + F + \ell)/s)` per training epoch,
   where :math:`\ell` is ``window_size``, *s* ``stride`` and *F* ``nb_filters``

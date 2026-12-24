@@ -155,8 +155,8 @@ class TiccDetector(BaseSegmenter):
         "detector_type": "state_detection",
         "fit_is_empty": False,
         "returns_dense": False,
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
     }
 
     _parameter_schema = {

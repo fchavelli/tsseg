@@ -62,8 +62,8 @@ class EspressoDetector(BaseSegmenter):
         "fit_is_empty": False,
         "returns_dense": True,
         "detector_type": "change_point_detection",
-        "capability:unsupervised": False,
-        "capability:semi_supervised": True,
+        "capability:non_guided": False,
+        "capability:guided": True,
     }
 
     _parameter_schema = {
@@ -127,8 +127,7 @@ class EspressoDetector(BaseSegmenter):
     def _fit(self, X, y=None):
         if self.n_segments is None:
             raise ValueError(
-                "For semi-supervised fitting, `n_segments` must be provided "
-                "at initialization."
+                "For guided fitting, `n_segments` must be provided at initialization."
             )
         if self.n_segments < 2:
             # Nothing to fit when the ground truth indicates a single segment.

@@ -27,7 +27,7 @@ iterations from 10 random starts, against ``n_iter=1000`` and
 ``n_replicas=1`` by default.
 
 | **Type:** state detection
-| **Supervision:** semi-supervised (``K_states`` required)
+| **Mode:** guided (``K_states`` required)
 | **Scope:** multivariate (uses nearest-neighbour distances)
 | **Complexity:** :math:`O(d\,n^{2})` time and :math:`O(n^{2})` memory for the
   neighbourhood graph, then :math:`O(K\,q\,n)` per Gibbs iteration, where *K*
