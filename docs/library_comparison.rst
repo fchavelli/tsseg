@@ -107,7 +107,7 @@ Processor time of one call, after the first one, on one core:
 * ClaSP, CLaP, FLUSS, GGS and ClaSS take about the same time as in the library they come
   from.
 * **The first call is slower.** Numba compiles the code the first time a method is used:
-  3 to 9 seconds for PELT, DynP, BinSeg, BottomUp and Window, import included. In later
+  3 to 5 seconds for PELT, DynP, BinSeg, BottomUp and Window, import included. In later
   sessions, the first call takes about 0.2 seconds. ClaSP, CLaP and FLUSS compile again
   in each session, for 15 to 25 seconds, in the other libraries too.
 * tsseg takes about one second to import, ruptures half as long.
@@ -138,10 +138,10 @@ How it was measured
 -------------------
 
 Simulated series, one core of an Intel Xeon Gold 5218, on a machine used for nothing
-else, Python 3.12, one thread. Each time is a median over three new processes. The
-settings make the libraries solve the same problem. For IGTS, aeon receives the series
-already scaled, with the extra channels that tsseg builds itself. This page says nothing
-about which method finds the best change
+else, Python 3.12, one thread. Each time is a median over three new processes, except the
+first use of a method, measured once. The settings make the libraries solve the same
+problem. For IGTS, aeon receives the series already scaled, with the extra channels that
+tsseg builds itself. This page says nothing about which method finds the best change
 points: for that, see `TSB-SEG <https://github.com/fchavelli/TSB-SEG>`_.
 
 The programs, versions and measurements are in

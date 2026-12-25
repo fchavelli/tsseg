@@ -1,16 +1,16 @@
 Task,Points × channels,tsseg,Other libraries
-"PELT, L2","1,000 × 1",8.9 ms,"ruptures 1.5 s, ruptures (C kernel) 1.1 ms, skchange 30 ms"
-"PELT, L2","1,000 × 3",8.9 ms,"ruptures 1.9 s, ruptures (C kernel) 1.2 ms, skchange 35 ms"
+"PELT, L2","1,000 × 1",8.5 ms,"ruptures 1.4 s, ruptures (C kernel) 1 ms, skchange 28 ms"
+"PELT, L2","1,000 × 3",8.9 ms,"ruptures 1.8 s, ruptures (C kernel) 1.2 ms, skchange 33 ms"
 "PELT, RBF","1,000 × 3",3.5 ms,"ruptures 1.2 s, ruptures (C kernel) 2.2 ms"
-"DynP, L2",500 × 3,16 ms,"ruptures 3.5 s, ruptures (C kernel) 2 ms"
-"BinSeg, L2","5,000 × 1",3.9 ms,"aeon 740 ms, ruptures 750 ms"
-"BottomUp, L2","5,000 × 3",26 ms,ruptures 72 ms
-"Window, L2","5,000 × 3",4.8 ms,ruptures 56 ms
+"DynP, L2",500 × 3,16 ms,"ruptures 3.6 s, ruptures (C kernel) 2 ms"
+"BinSeg, L2","5,000 × 1",4 ms,"aeon 740 ms, ruptures 720 ms"
+"BottomUp, L2","5,000 × 3",26 ms,ruptures 74 ms
+"Window, L2","5,000 × 3",4.9 ms,ruptures 55 ms
 ClaSP,"4,000 × 1",1.4 s,claspy 1.4 s
 CLaP,"4,000 × 1",7.4 s,claspy 7.4 s
-FLUSS,"4,000 × 1",1.1 s,"aeon 1.1 s, stumpy 1.1 s"
-E-Agglo,400 × 3,22 ms,aeon 200 ms
-GGS,600 × 3,320 ms,aeon 350 ms
-IGTS,"1,000 × 3",1.7 ms,aeon 89 ms
+FLUSS,"4,000 × 1",1.2 s,"aeon 1.1 s, stumpy 1.1 s"
+E-Agglo,400 × 3,22 ms,aeon 190 ms
+GGS,600 × 3,310 ms,aeon 360 ms
+IGTS,"1,000 × 3",1.8 ms,aeon 88 ms
 changeforest,500 × 3,38 ms,changeforest 37 ms
 ClaSS (online),"6,000 × 1",1.3 s,claspy 1.3 s
