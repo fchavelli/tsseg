@@ -296,8 +296,12 @@ Documentation
 * The README and the guides recommend ``pip install "tsseg[accelerators]"``.
   Without Numba, the Gaussian HMM example of :doc:`guides/getting-started`
   takes more than a minute instead of a few seconds, with the same result.
+* The code that ``E2USDDetector`` adapts is now under the MIT license: its authors added
+  one to their repository. The license files of ``E2USDDetector`` and
+  ``Time2StateDetector`` also name the origin of their training loop, the code of
+  Franceschi et al. (Apache License 2.0). The code of both detectors is unchanged.
 * Each source file names its license in an SPDX line, except the files of AutoPlait,
-  E2USD, ESPRESSO, TIRE and TS-CP², whose authors publish no license. A test
+  ESPRESSO, TIRE and TS-CP², whose authors publish no license. A test
   refuses new files without this line. See :ref:`license-of-each-file`.
 
 0.5.3 (2026-12-22)

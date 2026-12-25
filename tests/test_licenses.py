@@ -39,15 +39,22 @@ MIT_PERMISSION = (
 # the copyright line of the Apache ``NOTICE`` and the MIT copyright lines that
 # the ``LICENSE`` of the directory must keep.
 BORROWED_CODE = {
-    # Causal CNN encoder and Dataset of Franceschi et al. (2019); Chomp1d and
-    # CausalConvolutionBlock partly from locuslab/TCN.
+    # Causal CNN encoder, Dataset and training loop of Franceschi et al. (2019);
+    # Chomp1d and CausalConvolutionBlock partly from locuslab/TCN.
     "time2state": (
         FRANCESCHI_NOTICE,
         ["Copyright (c) 2022 Chengyu Wang", "Copyright (c) 2018 CMU Locus Lab"],
     ),
-    # Dataset of Franceschi et al. (2019); moving_avg and series_decomp from
-    # thuml/Autoformer. The rest of the directory has no published license.
-    "e2usd": (FRANCESCHI_NOTICE, ["Copyright (c) 2021 THUML @ Tsinghua University"]),
+    # Dataset and training loop of Franceschi et al. (2019); moving_avg and
+    # series_decomp from thuml/Autoformer. The license of E2Usd has two holders.
+    "e2usd": (
+        FRANCESCHI_NOTICE,
+        [
+            "Copyright (c) 2023-2026 E2Usd contributors\n"
+            "Copyright (c) 2022 Chengyu Wang",
+            "Copyright (c) 2021 THUML @ Tsinghua University",
+        ],
+    ),
 }
 
 AEON_COPIES = sorted(

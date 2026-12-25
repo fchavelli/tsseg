@@ -115,15 +115,14 @@ Usage
    detector = E2USDDetector(window_size=256, n_states=10, nb_steps=20)
    states = detector.fit_predict(X)
 
-**Implementation:** Adapted from `AI4CTS/E2Usd <https://github.com/AI4CTS/E2Usd>`_.
-No licence found in original repository. Two parts come from projects with a
-published licence: the ``Dataset`` class from the code of Franceschi et al.
-(2019), `White-Link/UnsupervisedScalableRepresentationLearningTimeSeries
+**Implementation:** Adapted from `AI4CTS/E2Usd <https://github.com/AI4CTS/E2Usd>`_,
+MIT licence. Two parts come from other projects: the ``Dataset`` class and the
+training and encoding loops from the code of Franceschi et al. (2019),
+`White-Link/UnsupervisedScalableRepresentationLearningTimeSeries
 <https://github.com/White-Link/UnsupervisedScalableRepresentationLearningTimeSeries>`_,
 Apache License 2.0, and the ``moving_avg`` and ``series_decomp`` blocks from
 `thuml/Autoformer <https://github.com/thuml/Autoformer>`_, MIT licence. The
-``LICENSE`` file of ``tsseg/algorithms/e2usd`` holds these two licences and
-covers these parts only.
+``LICENSE`` file of ``tsseg/algorithms/e2usd`` holds the three licences.
 
 **Reference:** Lai, Li, Zhang, Zhao, Qian & Jensen (2024), *E2Usd:
 Efficient-yet-effective Unsupervised State Detection for Multivariate Time

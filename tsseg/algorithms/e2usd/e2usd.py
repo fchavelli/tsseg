@@ -1,18 +1,15 @@
-# Taken from: https://github.com/AI4CTS/E2Usd (no licence published).
-# Dataset, moving_avg and series_decomp come from projects under the Apache
-# License 2.0 and the MIT License: see LICENSE in this directory.
-
+# SPDX-License-Identifier: AGPL-3.0-only AND Apache-2.0 AND MIT
 """E2USD encoder, loss and clustering, from the reference implementation.
 
-Taken from https://github.com/AI4CTS/E2Usd, which publishes no licence: the
-modules of its ``E2USD`` package are merged here, unchanged except where a
-docstring or a comment says otherwise. :class:`Dataset` comes from the code
-of Franceschi et al. (2019),
+Taken from https://github.com/AI4CTS/E2Usd (MIT licence): the modules of its
+``E2USD`` package are merged here, unchanged except where a docstring or a
+comment says otherwise. :class:`Dataset` and the training and encoding methods
+of :class:`DDEM` come from the code of Franceschi et al. (2019),
 https://github.com/White-Link/UnsupervisedScalableRepresentationLearningTimeSeries
 (Apache License 2.0), and :class:`moving_avg` and :class:`series_decomp` from
-Autoformer, https://github.com/thuml/Autoformer (MIT licence); their licences,
-the ``NOTICE`` of Franceschi et al. and the changes made to their code are in
-``LICENSE``, in this directory. Public entry point:
+Autoformer, https://github.com/thuml/Autoformer (MIT licence). The three
+licences, the ``NOTICE`` of Franceschi et al. and the changes made to their code
+are in ``LICENSE``, in this directory. Public entry point:
 :class:`tsseg.algorithms.E2USDDetector`, which uses :class:`E2USD_Adaper`,
 :class:`DPGMM` and :class:`E2USD`.
 
@@ -677,6 +674,13 @@ class BasicEncoder:
     def load(self, X):
         """Do nothing."""
         pass
+
+
+# DDEM: adapted, through Time2State and E2Usd, from scikit_wrappers.py of
+# https://github.com/White-Link/UnsupervisedScalableRepresentationLearningTimeSeries
+# Copyright 2019 Jean-Yves Franceschi, Aymeric Dieuleveut, Martin Jaggi,
+# licensed under the Apache License, Version 2.0. Changes, licence and NOTICE:
+# LICENSE in this directory.
 
 
 class DDEM(BasicEncoder):

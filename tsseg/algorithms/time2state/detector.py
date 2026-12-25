@@ -135,13 +135,14 @@ class Time2StateDetector(BaseSegmenter):
 
     The wrapped code is that of the reference implementation
     (https://github.com/Lab-ANT/Time2State, MIT licence), whose causal CNN
-    encoder comes from the code of Franceschi et al. (2019) (Apache License
-    2.0, partly from locuslab/TCN, MIT licence); the ``LICENSE`` file of
-    ``tsseg/algorithms/time2state`` holds the three licences.
+    encoder and training and encoding loops come from the code of Franceschi
+    et al. (2019) (Apache License 2.0, partly from locuslab/TCN, MIT licence);
+    the ``LICENSE`` file of ``tsseg/algorithms/time2state`` holds the three
+    licences.
 
     References
     ----------
-    .. [1] C. Wang, K. Wu, T. Zhou and Z. Cai, "Time2State: An Non-guided
+    .. [1] C. Wang, K. Wu, T. Zhou and Z. Cai, "Time2State: An Unsupervised
        Framework for Inferring the Latent States in Time Series Data",
        Proceedings of the ACM on Management of Data 1(1), 2023 (SIGMOD),
        doi: 10.1145/3588697.

@@ -280,9 +280,9 @@ The code of tsseg is released under the [AGPL-3.0](https://github.com/fchavelli/
 ### Third-party components
 
 Several algorithms and metrics bundle adapted or vendored code. Redistribution
-permission is unverified for AutoPlait, the E2USD-specific code, ESPRESSO, TIRE
-and TS-CP². Their files ship in the wheel with every installation, including
-installations without optional dependencies.
+permission is unverified for AutoPlait, ESPRESSO, TIRE and TS-CP². Their files
+ship in the wheel with every installation, including installations without
+optional dependencies.
 
 <details>
 <summary>Components, licenses and sources</summary>
@@ -308,7 +308,7 @@ installations without optional dependencies.
 | `rulsif/` (port of the authors' MATLAB code) | MIT | [anewgithubname/change_detection](https://github.com/anewgithubname/change_detection) |
 | `snlds/vendor/` | Apache-2.0 | [google-research/snlds](https://github.com/google-research/google-research/tree/master/snlds) |
 | `autoplait/` (translation of the authors' C code) | not specified | [Matsubara et al.](https://www.dm.sanken.osaka-u.ac.jp/~yasuko/software.html) |
-| `e2usd/` | not specified; parts Apache-2.0 and MIT | [AI4CTS/E2Usd](https://github.com/AI4CTS/E2Usd); parts from [White-Link/UnsupervisedScalableRepresentationLearningTimeSeries](https://github.com/White-Link/UnsupervisedScalableRepresentationLearningTimeSeries) and [thuml/Autoformer](https://github.com/thuml/Autoformer) |
+| `e2usd/` | MIT; parts Apache-2.0 and MIT | [AI4CTS/E2Usd](https://github.com/AI4CTS/E2Usd); parts from [White-Link/UnsupervisedScalableRepresentationLearningTimeSeries](https://github.com/White-Link/UnsupervisedScalableRepresentationLearningTimeSeries) and [thuml/Autoformer](https://github.com/thuml/Autoformer) |
 | `espresso/` | not specified | [cruiseresearchgroup/ESPRESSO](https://github.com/cruiseresearchgroup/ESPRESSO) |
 | `ticc/` | BSD-2 | [davidhallac/TICC](https://github.com/davidhallac/TICC) |
 | `time2state/` | MIT; parts Apache-2.0 and MIT | [Lab-ANT/Time2State](https://github.com/Lab-ANT/Time2State); parts from [White-Link/UnsupervisedScalableRepresentationLearningTimeSeries](https://github.com/White-Link/UnsupervisedScalableRepresentationLearningTimeSeries) and [locuslab/TCN](https://github.com/locuslab/TCN) |
@@ -323,9 +323,9 @@ license of cvxgrp/GGS, from which aeon adapted its code), and in the opening
 comment of `tsseg/algorithms/base.py`, whose base classes are adapted from
 aeon. The sources marked *not specified* publish no license. The
 `LICENSE` files of `time2state/` and `e2usd/` also hold the licenses of the parts that these detectors take from other projects (the
-causal CNN encoder and `Dataset` class of Franceschi et al., 2019, partly
+causal CNN encoder, `Dataset` class and training loop of Franceschi et al., 2019, partly
 from locuslab/TCN; the decomposition blocks of Autoformer), with the changes
-made to them; that of `e2usd/` covers these parts only. Rbeast, which `beast/` only wraps, is installed by `tsseg[beast]`;
+made to them. Rbeast, which `beast/` only wraps, is installed by `tsseg[beast]`;
 tsseg follows the license of its R package, GPL (>= 2), although its PyPI
 wheel declares MIT.
 
