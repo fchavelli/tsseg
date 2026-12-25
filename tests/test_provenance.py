@@ -27,6 +27,7 @@ THIRD_PARTY = {
     "tsseg/algorithms/bocpdms": "MIT",
     "tsseg/algorithms/clap": "BSD-3-Clause",
     "tsseg/algorithms/class_streaming": "BSD-3-Clause",
+    "tsseg/algorithms/e2usd": "Apache-2.0 AND MIT",
     "tsseg/algorithms/eagglo": "BSD-3-Clause",
     "tsseg/algorithms/focus": "GPL-3.0-or-later",
     "tsseg/algorithms/ggs": "BSD-2-Clause AND BSD-3-Clause",
@@ -52,7 +53,6 @@ THIRD_PARTY = {
 # received, move the directory to THIRD_PARTY.
 UNLICENSED = {
     "tsseg/algorithms/autoplait",
-    "tsseg/algorithms/e2usd",
     "tsseg/algorithms/espresso",
     "tsseg/algorithms/tire",
     "tsseg/algorithms/tscp2",

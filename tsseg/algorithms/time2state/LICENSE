@@ -31,9 +31,11 @@ The causal CNN encoder of time2state.py (classes Chomp1d, SqueezeChannels,
 CausalConvolutionBlock, CausalCNN and CausalCNNEncoder) and its Dataset class
 are taken from the code of Franceschi, Dieuleveut and Jaggi (2019),
 https://github.com/White-Link/UnsupervisedScalableRepresentationLearningTimeSeries
-(files networks/causal_cnn.py and utils.py), on which Time2State builds. They
-are distributed under the Apache License, Version 2.0, whose text closes this
-file. The NOTICE file of that project reads:
+(files networks/causal_cnn.py and utils.py), on which Time2State builds. The
+CausalConv_LSE class (creation of the network, training loop, embedding of
+windows, set_params) is adapted from the same code (file scikit_wrappers.py).
+They are distributed under the Apache License, Version 2.0, whose text closes
+this file. The NOTICE file of that project reads:
 
     Copyright 2019 Jean-Yves Franceschi, Aymeric Dieuleveut, Martin Jaggi
 
@@ -53,7 +55,8 @@ Changes from the original files: the classes are merged into time2state.py,
 next to the Time2State code; CausalConvolutionBlock calls
 torch.nn.utils.parametrizations.weight_norm instead of
 torch.nn.utils.weight_norm; Dataset calls np.shape instead of numpy.shape;
-docstrings are edited.
+CausalConv_LSE, changed by the authors of Time2State, has no classifier, trains
+with another loss, and embeds windows at a given step; docstrings are edited.
 
 --------------------------------------------------------------------------------
 

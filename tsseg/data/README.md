@@ -50,6 +50,6 @@ The E2USD paper by Lai et al. (2024) also used this dataset under the same proto
 
 1.  **AutoPlait**: Matsubara, Y., Sakurai, Y., and Faloutsos, C. 2014. AutoPlait: Automatic Mining of Co-Evolving Time Sequences. In *Proceedings of the 2014 ACM SIGMOD International Conference on Management of Data* (SIGMOD ’14). Association for Computing Machinery, New York, NY, USA, 193–204. https://doi.org/10.1145/2588555.2588556
 
-2.  **Time2State**: Wang, C., Wu, K., Zhou, T., and Cai, Z. 2023. Time2State: An Unsupervised Framework for Inferring the Latent States in Time Series Data. *Proceedings of the ACM on Management of Data*. 1, 1, Article 1 (May 2023), 18 pages. https://doi.org/10.1145/3589223
+2.  **Time2State**: Wang, C., Wu, K., Zhou, T., and Cai, Z. 2023. Time2State: An Unsupervised Framework for Inferring the Latent States in Time Series Data. *Proceedings of the ACM on Management of Data*. 1, 1, Article 1 (May 2023), 18 pages. https://doi.org/10.1145/3588697
 
-3.  **E2USD**: Lai, Z., Li, H., Zhang, D., Zhao, Y., Qian, W., and Jensen, C. S. 2024. E2Usd: Efficient-yet-effective Unsupervised State Detection for Multivariate Time Series. In *Proceedings of the ACM Web Conference 2024*. Association for Computing Machinery, New York, NY, USA, 3010–3021. https://doi.org/10.1145/3589334.3645620
+3.  **E2USD**: Lai, Z., Li, H., Zhang, D., Zhao, Y., Qian, W., and Jensen, C. S. 2024. E2Usd: Efficient-yet-effective Unsupervised State Detection for Multivariate Time Series. In *Proceedings of the ACM Web Conference 2024*. Association for Computing Machinery, New York, NY, USA, 3010–3021. https://doi.org/10.1145/3589334.3645593

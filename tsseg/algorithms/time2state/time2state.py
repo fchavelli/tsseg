@@ -2,8 +2,9 @@
 """Time2State encoder, loss and clustering, from the reference implementation.
 
 Taken from https://github.com/Lab-ANT/Time2State (MIT licence). The causal
-CNN encoder (:class:`Chomp1d` to :class:`CausalCNNEncoder`) and
-:class:`Dataset` come from the code of Franceschi et al. (2019),
+CNN encoder (:class:`Chomp1d` to :class:`CausalCNNEncoder`), :class:`Dataset`
+and the training and encoding methods of :class:`CausalConv_LSE` come from the
+code of Franceschi et al. (2019),
 https://github.com/White-Link/UnsupervisedScalableRepresentationLearningTimeSeries,
 on which Time2State builds (Apache License 2.0); :class:`Chomp1d` and
 :class:`CausalConvolutionBlock` are there partly taken from
@@ -661,6 +662,13 @@ class BasicEncoder:
 
     def load(self, X):
         """Do nothing (loading is not implemented)."""
+
+
+# CausalConv_LSE: adapted, through Time2State, from scikit_wrappers.py of
+# https://github.com/White-Link/UnsupervisedScalableRepresentationLearningTimeSeries
+# Copyright 2019 Jean-Yves Franceschi, Aymeric Dieuleveut, Martin Jaggi,
+# licensed under the Apache License, Version 2.0. Changes, licence and NOTICE:
+# LICENSE in this directory.
 
 
 class CausalConv_LSE(BasicEncoder):

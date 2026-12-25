@@ -29,8 +29,9 @@ encoder and clustering logic is in `time2state.py`.
 - Licence: MIT (Copyright (c) 2022 Chengyu Wang)
 - Parts from other projects, in `time2state.py`:
   - the causal CNN encoder (`Chomp1d`, `SqueezeChannels`,
-    `CausalConvolutionBlock`, `CausalCNN`, `CausalCNNEncoder`) and `Dataset`:
-    taken from the code of Franceschi et al. (2019),
+    `CausalConvolutionBlock`, `CausalCNN`, `CausalCNNEncoder`), `Dataset` and
+    the training and encoding methods of `CausalConv_LSE`: taken from the code
+    of Franceschi et al. (2019),
     https://github.com/White-Link/UnsupervisedScalableRepresentationLearningTimeSeries,
     on which Time2State builds; Apache License 2.0 (Copyright 2019
     Jean-Yves Franceschi, Aymeric Dieuleveut, Martin Jaggi);

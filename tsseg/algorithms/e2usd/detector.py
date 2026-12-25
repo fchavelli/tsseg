@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only AND Apache-2.0 AND MIT
 """E2USD state detector: a wrapper around the reference implementation."""
 
 import numpy as np
@@ -143,12 +144,11 @@ class E2USDDetector(BaseSegmenter):
     channels as the trained encoder and raises ``ValueError`` otherwise.
 
     The wrapped code is that of the reference implementation
-    (https://github.com/AI4CTS/E2Usd), which publishes no licence. Its
-    ``Dataset`` class comes from the code of Franceschi et al. (2019)
-    (Apache License 2.0) and its ``moving_avg`` and ``series_decomp`` blocks
-    from Autoformer (MIT licence); the ``LICENSE`` file of
-    ``tsseg/algorithms/e2usd`` holds these two licences and covers these
-    parts only.
+    (https://github.com/AI4CTS/E2Usd, MIT licence). Its ``Dataset`` class and
+    its training and encoding loops come from the code of Franceschi et al.
+    (2019) (Apache License 2.0) and its ``moving_avg`` and ``series_decomp``
+    blocks from Autoformer (MIT licence); the ``LICENSE`` file of
+    ``tsseg/algorithms/e2usd`` holds the three licences.
 
     References
     ----------
