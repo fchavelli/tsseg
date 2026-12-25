@@ -11,7 +11,7 @@ an adaptive threshold.
 
 - Paper: N. Keriven, D. Garreau and I. Poli, "NEWMA: a new method for
   scalable model-free online change-point detection", IEEE Transactions on
-  Signal Processing 68:3168-3179, 2020, arXiv:1805.08061 (v4 used).
+  Signal Processing 68:3515-3528, 2020, arXiv:1805.08061 (v4 used).
 - Implementation: reimplemented in tsseg from the paper only (Algorithm 3,
   Sections 3.3, 4 and 5.3). The authors' repository (lightonai/newma) has no
   licence: its code was not consulted nor reused.
@@ -38,7 +38,7 @@ an adaptive threshold.
   author  = {Keriven, Nicolas and Garreau, Damien and Poli, Iacopo},
   journal = {IEEE Transactions on Signal Processing},
   volume  = {68},
-  pages   = {3168--3179},
+  pages   = {3515--3528},
   year    = {2020},
   doi     = {10.1109/TSP.2020.2990597}
 }
