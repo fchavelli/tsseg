@@ -5,7 +5,6 @@ Default settings, one and three channels. The stream arrives one point per call,
 in blocks of 100 points. The first 2,000 points (calibration, compilation) are left out.
 """
 
-import inspect
 import json
 import subprocess
 import sys
@@ -14,8 +13,7 @@ import warnings
 
 import tasks
 
-from tsseg import algorithms
-from tsseg.algorithms.base_online import BaseOnlineSegmenter
+from tsseg import algorithms, list_detectors
 
 WARM_UP = 2000
 
@@ -45,11 +43,7 @@ def measure(name, channels, block, budget):
 
 def main(output, cpu, budget):
     """One new process per detector, number of channels and block size."""
-    names = [
-        name
-        for name, member in inspect.getmembers(algorithms, inspect.isclass)
-        if name in algorithms.__all__ and issubclass(member, BaseOnlineSegmenter)
-    ]
+    names = [record["name"] for record in list_detectors(online=True)]
     with open(output, "w") as sink:
         for name in names:
             for channels, block in ((1, 1), (1, 100), (3, 1), (3, 100)):

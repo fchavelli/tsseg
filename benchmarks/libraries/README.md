@@ -6,7 +6,7 @@ Programs and measurements behind the page
 ```bash
 python -m venv env
 env/bin/pip install -r requirements.txt
-env/bin/pip install "tsseg @ git+https://github.com/fchavelli/tsseg@01f4c41" --no-deps
+env/bin/pip install "tsseg @ git+https://github.com/fchavelli/tsseg@bdd50d4" --no-deps
 cp -r results rerun && rm rerun/*.jsonl
 mkdir cache
 env/bin/python run.py env/bin/python rerun/timings.jsonl cache 2   # about 45 minutes, on core 2
@@ -16,7 +16,7 @@ env/bin/python summarize.py rerun
 ```
 
 `run.py` and `online.py` pin the work to one core with `taskset` (Linux). The published
-results used commit `01f4c41`.
+results used commit `bdd50d4`.
 
 | File | Content |
 |---|---|

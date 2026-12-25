@@ -101,18 +101,19 @@ Processor time of one call, after the first one, on one core:
    :header-rows: 1
    :widths: 18 18 14 50
 
-* With Numba, tsseg is 2 to 500 times faster than the Python classes of ruptures. The C
-  search of ruptures (``KernelCPD``) is faster still for the L2 cost, about 10 times.
+* With Numba, tsseg is 3 to 350 times faster than the Python classes of ruptures. The C
+  search of ruptures (``KernelCPD``) is faster still: about 8 times for the L2 cost, 1.6
+  times for the RBF cost.
 * ClaSP, CLaP, FLUSS, GGS and ClaSS take about the same time as in the library they come
   from.
 * **The first call is slower.** Numba compiles the code the first time a method is used:
-  5 to 13 seconds for PELT, DynP, BinSeg, BottomUp and Window, import included. In later
-  sessions, the first call takes 0.2 to 0.4 seconds. ClaSP, CLaP and FLUSS compile again
+  3 to 5 seconds for PELT, DynP, BinSeg, BottomUp and Window, import included. In later
+  sessions, the first call takes about 0.2 seconds. ClaSP, CLaP and FLUSS compile again
   in each session, for 15 to 25 seconds, in the other libraries too.
-* tsseg takes 1 to 2 seconds to import, ruptures less than one second.
+* tsseg takes about one second to import, ruptures half as long.
 
-tsseg uses about 240 MiB of memory for the searches of ruptures, and ruptures about
-100 MiB. Most of it is Numba, scikit-learn, SciPy and pandas. The other libraries built
+tsseg uses about 190 MiB of memory for the searches of ruptures, and ruptures about
+80 MiB. Most of it is Numba, scikit-learn, SciPy and pandas. The other libraries built
 on them use about as much.
 
 Online detectors
@@ -136,8 +137,9 @@ When to use another library
 How it was measured
 -------------------
 
-Simulated series, one core of an Intel Core Ultra 7 165U, Python 3.12, one thread. Each
-time is a median over three new processes. The settings make the libraries solve the same
+Simulated series, one core of an Intel Xeon Gold 5218, on a machine used for nothing
+else, Python 3.12, one thread. Each time is a median over three new processes, except the
+first use of a method, measured once. The settings make the libraries solve the same
 problem. For IGTS, aeon receives the series already scaled, with the extra channels that
 tsseg builds itself. This page says nothing about which method finds the best change
 points: for that, see `TSB-SEG <https://github.com/fchavelli/TSB-SEG>`_.
