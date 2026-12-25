@@ -263,7 +263,7 @@ class NEWMADetector(BaseOnlineSegmenter):
     ----------
     .. [1] N. Keriven, D. Garreau and I. Poli, "NEWMA: a new method for
        scalable model-free online change-point detection," IEEE Transactions
-       on Signal Processing, vol. 68, pp. 3168-3179, 2020.
+       on Signal Processing, vol. 68, pp. 3515-3528, 2020.
        https://arxiv.org/abs/1805.08061
 
     Examples
