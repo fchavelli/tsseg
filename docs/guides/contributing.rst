@@ -152,9 +152,8 @@ If adding a new algorithm, ensure it passes the common estimator checks (see :do
 Algorithm test suite
 ^^^^^^^^^^^^^^^^^^^^
 
-New and changed integrations follow :doc:`integration_policy`. Record accepted
-variants and remaining work in :doc:`integration_decisions` before describing an
-integration as stable or paper-equivalent.
+:doc:`integration_policy` says what is checked before a detector is accepted.
+If yours differs from its paper, add the choice to :doc:`integration_decisions`.
 
 .. toctree::
    :hidden:
@@ -285,7 +284,7 @@ The generic checks are organised into seven modules:
 
 ``test_guided_no_change_point.py`` – **Guided mode**
     ``apply_supervision`` (in ``conftest.py``) sets the count of every
-    detector tagged ``capability:semi_supervised``, and a guidance without
+    detector tagged ``capability:guided``, and a guidance without
     any change point (``n_cps=0``, ``n_segments=1``, ``n_states=1``) passes
     the parameter validation; the module lists the detectors that still
     refuse it as expected failures.

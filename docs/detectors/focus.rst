@@ -56,7 +56,7 @@ For a non-parametric version (change in distribution, univariate), see
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate (change in mean, Gaussian noise of
   known scale, independent channels)
 | **Complexity:** about :math:`O(\log n)` time per point (univariate) and
@@ -87,10 +87,12 @@ Parameters
        of the package. The package's three-channel example uses 30. See
        :ref:`online-threshold` to set it for a stream.
    * - ``sigma``
-     - float
-     - ``1.0``
-     - Known standard deviation of the noise, the same for every channel;
-       the stream is divided by it.
+     - float or None
+     - ``None``
+     - Standard deviation of the noise, the same for every channel; the stream
+       is divided by it. ``None`` divides each channel by its standard deviation
+       on the ``n_calibration`` first points, held back until then (without
+       calibration, the stream is used as it is).
    * - ``projection_dim``
      - int or None
      - ``None``
@@ -110,6 +112,12 @@ Parameters
      - ``1.5``
      - Multiple of the largest statistic of the calibration period (the
        paper's 1.5 for FOCuS).
+   * - ``raise_after_change``
+     - bool
+     - ``True``
+     - Multiply the threshold by :math:`\log t / \log(t - s)` after a change at
+       :math:`s`. The factor comes from the paper (Section 5), which computes it
+       once per change; here it fades as the segment grows.
    * - ``axis``
      - int
      - ``0``
@@ -141,14 +149,16 @@ Usage
    Y = np.vstack([rng.normal(0, 1, (1000, 3)), rng.normal(1.2, 1, (500, 3))])
    FOCuSDetector(threshold=30.0).fit_predict(Y)
 
-The statistic assumes unit variance after division by ``sigma``: on a stream
-of another scale, set ``sigma`` (for example, the standard deviation of a
-change-free stretch), or the threshold loses its meaning. The level of the
+The statistic assumes unit variance after division by ``sigma``. By default,
+``sigma`` is estimated on the calibration period, so the unit of each channel
+does not matter; a change of level in that period makes the estimate too large.
+Set ``sigma`` when the noise level is known. The level of the
 stream does not matter: each run subtracts its first point before summing,
 which leaves the statistic unchanged and keeps it accurate far from zero.
 
 The statistic looks for a change in the mean only. When the noise level
-changes instead, it raises alarm after alarm: on three channels whose
+changes instead, it raises alarm after alarm, less so with
+``raise_after_change``. With a fixed threshold, on three channels whose
 standard deviation doubles for a third of a 1,024-point stream, a threshold
 of 28 gave about 47 alarms per stream besides the true changes, against
 fewer than 0.1 for a mean shift. :doc:`gridcp` with

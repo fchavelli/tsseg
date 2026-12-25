@@ -271,7 +271,7 @@ class MSSADetector(BaseOnlineSegmenter):
         ``T0``, number of points of the base matrix, rounded down to a
         multiple of the lag (footnote 2 of the paper). The paper sets it to
         0.6 times the mean distance between the change points of each dataset
-        (Appendix D.1), a statistic that an unsupervised detector does not
+        (Appendix D.1), a statistic that a non-guided detector does not
         know: the default suits segments of a few hundred points. A larger
         base estimates the subspace better (Proposition 4.1) but may cover a
         change; changes less than about ``base_size`` points after a
@@ -311,13 +311,13 @@ class MSSADetector(BaseOnlineSegmenter):
         the better one on its real datasets (Section 5, Table 3). If False,
         mSSA (Algorithm 1): the base matrix of the first ``base_size`` points
         after the start or the last detection is kept.
-    normalize : bool, default=False
+    normalize : bool, default=True
         If True, standardise each channel with its mean and standard deviation
         on the first base matrix of the run (the ``base_size`` points after the
         start or the last detection), before every step of the algorithm. The
         channels then weigh the same whatever their units, and ``shift`` and
         ``threshold``, when given, are on the standardised scale. The paper
-        does not describe this step (see Notes, Scale).
+        does not describe this step (see Notes, Scale): ``False`` follows it.
     axis : int, default=0
         Time axis of the input.
 
@@ -488,7 +488,7 @@ class MSSADetector(BaseOnlineSegmenter):
         threshold: float | None = None,
         threshold_factor: float = 5.0,
         moving_window: bool = True,
-        normalize: bool = False,
+        normalize: bool = True,
         axis: int = 0,
     ) -> None:
         self.base_size = base_size

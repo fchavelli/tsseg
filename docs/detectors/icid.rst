@@ -21,7 +21,7 @@ The method is non-parametric, does not assume Gaussianity, and automatically
 selects the granularity through a list of ``psi`` (sub-sample) values.
 
 | **Type:** change point detection
-| **Supervision:** fully unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(d\,n + n^{2})` for each value of ``psi_list``: the
   approximate entropy that selects ``psi`` compares all pairs of points of the
@@ -55,6 +55,11 @@ Parameters
      - list[int] / None
      - ``[2,4,8,16,32,64]``
      - Sub-sample sizes controlling granularity.
+   * - ``random_state``
+     - int / None
+     - ``None``
+     - Seed of the subsamples. ``None`` draws from NumPy's global generator
+       (``numpy.random.seed``).
    * - ``axis``
      - int
      - ``0``

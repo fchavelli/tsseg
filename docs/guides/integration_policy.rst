@@ -1,67 +1,75 @@
 .. _detector-integration-policy:
 
-Detector integration acceptance
-===============================
+Accepting a new detector
+========================
 
-An integration promises a defined algorithm and API, not universal detection
-quality. Reconcile original PR questions with current code and later fixes.
-See :doc:`integration_decisions` for accepted variants and remaining work.
+This page says what tsseg checks before it accepts a detector, or a change to
+one. The steps to write the code are in :doc:`contributing`, and the choices
+already made for each detector in :doc:`integration_decisions`.
 
-Classify and resolve concerns
------------------------------
+Accepting a detector means that it computes what its page says, through the
+common interface. It does not mean that the method works well on every series.
 
-* **Model limitation:** state the target, assumptions and counterexample. A
-  different model is an extension, not an assumed repair.
-* **TSSEG adaptation:** name choices in selection, projection/fusion, alignment,
-  initialization or restart; test the chosen semantics independently.
-* **Software defect:** reproduce a violated contract, fix it and keep the
-  regression. Dependency/native crashes are software defects, not model limits.
-* **API ambiguity or pending decision:** choose core semantics before stable
-  acceptance. Make unsupported/inactive settings discoverable.
-* **Documentation or evidence gap:** correct the claim and record actual checks.
-  A paper-reproduction gap alone does not establish a formula bug.
+What the page of the detector says
+----------------------------------
 
-Keep API readiness separate from fidelity and empirical quality. **Stable**
-requires the advertised contract and dependency-specific numerical checks.
-**Experimental** permits explicitly scoped evidence/model-adapter uncertainty.
-**Deferred** applies to unresolved core semantics or known supported-input
-corruption. These are acceptance judgments, not a new registry status field.
+* The question it answers, and the model or distance behind it.
+* The paper and the code it comes from, with the version and the license.
+* Every difference from them: another default value, another way to combine
+  channels, another way to choose the number of changes.
+* The input it accepts: number of channels, missing values, minimum length.
+* Guided mode: the parameter that takes the number of change points or states,
+  and whether this number is exact, a target or an upper bound.
+* Which parameter wins when several are given, and which have no effect.
+* What makes two runs differ, and the parameter that fixes the seed.
+* Its cost in time and memory.
+* For an online detector: the warm-up, what it keeps in memory, what happens
+  after an alarm, and the difference between the estimated change
+  (``position``) and the time of the alarm (``detection_time``).
 
-Required contract and decision record
--------------------------------------
+What the tests show
+-------------------
 
-Record the target/model, source/paper revision, TSSEG departures, supported
-types/dtypes/byte orders/ranks/axes, missing values, minimum length, multivariate
-strategy, guidance and exact/best-effort/upper-bound count semantics. Specify
-parameter precedence/no-ops, score units/direction/support, boundary versus alarm
-and emission times, warm-up/finalization/restarts, randomness, dependencies and
-worst-case costs including retained inputs, histories and event logs.
+* :func:`tsseg.testing.check_segmenter` passes.
+* The numbers are right: compare them with a calculation by hand, with the
+  authors' code or with a published experiment. A test on the shape of the output
+  shows none of this.
+* The input array is left as it was, and a second ``predict`` on other data gives
+  the result for these data.
+* An online detector gives the same alarms for any split of the stream, and
+  after it is saved and loaded again.
+* A failure of the computation raises an error. An empty result means that no
+  change was found, nothing else.
 
-Every question needs an owner, accepted/resolved/deferred disposition, rationale,
-alternatives, evidence, compatibility impact and resolving issue/PR/revision.
-Crosslink old questions when PR updates are authorized. A PR-body review summary
-is not an independent review or maintainer approval.
-
-Verification and migration
+When something looks wrong
 --------------------------
 
-Prove bugs with failing regressions and test overlapping fixes together on current
-main. Exercise supported axes/ranks/dtypes, read-only/strided/reused caller arrays,
-changed-data predictions, returned-array mutation, fitted serialization and
-restored behavior. Supported failures must fail, not skip. Unsupported inputs
-need intentional domain errors. Preserve streaming causality, chunk invariance,
-reset and checkpoint/resume tests. Distinguish successful no-change, insufficient
-data/not-ready and failed inference; never turn numerical failure into emptiness.
+Find out first which of these it is:
 
-Label independent numerical oracles, upstream equivalence, actual published
-experiments, approximate recreations, held-out quality and resource checks
-separately. Shape tests certify none of the latter. Reproduction xfails need a
-specific cause, owner and review trigger; never hide API failures in quality
-xfails. Optional-dependency numerical coverage is required before stable promotion.
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
 
-Separate paper, package, adapter and calibrated defaults. Calibration needs its
-dimension, scale, null model, horizon, event/restart policy, seeds, repetitions
-and uncertainty. Do not relax quality thresholds to conceal reproduction gaps.
-Version result-affecting changes, provide explicit compatibility when appropriate,
-identify stale overrides and benchmark cells to recompute. Correct numerical
-fixes can lower measured quality; do not claim migration without rerunning it.
+   * - Case
+     - What to do
+   * - A bug
+     - Write a test that fails, fix the bug and keep the test. A crash in a
+       dependency counts as a bug.
+   * - A limit of the method
+     - Describe it on the page, with an example. Another model is a new
+       feature, not a fix.
+   * - A choice made by tsseg
+     - Name it on the page and test it.
+   * - A result of the paper that is not found again
+     - Say what was run and what was obtained. This alone does not prove a bug.
+
+If a fix changes the output, the changelog says which results to compute again.
+A correct fix can lower the scores. Do not relax a test of quality to hide it.
+
+Experimental detectors
+----------------------
+
+A detector is called *experimental* on its page when its interface is settled but
+the evidence is incomplete, for example when a published result is not found
+again. A detector whose output is known to be wrong on accepted input is not
+merged.

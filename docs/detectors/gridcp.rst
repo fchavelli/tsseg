@@ -62,7 +62,7 @@ at the next point, the paper's procedure for several changes.
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate (Gaussian scores per channel)
 | **Complexity:** :math:`O(d \log n)` time per point and :math:`O(d \log
   n)` memory, where *n* is the number of points since the last reset and

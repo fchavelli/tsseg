@@ -59,6 +59,24 @@ def tie_unit(cost) -> float:
     return whole / n
 
 
+#: Coefficient of :func:`bic_penalty` when a detector is given no stopping rule.
+DEFAULT_COEFFICIENT = 10.0
+
+
+def resolve_penalty(
+    penalty: float | None, pen_scale: str | None, cost, *, default: bool
+) -> float | None:
+    """The penalty a detector gives to its search.
+
+    ``penalty`` as it is, or scaled by :func:`bic_penalty` with
+    ``pen_scale="bic"``. Without a penalty: ``DEFAULT_COEFFICIENT`` scaled in
+    the same way if ``default`` is true, ``None`` otherwise.
+    """
+    if penalty is None:
+        return bic_penalty(DEFAULT_COEFFICIENT, cost) if default else None
+    return penalty if pen_scale is None else bic_penalty(penalty, cost)
+
+
 def bic_penalty(coefficient: float, cost) -> float:
     """``coefficient * log(n) * tie_unit(cost)``: a penalty in units of the
     typical cost of one sample of the fitted ``cost``'s signal.

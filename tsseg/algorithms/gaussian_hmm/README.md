@@ -7,7 +7,7 @@ BIC (`n_states=None`).
 ## Key properties
 
 - Type: state detection
-- Unsupervised (BIC over `1..max_states`) or semi-supervised (`n_states`)
+- Non-guided (BIC over `1..max_states`) or guided (`n_states`)
 - Univariate and multivariate
 - One EM iteration costs O(nK²); numba speeds up the recursions
 - No duration model: suits regimes that differ in level or spread

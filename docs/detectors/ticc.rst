@@ -37,7 +37,7 @@ number of states from 1 to ``max_states``, and the fit with the lowest BIC is
 kept (see :class:`~tsseg.algorithms.ticc.detector.TiccDetector`).
 
 | **Type:** state detection
-| **Supervision:** unsupervised (``n_states=None``, BIC) or semi-supervised
+| **Mode:** non-guided (``n_states=None``, BIC) or guided
   (``n_states`` given)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(S\,(n\,(d\,w)^{2} + (d\,w)^{3}))` per iteration,

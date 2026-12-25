@@ -7,7 +7,7 @@ requirement.
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised (`n_changepoints`) or unsupervised (`delta_threshold`)
+- Guided (`n_changepoints`) or non-guided (`delta_threshold`)
 - Univariate and multivariate (two strategies: per-channel ensembling or L2 norm)
 - Requires `prophet` and `cmdstanpy`
 

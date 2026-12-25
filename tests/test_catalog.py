@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import doctest
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -27,11 +28,35 @@ def test_records_match_the_classes():
     assert packaged == snapshot(), "tsseg/_catalog.json is stale: run make catalog"
 
 
+def test_readme_lists_every_detector():
+    root = Path(__file__).resolve().parents[1]
+    if not (root / "docs/detectors").is_dir():
+        pytest.skip("needs a Git checkout")
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n## Detectors\n")[1].split("\n## ")[0]
+    blocks = re.split(r"\*\*[^*]+ \((\d+)\)\*\*", section)[1:]
+    offline = dict(online=False, detector_type="change_point_detection")
+    groups = [offline, {"online": True}, {"detector_type": "state_detection"}]
+    for total, block, filters in zip(blocks[::2], blocks[1::2], groups, strict=True):
+        pages = set(re.findall(r"detectors/(\w+)\.html", block)) - {"random"}
+        names = {
+            name
+            for page in pages
+            for name in re.findall(
+                r"\w+Detector\b",
+                (root / f"docs/detectors/{page}.rst").read_text("utf-8"),
+            )
+        }
+        expected = set(_names(**filters)) - {"RandomDetector"}
+        assert len(pages) == int(total) == len(expected)
+        assert expected <= names
+
+
 def test_records_have_the_documented_keys():
     for record in list_detectors():
         assert set(record) == set(catalog.DetectorInfo.__annotations__)
         assert record["univariate"] or record["multivariate"]
-        assert record["unsupervised"] or record["guided"], record["name"]
+        assert record["non_guided"] or record["guided"], record["name"]
         assert record["guided"] == bool(record["guided_by"]), record["name"]
         assert record["online"] == (record["online_memory"] is not None)
 
@@ -56,7 +81,7 @@ def test_filters_combine():
     assert len(_names()) == len(tsseg.algorithms.__all__)
     states = _names(detector_type="state_detection")
     assert "TiccDetector" in states and "PeltDetector" not in states
-    assert "DynpDetector" in _names(unsupervised=False, guided=True, online=False)
+    assert "DynpDetector" in _names(non_guided=False, guided=True, online=False)
     assert "PeltDetector" in _names(guided=False)
     assert _names(online=True, detector_type="state_detection") == []
     both = set(_names(online=True)) & set(_names(multivariate=True))

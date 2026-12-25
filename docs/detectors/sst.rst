@@ -40,7 +40,7 @@ above, which makes the error much smaller).
 
 The papers give the score only. Change points are the ``n_cps`` highest peaks
 of the score at least ``min_distance`` points apart; there is no
-unsupervised mode, and ``n_cps`` is required. A peak at :math:`t` is reported
+non-guided mode, and ``n_cps`` is required. A peak at :math:`t` is reported
 as a change at :math:`t`, the first point after the past matrix; the score
 peaks within a few tens of points of a level shift, up to about :math:`N` points after
 a frequency change, and several :math:`N` after a change of the variance of
@@ -56,7 +56,7 @@ the grid ``window_size`` in {25, 50, 100, 200}, ``rank`` in {1, 3, 5},
 bidirectional covering of 0.629 against 0.557 for (50, 5, N).
 
 | **Type:** change point detection
-| **Supervision:** semi-supervised (``n_cps``)
+| **Mode:** guided (``n_cps``)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(T \cdot q (k + p)\, d N \log N)` for :math:`T`
   points and :math:`d` channels (``"fft_rsvd"``), :math:`O(T d N^3)`

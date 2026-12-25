@@ -88,6 +88,7 @@ def test_bocd_online_well_log_figure_2():
         alpha=1.0,
         beta=sigma**2,
         prune_threshold=0.0,
+        min_probability=0.0,
     )
     detector.update(x)
     events = detector.events_

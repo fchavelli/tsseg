@@ -12,15 +12,15 @@ a benchmark baseline and for pipeline testing.
 
 Two modes of operation:
 
-- **Unsupervised** (``semi_supervised=False``, the default) – draws both counts
+- **Non-guided** (``semi_supervised=False``, the default) – draws both counts
   at random; ``n_change_points`` and ``n_states`` are ignored.
-- **Semi-supervised** (``semi_supervised=True``) – requires both
+- **Guided** (``semi_supervised=True``) – requires both
   ``n_change_points`` and ``n_states``; randomises locations and labels while
   using the supplied counts. ``n_states`` is the number of available state
   labels; not all of them need to occur.
 
 | **Type:** state detection
-| **Supervision:** unsupervised or semi-supervised
+| **Mode:** non-guided or guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(n)`
 
@@ -38,7 +38,7 @@ Parameters
    * - ``semi_supervised``
      - bool
      - ``False``
-     - Enable semi-supervised mode; requires both count parameters below.
+     - Enable guided mode; requires both count parameters below.
    * - ``n_change_points``
      - int / None
      - ``None``
@@ -63,7 +63,7 @@ Parameters
 Usage
 -----
 
-For five change points, enable semi-supervised mode and supply both counts:
+For five change points, enable guided mode and supply both counts:
 
 .. code-block:: python
 

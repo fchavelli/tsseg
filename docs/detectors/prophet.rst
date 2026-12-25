@@ -24,7 +24,7 @@ change points for one shift, which may leave a smaller shift out of the
 
 Key parameters:
 
-- ``n_changepoints`` – number of change points to return (semi-supervised);
+- ``n_changepoints`` – number of change points to return (guided);
   ``None`` thresholds the rate changes instead.
 - ``n_candidates`` – number of evenly spaced potential change points; their
   spacing bounds the localisation accuracy.
@@ -35,7 +35,7 @@ Key parameters:
 - ``max_points`` – longer series are reduced to block means before the fit.
 
 | **Type:** change point detection
-| **Supervision:** semi-supervised (``n_changepoints``) or unsupervised
+| **Mode:** guided (``n_changepoints``) or non-guided
 | **Scope:** univariate (multivariate via ensembling or L2 norm)
 | **Complexity:** :math:`O(d\,n)` for the L2 reduction (default strategy), then
   :math:`O(\tilde{n}\,S)` per L-BFGS iteration of Prophet's fit, where

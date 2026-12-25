@@ -214,7 +214,7 @@
 
   // ------------------------------------------------------------------ state
   const FILTERS = [
-    { key: "unsup", label: "Unsupervised", hint: "Runs without being told the number of change points or states", test: (m) => m.unsup },
+    { key: "unsup", label: "Non-guided", hint: "Runs without being told the number of change points or states", test: (m) => m.unsup },
     { key: "guided", label: "Guided", hint: "Accepts the number of change points or states in its constructor (n_cps, n_states, …)", test: (m) => m.guided },
     { key: "mv", label: "Multivariate", hint: "Accepts series with several channels", test: (m) => m.mv },
     { key: "core", label: "No extra install", hint: "Works with a plain pip install tsseg", test: (m) => !m.extras.length },
@@ -738,7 +738,7 @@
         : h(
             "span",
             { class: "tx-modes" },
-            m.unsup ? h("span", { class: "tx-tag" }, "unsupervised") : null,
+            m.unsup ? h("span", { class: "tx-tag" }, "non-guided") : null,
             m.guided
               ? h("span", { class: `tx-tag ${m.unsup ? "" : "is-req"}` }, m.unsup ? "guided" : "guided only")
               : null,
@@ -836,7 +836,7 @@
           ? null
           : fact(
               "Modes",
-              [m.unsup ? "unsupervised" : null, m.guided ? (m.unsup ? "guided" : "guided only") : null]
+              [m.unsup ? "non-guided" : null, m.guided ? (m.unsup ? "guided" : "guided only") : null]
                 .filter(Boolean)
                 .join(" · "),
             ),

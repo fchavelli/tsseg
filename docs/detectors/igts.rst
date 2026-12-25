@@ -23,7 +23,7 @@ estimate of the number of changes. There is no stopping test for a small or
 zero information gain.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised or semi-supervised
+| **Mode:** guided (``k_max``)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(d\,n + K^{2}\,d\,n/s)`, where *K* is ``k_max`` and *s*
   is ``step``: each of the *K* greedy steps scores the :math:`n/s` candidate

@@ -42,7 +42,7 @@ others, and ``threshold`` keeps its univariate default, not tuned for the
 mean curve.
 
 | **Type:** change point detection
-| **Supervision:** semi-supervised or unsupervised
+| **Mode:** guided or non-guided
 | **Scope:** univariate (multivariate via ensembling, the L2 norm or the
   mean corrected arc curve)
 | **Complexity:** :math:`O(d\,n^{2})`: one matrix profile per channel

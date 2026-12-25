@@ -81,11 +81,11 @@ def test_guided_ensembling_returns_n_cps():
 
 def test_guided_completes_with_peaks_below_the_threshold():
     x = _steps()
-    unsupervised = ChangeFinderDetector().fit_predict(x)
-    k = len(unsupervised) + 2
+    non_guided = ChangeFinderDetector().fit_predict(x)
+    k = len(non_guided) + 2
     guided = ChangeFinderDetector(n_cps=k).fit_predict(x)
     assert len(guided) == k
-    assert set(unsupervised) <= set(guided)
+    assert set(non_guided) <= set(guided)
     assert np.all(np.diff(guided) >= 10)
 
 

@@ -59,7 +59,7 @@ class RuLSIFDetector(BaseSegmenter):
         if the score has fewer peaks. ``None`` keeps the peaks above
         ``threshold``.
     threshold : float, default=2.25
-        Minimum score of a peak in unsupervised mode. Not from the paper,
+        Minimum score of a peak in non-guided mode. Not from the paper,
         which evaluates the score over all thresholds (ROC curves). Calibrated
         by tsseg for the default parameters (``alpha=0.1``): it maximises the
         mean F1 score (margin 1 %) over the paper's four synthetic datasets
@@ -152,8 +152,8 @@ class RuLSIFDetector(BaseSegmenter):
         "fit_is_empty": True,
         "returns_dense": True,
         "detector_type": "change_point_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
     }
 
     _parameter_schema = {
@@ -188,7 +188,7 @@ class RuLSIFDetector(BaseSegmenter):
         ),
         "threshold": ParamDef(
             constraint=Interval(float, None, None, Closed.NEITHER),
-            description="Minimum peak score in unsupervised mode.",
+            description="Minimum peak score in non-guided mode.",
         ),
         "min_distance": ParamDef(
             constraint=Interval(int, 1, None, Closed.LEFT),

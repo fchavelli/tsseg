@@ -14,12 +14,12 @@ labels that can be reused across non-contiguous time regions.
 
 CLaP runs in three modes:
 
-- **Unsupervised**: the number of segments is learned by ClaSP.
+- **Non-guided**: the number of segments is learned by ClaSP.
 - **Guided**: provide ``n_segments`` or ``n_change_points``.
 - **Exact**: provide pre-computed ``change_points``; ClaSP is not run.
 
 | **Type:** state detection
-| **Supervision:** unsupervised or semi-supervised
+| **Mode:** non-guided or guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(K\,n\,(d\,n + K\log K))`, where *K* is the number of
   change points

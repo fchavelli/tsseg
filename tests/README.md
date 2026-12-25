@@ -48,7 +48,7 @@ tests/
   `n_states`, `k_max`, `max_cps`, …) to the number of change points, segments
   or states of the labels `y`. The generic tests call it, then `fit(X, y)`,
   for the detectors whose override has `semi_supervised=True` (those without
-  an unsupervised mode).
+  a non-guided mode).
 - **`synthetic_data`**: a session-scoped fixture with a univariate and a
   2-channel series of 1000 points, three Gaussian segments (change points at
   300 and 700) and their state labels.
@@ -70,7 +70,7 @@ up as a failing test until its entry is removed.
 2. If its default constructor does not suit the tests (no stopping
    criterion, slow defaults, optional dependencies), add an entry to
    `ALGORITHM_OVERRIDES`.
-3. If it has a guided mode (`capability:semi_supervised`) and takes the count
+3. If it has a guided mode (`capability:guided`) and takes the count
    under a name absent from `SUPERVISION_PARAMS`, add the name there (in
    `tsseg/algorithms/utils.py`);
    `test_supervision_sets_a_constructor_parameter` fails otherwise.

@@ -9,7 +9,7 @@ from tsseg.algorithms import HdpHsmmDetector
 def build():
     return Study(
         "sleep",
-        "Unsupervised states compared with expert sleep stages",
+        "Detected states compared with expert sleep stages",
         load("sleep"),
         [
             "ch0_delta",

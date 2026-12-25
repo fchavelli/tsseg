@@ -1,6 +1,6 @@
 # ClaSS (Classification Score Stream)
 
-Online change point detection for univariate streams. ClaSS keeps a sliding
+Online change point detection. ClaSS keeps a sliding
 window of the last `sliding_window_size` points, maintains the k nearest
 neighbours of its subsequences point by point, scores the splits of the
 window after the last change point with a self-supervised k-NN classifier
@@ -9,7 +9,7 @@ significant.
 
 - Type: change point detection, online (`capability:online`, `update` API of
   `tsseg.algorithms.base_online.BaseOnlineSegmenter`)
-- Unsupervised; univariate
+- Non-guided; univariate and multivariate (one ClaSS per channel)
 - Detector class: `ClaSSDetector` (in `detector.py`)
 
 ## Origin

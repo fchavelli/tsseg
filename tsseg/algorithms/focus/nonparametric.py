@@ -74,6 +74,114 @@ def geometric_quantile_levels(n_quantiles: int, n_points: int) -> np.ndarray:
     return 1.0 / (1.0 + (2 * n_points - 1) * np.exp(-(2 * m - 1) / n_quantiles * c))
 
 
+def _bernoulli_loglik(k: np.ndarray, n: np.ndarray) -> np.ndarray:
+    """:func:`_max_loglik` on arrays."""
+    k, n = np.broadcast_arrays(k, n)
+    out = np.zeros(k.shape)
+    mixed = (k > 0) & (k < n)
+    k, n = k[mixed], n[mixed]
+    rate = k / n
+    out[mixed] = k * np.log(rate) + (n - k) * np.log1p(-rate)
+    return out
+
+
+# Number of runs from which :class:`_BernoulliRunArray` is the faster one.
+_MIN_ARRAY_RUNS = 60
+
+
+class _BernoulliRunList:
+    """One :class:`_FOCuSRun` per indicator."""
+
+    def __init__(self, n_runs: int) -> None:
+        self.runs = [_FOCuSRun(centred=False) for _ in range(n_runs)]
+
+    def update(self, below: np.ndarray) -> tuple[list[float], list[int]]:
+        """Ingest one point; return the statistics and their change times."""
+        stats, taus = [], []
+        for indicator, run in zip(below.tolist(), self.runs, strict=True):
+            run.push(1.0 if indicator else 0.0)
+            stat, tau = _bernoulli_statistic(run)
+            stats.append(stat)
+            taus.append(tau)
+        return stats, taus
+
+    def n_candidates(self) -> int:
+        return sum(run.n_candidates() for run in self.runs)
+
+
+class _BernoulliRunArray:
+    """The runs of :class:`_BernoulliRunList` in arrays, for many indicators.
+
+    Rows ``0`` to ``n_runs - 1`` hold the candidates of the right sides, the
+    following ones those of the left sides: change times ``tau`` and cumulative
+    sums ``s``, of which the first ``size`` of each row are kept.
+    """
+
+    def __init__(self, n_runs: int) -> None:
+        self.n_runs = n_runs
+        self.n = 0
+        self.S = np.zeros(n_runs)
+        self.tau = np.zeros((2 * n_runs, 16))
+        self.s = np.zeros((2 * n_runs, 16))
+        self.size = np.ones(2 * n_runs, dtype=np.intp)
+
+    def update(self, below: np.ndarray) -> tuple[list[float], list[int]]:
+        """Ingest one point; return the statistics and their change times."""
+        self._push(below)
+        return self._statistics()
+
+    def _push(self, below: np.ndarray) -> None:
+        self.n += 1
+        self.S = self.S + below
+        n, tau, s, size = self.n, self.tau, self.s, self.size
+        S = np.concatenate([self.S, self.S])
+        # _FOCuSRun._prune, on the rows that can still lose a candidate.
+        rows = np.flatnonzero(size > 1)
+        while rows.size:
+            last = size[rows] - 1
+            ratio1 = (S[rows] - s[rows, last]) / (n - tau[rows, last])
+            ratio0 = (S[rows] - s[rows, last - 1]) / (n - tau[rows, last - 1])
+            drop = np.where(rows < self.n_runs, ratio1 <= ratio0, ratio1 >= ratio0)
+            rows = rows[drop]
+            size[rows] -= 1
+            rows = rows[size[rows] > 1]
+        if size.max() == tau.shape[1]:
+            self.tau = tau = np.concatenate([tau, np.zeros_like(tau)], axis=1)
+            self.s = s = np.concatenate([s, np.zeros_like(s)], axis=1)
+        every = np.arange(2 * self.n_runs)
+        tau[every, size] = n
+        s[every, size] = S
+        size += 1
+
+    def _statistics(self) -> tuple[list[float], list[int]]:
+        n, half, width = self.n, self.n_runs, int(self.size.max())
+        tau, s = self.tau[:, :width], self.s[:, :width]
+        S = np.concatenate([self.S, self.S])[:, None]
+        kept = np.arange(width) < self.size[:, None]
+        valid = kept & (tau < n)
+        cost = _bernoulli_loglik(np.where(valid, s, 0.0), np.where(valid, tau, 0.0))
+        cost += _bernoulli_loglik(
+            np.where(valid, S - s, 0.0), np.where(valid, n - tau, 0.0)
+        )
+        cost -= np.where(valid, _bernoulli_loglik(S, np.float64(n)), 0.0)
+        cost[~kept] = -np.inf
+        # Both sides of a run on one row.
+        cost = np.concatenate([cost[:half], cost[half:]], axis=1)
+        tau = np.concatenate([tau[:half], tau[half:]], axis=1)
+        best = cost.max(axis=1)
+        tied = cost >= (best - 1e-9 * np.maximum(1.0, np.abs(best)))[:, None]
+        first = np.where(tied, tau, np.inf).min(axis=1).astype(int)
+        return best.tolist(), first.tolist()
+
+    def n_candidates(self) -> int:
+        return int(self.size.sum())
+
+
+def _bernoulli_runs(n_runs: int) -> _BernoulliRunList | _BernoulliRunArray:
+    cls = _BernoulliRunList if n_runs < _MIN_ARRAY_RUNS else _BernoulliRunArray
+    return cls(n_runs)
+
+
 class _NPFOCuSStream:
     """NP-FOCuS restarted at each detected change, with the points since then.
 
@@ -106,14 +214,14 @@ class _NPFOCuSStream:
         self.quantiles = self.fixed
         self.runs = None
         if self.fixed is not None:
-            self.runs = [_FOCuSRun(centred=False) for _ in range(self.fixed.size)]
+            self.runs = _bernoulli_runs(self.fixed.size)
 
     def _estimate_quantiles(self) -> None:
         train = np.asarray(self.buffer[: self.probation])
         levels = geometric_quantile_levels(self.n_quantiles, self.probation)
         # (n_quantiles, n_channels) -> one row of quantiles per channel
         self.quantiles = np.ascontiguousarray(np.quantile(train, levels, axis=0).T)
-        self.runs = [_FOCuSRun(centred=False) for _ in range(self.quantiles.size)]
+        self.runs = _bernoulli_runs(self.quantiles.size)
 
     def normalised_statistic(self) -> float:
         """Largest ratio of a pooled statistic to its threshold."""
@@ -131,13 +239,8 @@ class _NPFOCuSStream:
                     break
                 self._estimate_quantiles()
                 i = 0
-            below = (self.buffer[i][:, None] <= self.quantiles).ravel().tolist()
-            stats, taus = [], []
-            for indicator, run in zip(below, self.runs, strict=True):
-                run.push(1.0 if indicator else 0.0)
-                stat, tau = _bernoulli_statistic(run)
-                stats.append(stat)
-                taus.append(tau)
+            below = (self.buffer[i][:, None] <= self.quantiles).ravel()
+            stats, taus = self.runs.update(below)
             i += 1
             total, top = math.fsum(stats), max(stats)
             self.statistics = (total, top)
@@ -462,8 +565,8 @@ class NPFOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
     @property
     def n_candidates_(self) -> int:
         """Number of candidate change times kept, over every quantile."""
-        runs = self._stream_state().runs or []
-        return sum(run.n_candidates() for run in runs)
+        runs = self._stream_state().runs
+        return 0 if runs is None else runs.n_candidates()
 
     @classmethod
     def _get_test_params(cls, parameter_set: str = "default"):

@@ -8,7 +8,7 @@ import math
 import numpy as np
 from scipy.special import gammaln, logsumexp
 
-from ..base_online import BaseOnlineSegmenter, make_events
+from ..base_online import BaseOnlineSegmenter, _StartScaler, make_events
 from ..param_schema import Closed, Interval, ParamDef
 
 __all__ = ["BOCDOnlineDetector"]
@@ -100,6 +100,7 @@ class _AlarmStream:
     def __init__(self, detector: BOCDOnlineDetector, n_channels: int) -> None:
         self.filter = _RunLengthFilter(detector, n_channels)
         self.min_distance = int(detector.min_distance)
+        self.min_probability = float(detector.min_probability)
         self.last_position = 0
 
     def step(self, t: int, x: np.ndarray) -> tuple[int, float] | None:
@@ -117,9 +118,11 @@ class _AlarmStream:
         # after the previous change point (the most probable one is among
         # them).
         longest = t - self.last_position - self.min_distance + 1
-        score = float(np.exp(logsumexp(log_post[1 : longest + 1])))
+        score = min(float(np.exp(logsumexp(log_post[1 : longest + 1]))), 1.0)
+        if score < self.min_probability:
+            return None
         self.last_position = start
-        return start, min(score, 1.0)
+        return start, score
 
 
 class BOCDOnlineDetector(BaseOnlineSegmenter):
@@ -134,8 +137,9 @@ class BOCDOnlineDetector(BaseOnlineSegmenter):
     Gaussian with unknown mean and variance, under a conjugate Normal-Gamma
     prior, so that the predictive is a Student-t density. A change point is
     emitted when the most probable run length starts after the previous
-    change point: its position is the first point of that run and its
-    detection time the point that made it the most probable.
+    change point and the probability of a change since then reaches
+    ``min_probability``: its position is the first point of that run and its
+    detection time the point that met both conditions.
 
     Parameters
     ----------
@@ -159,6 +163,15 @@ class BOCDOnlineDetector(BaseOnlineSegmenter):
         Minimum number of points between two change points, and before the
         first one: a most probable run that starts closer to the previous
         change point emits nothing.
+    min_probability : float, default=0.99
+        Posterior probability that a change point occurred since the previous
+        one (the score of the event) from which it is emitted. ``0`` emits as
+        soon as the most probable run is a new one, whatever its probability.
+    n_scaling : int, default=0
+        Number of points at the start of the stream used to standardise each
+        channel (mean 0, standard deviation 1), so that the priors fit data in
+        any unit. These points are held back, then processed together: no change
+        is reported before the last of them. ``0`` uses the data as they are.
     axis : int, default=0
         Time axis of the input.
 
@@ -189,16 +202,19 @@ class BOCDOnlineDetector(BaseOnlineSegmenter):
     changes (the "drops to zero run-length" of Section 3.1). This detector
     emits an event when the most probable run length ``r_hat >= 1`` starts
     at least ``min_distance`` points after the previous change point (or the
-    start of the stream), at the position ``t - r_hat + 1``. The score of the event is the posterior probability
-    of the runs the rule accepts, those of at least one point that start at
-    least ``min_distance`` points after the previous change point. Events
+    start of the stream) and the posterior probability of the runs the rule
+    accepts, those of at least one point that start at least ``min_distance``
+    points after the previous change point, is at least ``min_probability``.
+    The position is ``t - r_hat + 1`` and the score that probability. Events
     are final: if the most probable run later goes back to a longer one, the
     event stays. As the evidence accumulates, the most probable start of a
     new run often moves by a few points; with ``min_distance=1`` each move
     to a later point would emit a new event. ``min_distance=25`` is the
     minimum segment length of :class:`BOCDDetector`. On white noise, the
-    defaults emit about 4.5 false alarms per 10,000 points (1.1 with
-    ``hazard_lambda=1000``; ten series of 10,000 standard normal points).
+    defaults emit no false alarm on ten series of 10,000 standard normal
+    points (about 4.5 per 10,000 points with ``min_probability=0``). On
+    autocorrelated points, which the model does not describe, they still emit
+    many.
 
     **Multivariate series.** Each channel has its own mean and variance and
     the channels are independent given the run length (a diagonal Gaussian
@@ -225,7 +241,7 @@ class BOCDOnlineDetector(BaseOnlineSegmenter):
     ``mu``, but not everywhere: on three segments with mean shifts of four
     noise standard deviations, the defaults find both changes on the series
     and on the series times 1,000, and none on the series times 0.001 or
-    plus 100,000.
+    plus 100,000. ``n_scaling=100`` finds both in the four cases.
 
     **Not implemented.** The predictive distribution of the next point
     (equation (1), step 9 of Algorithm 1, drawn in Figures 2 and 3), the
@@ -289,9 +305,18 @@ class BOCDOnlineDetector(BaseOnlineSegmenter):
             constraint=Interval(int, 1, None, Closed.LEFT),
             description="Minimum number of points between two change points.",
         ),
+        "min_probability": ParamDef(
+            constraint=Interval(float, 0, 1, Closed.LEFT),
+            description="Posterior probability of a change from which it is emitted.",
+        ),
+        "n_scaling": ParamDef(
+            constraint=Interval(int, 0, None, Closed.LEFT),
+            description="Points at the start of the stream used to standardise "
+            "the channels (0: data as they are).",
+        ),
     }
 
-    _stream_attributes = ("_stream",)
+    _stream_attributes = ("_stream", "_scaler")
 
     def __init__(
         self,
@@ -303,6 +328,8 @@ class BOCDOnlineDetector(BaseOnlineSegmenter):
         beta: float = 0.01,
         prune_threshold: float = 1e-4,
         min_distance: int = 25,
+        min_probability: float = 0.99,
+        n_scaling: int = 0,
         axis: int = 0,
     ) -> None:
         self.hazard_lambda = hazard_lambda
@@ -312,21 +339,33 @@ class BOCDOnlineDetector(BaseOnlineSegmenter):
         self.beta = beta
         self.prune_threshold = prune_threshold
         self.min_distance = min_distance
+        self.min_probability = min_probability
+        self.n_scaling = n_scaling
         super().__init__(axis=axis)
 
     def _init_stream(self) -> None:
         self._stream = _AlarmStream(self, self.n_channels_)
+        self._scaler = _StartScaler(self.n_scaling)
 
     def _update(self, X: np.ndarray) -> np.ndarray:
-        data = np.asarray(X, dtype=np.float64)
+        data, start = np.asarray(X, dtype=np.float64), self.n_seen_
+        if self.n_scaling > 0:
+            data, start = self._scaler.scale(data, start)
+        return self._detect(data, start, self.n_scaling - 1)
+
+    def _finish_stream(self) -> np.ndarray:
+        return self._detect(self._scaler.flush(), 0, self.n_seen_ - 1)
+
+    def _detect(self, data: np.ndarray, start: int, earliest: int) -> np.ndarray:
+        """Events of the points from ``start`` on, reported from ``earliest`` on."""
         stream = self._stream
         positions, times, scores = [], [], []
         for i in range(data.shape[0]):
-            t = self.n_seen_ + i
+            t = start + i
             alarm = stream.step(t, data[i])
             if alarm is not None:
                 positions.append(alarm[0])
-                times.append(t)
+                times.append(max(t, earliest))
                 scores.append(alarm[1])
         return make_events(positions, times, scores)
 

@@ -10,8 +10,8 @@ segmentation.
 ## Key properties
 
 - Type: change point detection
-- Unsupervised (strengthened Schwarz information criterion, or a threshold
-  `penalty` on the gain) or semi-supervised (`n_cps`)
+- Non-guided (strengthened Schwarz information criterion, or a threshold
+  `penalty` on the gain) or guided (`n_cps`)
 - Selection: greedy (largest gain first) or narrowest over threshold
 - Gain: decrease of a vendored ruptures cost (`l2`: the squared CUSUM statistic)
 - O(n log n) cost evaluations for the seeded intervals

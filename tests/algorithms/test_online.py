@@ -464,5 +464,5 @@ def test_events_need_one_detection_time_per_position():
 def test_online_tags():
     det = ToyCUSUMDetector()
     assert det.get_tag("capability:online") is True
-    assert det.get_tag("capability:semi_supervised") is False
+    assert det.get_tag("capability:guided") is False
     assert algorithms.PeltDetector().get_tag("capability:online") is False

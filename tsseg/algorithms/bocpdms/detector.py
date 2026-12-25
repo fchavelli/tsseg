@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..base_online import BaseOnlineSegmenter, make_events
+from ..base_online import BaseOnlineSegmenter, _StartScaler, make_events
 from ..param_schema import Closed, Interval, ParamDef, StrOptions
 from ._core import BOCPDMSFilter, BVARModel
 
@@ -61,6 +61,11 @@ class BOCPDMSDetector(BaseOnlineSegmenter):
     min_distance : int, default=25
         Minimum number of points between two change points, and before the
         first one.
+    n_scaling : int, default=0
+        Number of points at the start of the stream used to standardise each
+        channel (mean 0, standard deviation 1), so that the priors fit data in
+        any unit. These points are held back, then processed together: no change
+        is reported before the last of them. ``0`` uses the data as they are.
     axis : int, default=0
         Time axis of the input.
 
@@ -117,9 +122,9 @@ class BOCPDMSDetector(BaseOnlineSegmenter):
 
     **Data scale.** The defaults of the priors are those of the official
     example on the Nile data, which standardises the whole series before the
-    run; an online detector cannot do so: scale the stream (for instance with
-    statistics of a calibration period) or set ``prior_b`` and
-    ``prior_mean_scale`` to the scale of the data.
+    run; an online detector cannot do so. ``n_scaling`` standardises the
+    stream with the statistics of its first points; otherwise set ``prior_b``
+    and ``prior_mean_scale`` to the scale of the data.
 
     **Deviations from the official code** (bocpdms, commit ``f2dbdb5``).
     The posterior shape of the inverse-Gamma grows by ``d / 2`` per point of
@@ -215,9 +220,14 @@ class BOCPDMSDetector(BaseOnlineSegmenter):
             constraint=Interval(int, 1, None, Closed.LEFT),
             description="Minimum number of points between two change points.",
         ),
+        "n_scaling": ParamDef(
+            constraint=Interval(int, 0, None, Closed.LEFT),
+            description="Points at the start of the stream used to standardise "
+            "the channels (0: data as they are).",
+        ),
     }
 
-    _stream_attributes = ("_filter", "_last_position")
+    _stream_attributes = ("_filter", "_last_position", "_scaler")
 
     def __init__(
         self,
@@ -232,6 +242,7 @@ class BOCPDMSDetector(BaseOnlineSegmenter):
         prior_var_scale: float = 0.075,
         max_run_lengths: int = 50,
         min_distance: int = 25,
+        n_scaling: int = 0,
         axis: int = 0,
     ) -> None:
         self.min_lag = min_lag
@@ -244,6 +255,7 @@ class BOCPDMSDetector(BaseOnlineSegmenter):
         self.prior_var_scale = prior_var_scale
         self.max_run_lengths = max_run_lengths
         self.min_distance = min_distance
+        self.n_scaling = n_scaling
         super().__init__(axis=axis)
 
     def _universe(self, n_channels: int) -> list[BVARModel]:
@@ -273,14 +285,24 @@ class BOCPDMSDetector(BaseOnlineSegmenter):
             int(self.max_run_lengths),
         )
         self._last_position = 0
+        self._scaler = _StartScaler(self.n_scaling)
 
     def _update(self, X: np.ndarray) -> np.ndarray:
-        data = np.asarray(X, dtype=np.float64)
+        data, start = np.asarray(X, dtype=np.float64), self.n_seen_
+        if self.n_scaling > 0:
+            data, start = self._scaler.scale(data, start)
+        return self._detect(data, start, self.n_scaling - 1)
+
+    def _finish_stream(self) -> np.ndarray:
+        return self._detect(self._scaler.flush(), 0, self.n_seen_ - 1)
+
+    def _detect(self, data: np.ndarray, first: int, earliest: int) -> np.ndarray:
+        """Events of the points from ``first`` on, reported from ``earliest`` on."""
         filt = self._filter
         min_distance = int(self.min_distance)
         positions, times, scores = [], [], []
         for i in range(data.shape[0]):
-            t = self.n_seen_ + i
+            t = first + i
             filt.step(data[i])
             if filt.best is None:
                 continue
@@ -291,7 +313,7 @@ class BOCPDMSDetector(BaseOnlineSegmenter):
                 continue
             gap = t - self._last_position - min_distance
             positions.append(start)
-            times.append(t)
+            times.append(max(t, earliest))
             scores.append(min(filt.posterior_mass(gap), 1.0))
             self._last_position = start
         return make_events(positions, times, scores)

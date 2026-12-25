@@ -63,7 +63,6 @@ From a source checkout, with the bundled snapshot:
 
 .. code-block:: python
 
-   import numpy as np
    from sklearn.preprocessing import StandardScaler
 
    from examples.gallery._data import load
@@ -71,7 +70,6 @@ From a source checkout, with the bundled snapshot:
 
    frame = load("speech")  # one row per recording, mean MFCCs 1-12
    X = StandardScaler().fit_transform(frame[[f"mfcc_{i:02}" for i in range(1, 13)]])
-   np.random.seed(42)  # TICC draws from NumPy's global generator
    detector = TiccDetector(n_states=3, window_size=1, beta=20, maxIters=30)
    states = detector.fit_predict(X)
    print(frame.assign(state=states).groupby("state").speaker_name.value_counts())

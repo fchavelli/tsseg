@@ -7,6 +7,65 @@ segmentation quality measures. Every metric inherits from
 contract: it returns a dictionary with at least a ``"score"`` key (calling the
 metric object directly is a shortcut for ``compute``).
 
+Which metric to use
+-------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 44 24 32
+
+   * - Question
+     - Metric
+     - Prediction
+   * - Are the changes found, within a tolerance?
+     - ``F1Score``, ``GaussianF1Score``
+     - change points
+   * - Are the segments right, without a tolerance to choose?
+     - ``Covering``, ``BidirectionalCovering``
+     - change points
+   * - How far is the worst error?
+     - ``HausdorffDistance``
+     - change points
+   * - Does each alarm come soon enough?
+     - ``OnlineF1Score``
+     - events of an online detector
+   * - Do the two labellings agree, whatever the position of the errors?
+     - ARI, AMI, NMI
+     - states
+   * - The same, with less weight on errors near a boundary?
+     - WARI, WNMI
+     - states
+   * - Which kind of errors are there?
+     - ``StateMatchingScore`` (SMS)
+     - states
+
+For a single number per task, ``BidirectionalCovering`` needs no tolerance and
+penalises missed and spurious changes alike. For states, ARI is the most common
+score, and SMS also tells which errors were made.
+
+Usage
+-----
+
+.. code-block:: python
+
+   from tsseg.algorithms import PeltDetector
+   from tsseg.algorithms.utils import extract_cps
+   from tsseg.data.datasets import load_mocap
+   from tsseg.metrics import F1Score, StateMatchingScore
+
+   X, y = load_mocap(trial=0)
+
+   # Change point evaluation: indices without 0 and n on both sides
+   y_pred_cps = PeltDetector(pen_scale="bic").fit_predict(X)
+   f1 = F1Score(margin=0.01)  # a float margin is a fraction of n_timepoints
+   result = f1.compute(extract_cps(y), y_pred_cps, n_timepoints=len(y))
+   print(result["score"], result["precision"], result["recall"])
+
+   # State detection evaluation: one label per time point
+   sms = StateMatchingScore()
+   result = sms.compute(y, y)
+   print(result["score"])  # 1.0
+
 Change point metrics
 --------------------
 
@@ -25,41 +84,6 @@ With ``convert_labels_to_segments=True``, pass two one-dimensional label
 sequences of the same length. Their transitions determine the change points.
 You can omit ``n_timepoints`` in this mode because the labels supply the
 length.
-
-Migrating older scores
-~~~~~~~~~~~~~~~~~~~~~~
-
-The length-dependent metrics still accept sparse inputs with an inferred
-length and emit a ``UserWarning`` so existing results can be reproduced.
-The legacy paths use the following coordinates.
-
-* ``F1Score`` reads the last element of ``y_true``.
-* ``GaussianF1Score`` reads the largest element of ``y_true``.
-* ``Covering`` and ``BidirectionalCovering`` read the largest value in either
-  input.
-
-Recompute scores from these calls if the inferred length differs from the
-observed length or is unknown. For example, on a 1,000-sample series with
-reference positions ``[300, 700]`` and predicted positions ``[300]``,
-all four inference paths return 1.0. With ``n_timepoints=1000``, F1
-(``margin=5``) and Gaussian F1 return about 0.667, Covering 0.657, and
-Bidirectional Covering 0.678. A smaller inferred length can also shrink a
-fractional F1 margin or the default Gaussian width and shorten the segments
-used for covering. Legacy Covering returns 0.0 for two empty lists without
-a length.
-
-``HausdorffDistance`` with sparse inputs and no length compares the supplied
-sets directly, including any endpoint markers. It issues no inference
-warning. If earlier inputs included markers, rescore with ``n_timepoints``
-to compare only interior positions. On the same series,
-``[0, 300, 700, 1000]`` versus ``[0, 300, 1000]`` gives 300 in the
-raw set comparison and 400 with the explicit length.
-
-Recompute older raw Hausdorff scores obtained from unsigned integer arrays.
-Unsigned subtraction could wrap, and mixed signed and unsigned 64-bit
-coordinates could lose precision before subtraction. For example, the
-distance between ``uint8`` arrays ``[2]`` and ``[3]`` is 1. The previous raw
-calculation returned 255 in that order.
 
 Repeated interior coordinates count toward precision and recall for both F1
 variants. ``F1Score`` can match each predicted coordinate once, so additional
@@ -319,35 +343,47 @@ Online F1 require unmasked evaluation.
 
    scored_islands
 
+Scores computed without the series length
+-----------------------------------------
+
+The length-dependent metrics still accept sparse inputs with an inferred
+length and emit a ``UserWarning`` so existing results can be reproduced.
+The legacy paths use the following coordinates.
+
+* ``F1Score`` reads the last element of ``y_true``.
+* ``GaussianF1Score`` reads the largest element of ``y_true``.
+* ``Covering`` and ``BidirectionalCovering`` read the largest value in either
+  input.
+
+Recompute scores from these calls if the inferred length differs from the
+observed length or is unknown. For example, on a 1,000-sample series with
+reference positions ``[300, 700]`` and predicted positions ``[300]``,
+all four inference paths return 1.0. With ``n_timepoints=1000``, F1
+(``margin=5``) and Gaussian F1 return about 0.667, Covering 0.657, and
+Bidirectional Covering 0.678. A smaller inferred length can also shrink a
+fractional F1 margin or the default Gaussian width and shorten the segments
+used for covering. Legacy Covering returns 0.0 for two empty lists without
+a length.
+
+``HausdorffDistance`` with sparse inputs and no length compares the supplied
+sets directly, including any endpoint markers. It issues no inference
+warning. If earlier inputs included markers, rescore with ``n_timepoints``
+to compare only interior positions. On the same series,
+``[0, 300, 700, 1000]`` versus ``[0, 300, 1000]`` gives 300 in the
+raw set comparison and 400 with the explicit length.
+
+Recompute older raw Hausdorff scores obtained from unsigned integer arrays.
+Unsigned subtraction could wrap, and mixed signed and unsigned 64-bit
+coordinates could lose precision before subtraction. For example, the
+distance between ``uint8`` arrays ``[2]`` and ``[3]`` is 1. The previous raw
+calculation returned 255 in that order.
+
 Base protocol
 -------------
 
 .. autoclass:: tsseg.metrics.BaseMetric
    :members:
    :show-inheritance:
-
-Usage
------
-
-.. code-block:: python
-
-   from tsseg.algorithms import PeltDetector
-   from tsseg.algorithms.utils import extract_cps
-   from tsseg.data.datasets import load_mocap
-   from tsseg.metrics import F1Score, StateMatchingScore
-
-   X, y = load_mocap(trial=0)
-
-   # Change point evaluation: indices without 0 and n on both sides
-   y_pred_cps = PeltDetector(pen_scale="bic").fit_predict(X)
-   f1 = F1Score(margin=0.01)  # a float margin is a fraction of n_timepoints
-   result = f1.compute(extract_cps(y), y_pred_cps, n_timepoints=len(y))
-   print(result["score"], result["precision"], result["recall"])
-
-   # State detection evaluation: one label per time point
-   sms = StateMatchingScore()
-   result = sms.compute(y, y)
-   print(result["score"])  # 1.0
 
 See :doc:`guides/getting-started` for end-to-end examples that combine
 detectors and metrics.

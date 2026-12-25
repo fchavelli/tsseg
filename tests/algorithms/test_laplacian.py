@@ -195,7 +195,7 @@ def test_guided_multivariate(feature):
     assert adjusted_rand_score(y, labels) > 0.8
 
 
-def test_unsupervised_combines_louvain_and_silhouette():
+def test_non_guided_combines_louvain_and_silhouette():
     X, y = _three_states_multivariate()
     det = LaplacianDetector(random_state=0)
     labels = det.fit_predict(X)

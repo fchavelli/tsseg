@@ -102,7 +102,7 @@ detector = FOCuSDetector(sigma=0.5, n_calibration=100)
 for block in np.array_split(series, 6):
     events = detector.update(block)  # events raised during this block
 print(detector.events_[["position", "detection_time"]].tolist())
-# [(200, 201), (350, 354)]
+# [(200, 201), (350, 355)]
 ```
 
 The {ref}`online detectors <online-detectors>` section explains the `update` API
@@ -125,28 +125,28 @@ metadata tags (see [Detectors](../detectors/index)).
 [Choosing a detector](../detectors/choosing) compares them by task, input,
 supervision and dependencies.
 
-## Guided (semi-supervised) usage
+## Guided usage
 
 When the number of change points or states is known, detectors with the
-`capability:semi_supervised` tag take it in their constructor (the parameter
+`capability:guided` tag take it in their constructor (the parameter
 name depends on the detector: `n_cps`, `n_segments`, `n_states`, ...):
 
 ```python
 from tsseg.algorithms import DynpDetector
 
-print(DynpDetector.get_class_tag("capability:semi_supervised"))  # True
+print(DynpDetector.get_class_tag("capability:guided"))  # True
 change_points = DynpDetector(n_cps=2).fit_predict(series)
 states = GaussianHMMDetector(n_states=2, random_state=0).fit_predict(series)
 ```
 
 **Important:** For the detectors shown here, `y` does not supply the number of
 change points or states. Set `n_cps` or `n_states` in the constructor to guide
-segmentation. For unsupervised use, choose a detector with the
-`capability:unsupervised` tag set to `True`, such as
+segmentation. For non-guided use, choose a detector with the
+`capability:non_guided` tag set to `True`, such as
 `PeltDetector(pen_scale="bic")` or
 `GaussianHMMDetector(n_states=None, random_state=0)`. `DynpDetector` always
 uses a specified count (`n_cps=1` by default); omitting it does not make the
-detector unsupervised.
+detector non-guided.
 
 Supply a count from a protocol or other information available at prediction
 time. See [Comparing detectors across recordings](recording-evaluation) for

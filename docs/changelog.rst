@@ -9,19 +9,55 @@ This changelog highlights notable updates. For full commit history, refer to
 Unreleased
 ----------
 
+In short:
+
+* The default penalty of PELT, BinSeg and BottomUp adapts to the series: their
+  default results change.
+* Fewer false change points: SeededBinSeg and Cachalot on short series, NEWMA on
+  streams.
+* A change during the calibration no longer silences four online detectors.
+  BOCD online and FOCuS give fewer false alarms, and FOCuS works in any unit.
+* ``tsseg.list_detectors`` finds a detector by what it accepts, and
+  ``tsseg.plotting.plot_segmentation`` draws a result.
+* The two modes are called *guided* and *non-guided*. The former tags still work.
+* Seeds: BEAST honours its seed on every CPU, HDP-HSMM and iCID have one, and no
+  detector resets NumPy's global generator any more.
+* tGLAD has a new solver, under the license of tsseg. Its scores change.
+* Removed: ``KCPDDetector``, ``HMMDetector``, ``PatssDetector`` and constructor
+  arguments without a name.
+* The documentation has an API reference, a comparison with other libraries and two
+  notebooks.
+
 Upgrading from 0.5.3: this release removes APIs deprecated since 0.3.0,
 0.3.1 and 0.5.0. Code that runs on 0.5.3 without a ``FutureWarning`` from
 them is unaffected. The outputs of the remaining detectors are unchanged,
 except for ``TGLADDetector``, some ``TiccDetector`` fits, ``BeastDetector`` on
-CPUs with AVX-512 and the online detectors listed under *Detector
-corrections*. Those of ``TSCP2Detector`` can differ by rounding. The deprecations of 0.5.2
-(``DynpDetector(semi_supervised=...)``, ``tsseg.data.datasets.fetch_dataset``
+CPUs with AVX-512 and the detectors listed under *Detector
+corrections*. Those of ``TSCP2Detector`` can differ by rounding. The deprecations
+of 0.5.2 (``DynpDetector(semi_supervised=...)``, ``tsseg.data.datasets.fetch_dataset``
 and its module constants) and the inactive parameters that warn at ``fit``
 stay for at least one more release.
+
+The default outputs of ``PeltDetector``, ``BinSegDetector`` and
+``BottomUpDetector`` also change, because their default penalty does (first item
+below).
 
 Breaking changes and migration
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+* The default penalty of ``PeltDetector``, ``BinSegDetector`` and
+  ``BottomUpDetector`` now adapts to the series. It was the absolute value 10, so
+  the result depended on the units: on 600 points with two clear changes, PELT found
+  none, 2 or 119 change points when the series was multiplied by 0.001, 1 or 1,000.
+  It is now 10 on the scale of ``pen_scale="bic"``, that is
+  :math:`10 \log(n)` times the cost of one point, and finds the two changes in
+  the three cases. On the nine bundled motion capture trials, the mean
+  bidirectional covering of the three detectors goes from 0.01 to 0.62 or more.
+  ``penalty=10`` gives the former results. A ``penalty`` given explicitly keeps its
+  meaning, with or without ``pen_scale``. ``get_params()["penalty"]`` is now
+  ``None`` by default.
+* ``WindowDetector()`` can be created without a stopping rule and uses the same
+  default penalty; it raised a ``ValueError``.
 * Detector constructors no longer accept positional arguments. The 17
   constructors that took them before 0.5.0 kept their old positional order
   with a ``FutureWarning``; a positional call now raises ``TypeError`` before
@@ -78,11 +114,21 @@ Breaking changes and migration
   an earlier version must be fitted again. Versions up to 0.5.3 keep the
   solver under its own license.
 
+* The two modes of a detector are now called *guided* (you give the number of change
+  points or states) and *non-guided* (you do not) everywhere. "Unsupervised" and
+  "semi-supervised" were ambiguous: no detector learns from labels in either mode. The
+  tags ``capability:unsupervised`` and ``capability:semi_supervised`` become
+  ``capability:non_guided`` and ``capability:guided``. The former names still work in
+  ``_tags``, ``set_tags``, ``get_tag`` and ``get_class_tag``, the last two with a
+  ``FutureWarning``; ``get_tags`` returns the new names only.
+* ``InformationGainDetector`` is now listed as guided only: it always returns
+  ``k_max`` change points (10 by default) and does not estimate their number.
+
 New
 ~~~
 
 * ``tsseg.list_detectors`` lists the public detectors and what each one
-  accepts: task, online mode, channels, unsupervised or guided mode and the
+  accepts: task, online mode, channels, non-guided or guided mode and the
   parameters that guide it, optional modules and the extras that install them.
   Its filters combine, as in
   ``list_detectors(detector_type="state_detection", available=True)``. It
@@ -94,14 +140,37 @@ New
 * Two notebooks open in Colab and Binder from the :doc:`examples
   <examples/index>`. They ask for change points, states and online alarms, on
   simulated sensors and on the tide gauge of The Battery.
-* ``MSSADetector`` gains ``normalize`` (default ``False``, outputs unchanged):
-  ``True`` standardises each channel on the first base matrix of each run, so
-  that channels in different units weigh the same in the distance. The paper
-  does not describe this step.
+* ``MSSADetector`` gains ``normalize``: it standardises each channel on the first
+  base matrix of each run, so that channels in different units weigh the same in
+  the distance. The paper does not describe this step. It is on by default, which
+  changes the default results; ``normalize=False`` gives the former ones.
+* ``BOCDOnlineDetector`` and ``BOCPDMSDetector`` gain ``n_scaling``: the first
+  points of the stream standardise each channel, so that the priors fit data in any
+  unit. With the default priors, both miss clear changes on a series multiplied by
+  0.001 or shifted by 10,000, and find them with ``n_scaling=100``. The default, 0,
+  uses the data as they are.
 
 Detector corrections
 ~~~~~~~~~~~~~~~~~~~~
 
+* ``SeededBinSegDetector`` no longer returns a change point at every point of a
+  short series. Its criterion (sSIC) considered up to ``max_cps=50`` change points,
+  which leaves no residual on 51 points or fewer. It now considers at most a
+  quarter of the number of points. Results can change below 200 points only.
+* ``CachalotDetector`` no longer splits short series everywhere. The default of
+  ``nu`` is now ``None``: 0.01 as before from about 1,470 points on, and a larger
+  value, based on Schwarz's criterion, on shorter series. White noise of 200 points
+  went from about 30 change points to none. ``nu=0.01`` gives the former results.
+* Seeds stay inside the detectors. ``ClaspDetector`` and ``ClapDetector`` reset
+  NumPy's global generator to a fixed state at each run, so the user's next random
+  numbers were always the same; ``E2USDDetector``, ``Time2StateDetector`` and
+  ``TSCP2Detector`` did it with their ``random_state``. They now leave it as it was,
+  with the same results. With a seed, repeated calls to ``predict`` of ``E2USDDetector``
+  and ``Time2StateDetector`` now agree.
+* ``HdpHsmmDetector`` and ``ICIDDetector`` take a ``random_state``. The default,
+  ``None``, still draws from NumPy's global generator, with the same results.
+  ``ICIDDetector`` without a seed now carries the tag ``non_deterministic``, and
+  ``HdpHsmmDetector`` with a seed no longer does.
 * ``NEWMADetector`` no longer repeats its alarm each time the statistic crosses
   the threshold again. The new parameter ``min_distance`` drops an alarm that
   comes less than that many points after the previous one; its default is
@@ -110,6 +179,19 @@ Detector corrections
   the synthetic stream of the paper, false alarms go from 0.10 to 0.04 per
   change, with the same delay and no missed change. A change that closely
   follows a false alarm can now be missed.
+* ``BOCDOnlineDetector`` waits until the probability of a change since the previous
+  one reaches ``min_probability``, 0.99 by default. It reported a change as soon as
+  the most probable segment was a new one. On simulated streams with changes of
+  mean, variance or waveform, the mean F1 goes from 0.64 to 0.70 with the same
+  delay, and white noise gives no more false alarms. ``min_probability=0`` gives the
+  former results.
+* ``FOCuSDetector`` estimates the noise level of each channel on the calibration
+  period: ``sigma`` is now ``None`` by default. With the former default, 1, it found
+  nothing on a series multiplied by 0.001. After a change, it raises its threshold,
+  which then comes back slowly (``raise_after_change``, from the paper): a doubled
+  noise level no longer gives an endless series of alarms. On the same streams, the
+  mean F1 goes from 0.50 to 0.59. ``sigma=1.0`` and ``raise_after_change=False`` give
+  the former results.
 * ``TSCP2Detector`` compiles its training step instead of running it eagerly.
   A step is about 2.5 times faster on a CPU (4,000 points, 6 channels, 4
   threads), after a few seconds of compilation at each fit. The computation is

@@ -66,7 +66,6 @@ From a source checkout, with the bundled snapshot:
 
 .. code-block:: python
 
-   import numpy as np
    from sklearn.preprocessing import StandardScaler
 
    from examples.gallery._data import load
@@ -75,7 +74,6 @@ From a source checkout, with the bundled snapshot:
    frame = load("sleep")  # one row per 30-second epoch
    eeg = ["ch0_delta", "ch0_theta", "ch0_alpha", "ch0_sigma", "ch0_beta"]
    X = StandardScaler().fit_transform(frame[[*eeg, "ch2_delta", "emg"]])
-   np.random.seed(42)  # the sampler draws from NumPy's global generator
    detector = HdpHsmmDetector(
        n_max_states=6,
        n_iter=30,
@@ -83,6 +81,7 @@ From a source checkout, with the bundled snapshot:
        dur_alpha=5,
        dur_beta=5 / 19,  # prior mean of the Poisson duration: 19 (+1) epochs
        emission_strength=10,
+       random_state=42,
    )
    states = detector.fit_predict(X)  # one label per epoch
 

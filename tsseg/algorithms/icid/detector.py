@@ -3,6 +3,7 @@ import numpy as np
 from sklearn.metrics import pairwise_distances
 from sklearn.preprocessing import minmax_scale
 
+from .._random import numpy_state
 from ..base import BaseSegmenter
 
 
@@ -47,6 +48,10 @@ class ICIDDetector(BaseSegmenter):
     psi_list : list of int or None, default=None
         The list of `psi` values to test for granularity. The best one is
         selected automatically. ``None`` means ``[2, 4, 8, 16, 32, 64]``.
+    random_state : int or None, default=None
+        Seed of the subsamples. ``None`` draws them from NumPy's global
+        generator, which ``numpy.random.seed`` controls; the estimator then
+        carries the ``non_deterministic`` tag.
     axis : int, default=0
         The axis to segment along if passed a multivariate series.
 
@@ -63,8 +68,8 @@ class ICIDDetector(BaseSegmenter):
         "fit_is_empty": True,
         "returns_dense": True,
         "detector_type": "change_point_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": False,
+        "capability:non_guided": True,
+        "capability:guided": False,
     }
 
     def __init__(
@@ -74,13 +79,22 @@ class ICIDDetector(BaseSegmenter):
         alpha=0.5,
         t=200,
         psi_list=None,
+        random_state: int | None = None,
         axis: int = 0,
     ):
         self.window_size = window_size
         self.alpha = alpha
         self.t = t
         self.psi_list = psi_list if psi_list is not None else [2, 4, 8, 16, 32, 64]
+        self.random_state = random_state
         super().__init__(axis=axis)
+        self.set_tags(non_deterministic=random_state is None)
+
+    def set_params(self, **params):
+        """Keep the ``non_deterministic`` tag consistent with ``random_state``."""
+        super().set_params(**params)
+        self.set_tags(non_deterministic=self.random_state is None)
+        return self
 
     def _predict(self, X: np.ndarray):
         """
@@ -107,9 +121,10 @@ class ICIDDetector(BaseSegmenter):
         all_pscores = []
         entropies = []
 
-        for psi in self.psi_list:
-            pscore = self._point_score(Y, psi, self.window_size, self.t)
-            all_pscores.append(pscore)
+        with numpy_state(self.random_state):
+            for psi in self.psi_list:
+                all_pscores.append(self._point_score(Y, psi, self.window_size, self.t))
+        for pscore in all_pscores:
             entropy = self._approximate_entropy(pscore)
             entropies.append(entropy)
 

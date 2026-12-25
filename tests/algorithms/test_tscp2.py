@@ -220,7 +220,7 @@ def test_guided_change_points_are_a_window_apart():
     assert cps.tolist() == [151, 231]
 
 
-def test_unsupervised_change_points_are_a_window_apart():
+def test_non_guided_change_points_are_a_window_apart():
     """One change point per bump of centres below the threshold."""
     detector = TSCP2Detector(random_state=0, similarity_threshold=0.9, **FAST).fit(
         _mean_shift()

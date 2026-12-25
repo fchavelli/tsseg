@@ -134,7 +134,10 @@ class SeededBinSegDetector(BaseSegmenter):
         change points (Baranowski et al., 2019, Sec. 3.6.2); here the path of
         ``selection="narrowest"``, whose solutions do not grow monotonically,
         stops at the first one with more than ``max_cps``, and smaller
-        solutions further down the path are not evaluated.
+        solutions further down the path are not evaluated. Below 200 points,
+        the sSIC considers at most ``n_timepoints // 4`` change points (and at
+        least one): with nearly as many change points as points, the residual
+        variance is 0 and the criterion would keep them all, even on noise.
     model : str, default="l2"
         Cost of the vendored ruptures (``"l2"``, ``"l1"``, ``"rbf"``,
         ``"linear"``, ``"normal"``, ``"cosine"``).
@@ -227,8 +230,8 @@ class SeededBinSegDetector(BaseSegmenter):
         "capability:multivariate": True,
         "returns_dense": True,
         "detector_type": "change_point_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,
+        "capability:guided": True,
     }
 
     _parameter_schema = {
@@ -467,7 +470,7 @@ class SeededBinSegDetector(BaseSegmenter):
         csum = np.vstack([zeros, np.cumsum(centred, axis=0)])
         csum2 = np.vstack([zeros, np.cumsum(centred**2, axis=0)])
         best, best_value = [], ssic(csum, csum2, [], self.alpha)
-        limit = int(self.max_cps)
+        limit = min(int(self.max_cps), max(1, X.shape[0] // 4))
         if greedy:
             # nested models: each change point splits one segment, whose
             # residual sum of squares is updated in O(d)

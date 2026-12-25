@@ -16,7 +16,7 @@ Complexity is :math:`O(n\log n)` where *n* is the number of samples, and the
 algorithm supports any cost function available in the vendored ruptures library.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised or semi-supervised
+| **Mode:** non-guided or guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(n\log n)`
 
@@ -54,7 +54,8 @@ Parameters
      - ``None``
      - Penalty value, used only when ``n_cps`` is ``None``; then mutually
        exclusive with ``epsilon``.  Must be strictly positive when used.
-       ``None`` means 10 when neither ``n_cps`` nor ``epsilon`` is given.
+       ``None``, when neither ``n_cps`` nor ``epsilon`` is given, is 10 on
+       the scale of ``pen_scale="bic"``.
    * - ``pen_scale``
      - str / None
      - ``None``
@@ -95,8 +96,9 @@ Usage
    detector = BottomUpDetector(model="l2", n_cps=3)
    change_points = detector.fit_predict(X)
 
-   # Penalty-based stopping
-   detector = BottomUpDetector(model="l2", penalty=10)
+   # Unknown number of change points: the default penalty adapts to the
+   # length and units of the series; change its coefficient if needed
+   detector = BottomUpDetector(penalty=10, pen_scale="bic")
    change_points = detector.fit_predict(X)
 
 **Implementation:** Vendored from ruptures v1.1.8, with the speed-up of

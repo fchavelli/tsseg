@@ -15,10 +15,10 @@ them for every detector, and so does ``tsseg.list_detectors`` from Python (see
    series. Online detectors take the points as they arrive and report each
    change once, after a delay (see :ref:`online-detectors`).
 3. **Do you know how many change points or states there are?**
-   *Unsupervised* detectors find this number themselves. *Guided* ones take it
+   *Non-guided* detectors find this number themselves. *Guided* ones take it
    through the constructor parameter named in the column *Guided by*, or
    through :func:`tsseg.algorithms.utils.set_supervision` (see
-   :doc:`index`). A detector with *no* under *Unsupervised* needs it.
+   :doc:`index`). A detector with *no* under *Non-guided* needs it.
 4. **What can you install?** *core* detectors run with ``pip install tsseg``;
    the others name the extra they need, as in ``pip install "tsseg[torch]"``
    (see :doc:`../guides/installation`).
@@ -69,21 +69,22 @@ channels, 6 change points, 4 states):
 
    X, y = load_mocap(trial=0)
 
-   PeltDetector(pen_scale="bic").fit_predict(X)  # 13 change points
+   PeltDetector().fit_predict(X)  # 13 change points
    DynpDetector(n_cps=6).fit_predict(X)  # the number is known: 6
    ClapDetector().fit_predict(X)  # 3 states; needs tsseg[accelerators,aeon]
 
-The penalty of PELT, BinSeg and BottomUp needs care: its default
-(``penalty=10``) is an absolute value on the cost, and ``PeltDetector()``
-returns 826 change points on this recording.
-``pen_scale="bic"`` makes it a coefficient on :math:`\log(n)` times the cost
-of one point, which carries across lengths and numbers of channels (see the
-:doc:`PELT page <pelt>`); tune it from there.
+The default penalty of PELT, BinSeg, BottomUp and Window is a coefficient of 10
+on :math:`\log(n)` times the cost of one point (``pen_scale="bic"``), which
+carries across lengths, units and numbers of channels. Tune this coefficient
+from there. A ``penalty`` given without ``pen_scale="bic"`` is an absolute value
+on the cost: 10 returns 826 change points on this recording (see the
+:doc:`PELT page <pelt>`).
 
 The benchmark ran tsseg 0.3.1. Since then, the default outputs of BOCD,
 ChangeFinder, FLUSS, TICC and TIRE have changed and those of ESPRESSO may
 have (fixes and new defaults, see the :doc:`changelog <../changelog>`), so
-their TSB-SEG scores describe the 0.3.1 versions. Detectors marked *–* in the
+their TSB-SEG scores describe the 0.3.1 versions. The default penalty of PELT,
+BinSeg and BottomUp has changed too; their results with a given penalty have not. Detectors marked *–* in the
 column *TSB-SEG* were not evaluated by the benchmark. In that column, *main*
 marks the main pool, run on every series and ranked, and *extended* the
 methods that cannot run on every series. Every run of the benchmark is

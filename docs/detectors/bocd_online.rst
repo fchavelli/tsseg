@@ -23,16 +23,17 @@ The paper derives the posterior and states no rule to declare a change point;
 its figures show that the most probable run length drops to a few points at
 the abrupt changes (the "drops to zero run-length" of Section 3.1). The detector emits an event when the most probable run
 length :math:`\hat r_t \geq 1` starts at least ``min_distance`` points after
-the previous change point: the position is the first point of that run,
+the previous change point and the posterior probability of the runs that the
+rule accepts (at least one point, starting at least ``min_distance`` points
+after the previous change point) reaches ``min_probability``: the position is
+the first point of that run,
 :math:`t - \hat r_t + 1`, the detection time is :math:`t`, and the score is
-the posterior probability of the runs that the rule accepts (at least one
-point, starting at least ``min_distance`` points after the previous change
-point).
+that probability.
 
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
 | **Type:** change point detection, online
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate (independent channels)
 | **Complexity:** :math:`O(R\,d)` time and memory per point, where *R* is the
   number of run lengths kept (:math:`t + 2` without pruning; of the order of
@@ -80,6 +81,19 @@ Parameters
      - ``25``
      - Minimum number of points between two change points, and before the
        first one.
+   * - ``min_probability``
+     - float
+     - ``0.99``
+     - Posterior probability that a change occurred since the previous one, from
+       which it is emitted. ``0`` emits as soon as the most probable run is a new
+       one, whatever its probability.
+   * - ``n_scaling``
+     - int
+     - ``0``
+     - Points at the start of the stream used to standardise each channel, so
+       that the priors fit data in any unit. They are held back, then processed
+       together: no change is reported before the last of them. ``0`` uses the
+       data as they are.
    * - ``axis``
      - int
      - ``0``
@@ -95,10 +109,12 @@ standardised, since an online detector cannot use the whole series: set
 ``mu`` and ``beta`` to the scale of the data. With the defaults, on three
 segments with mean shifts of four noise standard deviations, both changes
 are found on the series and on the series times 1,000, none on the series
-times 0.001 or plus 100,000. ``min_distance=25`` is the minimum segment
-length of :doc:`BOCD <bocd>`. On white noise, the defaults emit about 4.5
-false alarms per 10,000 points (1.1 with ``hazard_lambda=1000``; ten series
-of 10,000 standard normal points).
+times 0.001 or plus 100,000; ``n_scaling=100`` finds both in the four cases.
+``min_distance=25`` is the minimum segment
+length of :doc:`BOCD <bocd>`. On ten series of 10,000 standard normal points,
+the defaults emit no false alarm, against about 4.5 per 10,000 points with
+``min_probability=0``. On autocorrelated points, which the model does not
+describe, they still emit many.
 
 Usage
 -----

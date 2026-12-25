@@ -292,7 +292,7 @@ def extract_cps(label_seq: np.ndarray) -> np.ndarray:
 
 
 #: Constructor parameters through which detectors take a known count in guided
-#: (semi-supervised) mode, with the count each one receives:
+#: (guided) mode, with the count each one receives:
 #: ``"change_points"``, ``"segments"`` (change points + 1) or ``"states"``.
 #: ``max_cps``, ``k_max`` and ``n_max_states`` are upper bounds, and the
 #: ``n_change_points`` of ``HdpHsmmDetector`` sets the prior mean duration: they

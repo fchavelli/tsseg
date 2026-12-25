@@ -7,7 +7,7 @@ dynamics), with the fast randomised SVD of Weber & Lenz (2025).
 ## Key properties
 
 - Type: change point detection
-- Semi-supervised only (`n_cps`): the papers give a score, not a rule to pick
+- Guided only (`n_cps`): the papers give a score, not a rule to pick
   change points without their number
 - Univariate and multivariate (Hankel matrices of the channels side by side,
   one shared subspace)
@@ -26,7 +26,7 @@ dynamics), with the fast randomised SVD of Weber & Lenz (2025).
   vectors, score
 - `detector.py`: `SSTDetector`, peak selection
 - tsseg choices (no paper fixes them): `n_cps` highest peaks at least
-  `min_distance` apart; no unsupervised mode; defaults `window_size=200`,
+  `min_distance` apart; no non-guided mode; defaults `window_size=200`,
   `rank=3`, `min_distance=2 * window_size` calibrated in guided mode on the
   eight change-point datasets of TSB-SEG (grid N in {25, 50, 100, 200}, r in
   {1, 3, 5}, distance in {N, 2N});

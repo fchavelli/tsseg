@@ -25,7 +25,7 @@ The generative model (Johnson & Willsky, 2013):
   ``pyhsmm``; the segmentation returned is the last sample.
 
 | **Type:** state detection
-| **Supervision:** unsupervised or semi-supervised (``n_change_points`` sets the
+| **Mode:** non-guided or guided (``n_change_points`` sets the
   prior mean duration; ``n_max_states`` caps the number of states)
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(TK(D+K))` for the duration and transition messages
@@ -139,6 +139,11 @@ Parameters
      - str
      - ``"states"``
      - Chain start: ``"states"`` (drawn from the prior HSMM, as pyhsmm) or ``"params"``.
+   * - ``random_state``
+     - int / None
+     - ``None``
+     - Seed of the sampler. ``None`` draws from NumPy's global generator
+       (``numpy.random.seed``).
    * - ``axis``
      - int
      - ``0``
@@ -152,7 +157,7 @@ duration has a standard deviation of only :math:`\sqrt{m}` around a mean
 :math:`m`. Without other information, :math:`m` is a third of the (reduced) series
 length, which suits series with a few long segments and merges many short ones.
 ``n_change_points`` (guided mode) sets :math:`m = T / (n + 1)`; ``dur_mean`` sets it
-as a fraction of the length, for an unsupervised search over the segment scale;
+as a fraction of the length, for a non-guided search over the segment scale;
 ``dur_beta`` keeps an absolute Gamma rate, in samples. The sample may still have
 more or fewer change points than ``n_change_points``.
 

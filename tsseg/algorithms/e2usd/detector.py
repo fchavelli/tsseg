@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from .._random import numpy_state
 from ..base import BaseSegmenter
 from ..param_schema import (
     Closed,
@@ -22,7 +23,7 @@ def _cuda_available() -> bool:
 
 
 class E2USDDetector(BaseSegmenter):
-    """E2USD: unsupervised state detection from decomposed window embeddings.
+    """E2USD: state detection from decomposed window embeddings.
 
     An encoder trained without labels on the series itself maps sliding
     windows to embeddings; a Dirichlet process Gaussian mixture (DPGMM)
@@ -79,10 +80,10 @@ class E2USDDetector(BaseSegmenter):
         available; ``True`` without CUDA falls back to the CPU. The attribute
         stores the resolved boolean.
     random_state : int, optional
-        Seed of PyTorch and of NumPy's global generator, set at the start of
-        ``fit``. The DPGMM of ``predict`` draws from NumPy's global generator
-        without its own seed: ``fit_predict`` with a seed is reproducible on
-        one machine, but two ``predict`` calls after one ``fit`` can differ.
+        Seed of the training and of the DPGMM of ``predict``, which is then
+        reproducible on one machine, whatever the number of ``predict`` calls.
+        The global generators of PyTorch (on the CPU) and NumPy are left as
+        they were. ``None`` draws from them.
 
     Notes
     -----
@@ -167,8 +168,8 @@ class E2USDDetector(BaseSegmenter):
         "detector_type": "state_detection",
         "python_dependencies": ["torch"],
         "non_deterministic": True,
-        "capability:unsupervised": True,  # n_states is an upper bound
-        "capability:semi_supervised": True,
+        "capability:non_guided": True,  # n_states is an upper bound
+        "capability:guided": True,
     }
 
     _parameter_schema = {
@@ -315,11 +316,20 @@ class E2USDDetector(BaseSegmenter):
         # Deferred: torch is optional (checked at construction).
         import torch
 
-        from .e2usd import DPGMM, E2USD_Adaper, params
-
-        if self.random_state is not None:
+        if self.random_state is None:
+            self._numpy_state = None
+            return self._train(X)
+        # Seed the global generators for the training only. Their state is kept
+        # for the clustering of ``predict``, then the caller's is put back.
+        with torch.random.fork_rng(devices=[]), numpy_state(self.random_state):
             torch.manual_seed(self.random_state)
-            np.random.seed(self.random_state)
+            self._train(X)
+            self._numpy_state = np.random.get_state()
+        return self
+
+    def _train(self, X):
+        """Train the encoder on ``X`` with the current global generators."""
+        from .e2usd import DPGMM, E2USD_Adaper, params
 
         X = self._validate_data(X)
         n_timepoints, n_channels = X.shape
@@ -374,6 +384,8 @@ class E2USDDetector(BaseSegmenter):
             appearance among the windows. All zeros if ``X`` has fewer than
             ``2 * window_size`` points.
         """
+        import torch
+
         from .e2usd import E2USD
 
         self._check_is_fitted()
@@ -404,8 +416,12 @@ class E2USDDetector(BaseSegmenter):
 
         # Use the internal methods to predict without re-fitting the encoder
         e2usd_model._E2USD__length = X.shape[0]
-        e2usd_model._E2USD__encode(X, self.window_size, self.step)
-        e2usd_model._E2USD__cluster()
+        # A PyTorch data loader draws from the global generator at each pass.
+        seeded = self.random_state is not None
+        with torch.random.fork_rng(devices=[], enabled=seeded):
+            e2usd_model._E2USD__encode(X, self.window_size, self.step)
+        with numpy_state(getattr(self, "_numpy_state", None)):
+            e2usd_model._E2USD__cluster()
         e2usd_model._E2USD__assign_label()
 
         return e2usd_model.state_seq

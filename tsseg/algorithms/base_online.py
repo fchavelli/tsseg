@@ -139,6 +139,56 @@ class _CalibratedThreshold:
             self.peak = peak
 
 
+class _StartScaler:
+    """Divides each channel by its standard deviation on the start of the stream.
+
+    The first ``n_points`` points are held back, then returned together, scaled:
+    a detector fed with :meth:`scale` sees the whole stream on one scale. With
+    ``centre``, the mean of these points is subtracted too. A channel that is
+    constant on them is not divided.
+    """
+
+    def __init__(self, n_points: int, centre: bool = True) -> None:
+        self.n_points = int(n_points)
+        self.centre = centre
+        self.held: np.ndarray | None = None
+        self.location: np.ndarray | None = None
+        self.deviation: np.ndarray | None = None
+
+    def scale(self, X: np.ndarray, start: int) -> tuple[np.ndarray, int]:
+        """Scale a block that starts at the index ``start``.
+
+        Returns the points ready for the detector and the index of the first.
+        """
+        if self.deviation is None:
+            if self.held is not None:
+                X = np.concatenate([self.held, X])
+                start = 0
+            if len(X) < self.n_points:
+                self.held = np.array(X)
+                return X[:0], 0
+            self._estimate(X[: self.n_points])
+        return (X - self.location) / self.deviation, start
+
+    def flush(self) -> np.ndarray:
+        """Scale the points held back when the series ends before ``n_points``."""
+        X, self.held = self.held, None
+        if X is None:
+            return np.empty((0, 0))
+        self._estimate(X)
+        scaled: np.ndarray = (X - self.location) / self.deviation
+        return scaled
+
+    def _estimate(self, X: np.ndarray) -> None:
+        self.held = None
+        mean = X.mean(axis=0)
+        deviation = X.std(axis=0, ddof=1) if len(X) > 1 else np.zeros(X.shape[1])
+        # Rounding leaves a tiny deviation on a constant channel.
+        constant = deviation <= 1e-12 * np.abs(X).max(axis=0)
+        self.deviation = np.where(constant, 1.0, deviation)
+        self.location = mean if self.centre else np.zeros_like(mean)
+
+
 class _CalibratedStream:
     """The stream of a detector whose threshold is a :class:`_CalibratedThreshold`.
 
@@ -189,11 +239,18 @@ class _CalibratedStream:
                 peak = max(peak, statistic)
         return peak, None
 
-    def _update_calibrated(self, points: Iterable[Any]) -> np.ndarray:
-        """Feed the points (which the stream may keep) and return the events."""
+    def _update_calibrated(
+        self, points: Iterable[Any], start: int | None = None
+    ) -> np.ndarray:
+        """Feed the points (which the stream may keep) and return the events.
+
+        ``start`` is the index of the first point (``n_seen_`` by default).
+        """
+        if start is None:
+            start = self.n_seen_
         stream, calibration = self._stream, self._calibration
         positions, times, scores = [], [], []
-        for t, point in enumerate(points, start=self.n_seen_):
+        for t, point in enumerate(points, start=start):
             for position, score in self._step(stream, point, t):
                 positions.append(position)
                 times.append(t)
@@ -250,7 +307,7 @@ class BaseOnlineSegmenter(BaseSegmenter):
     from the start of the stream.
 
     Online detectors take no number of change points (``n_cps`` has no meaning
-    on an unbounded stream): the tag ``capability:semi_supervised`` is
+    on an unbounded stream): the tag ``capability:guided`` is
     ``False``. The tag ``online:memory`` declares how the stream state grows
     with the number of points ingested: ``"constant"``, ``"window"`` (bounded
     by a sliding window) or ``"growing"``.
@@ -275,8 +332,8 @@ class BaseOnlineSegmenter(BaseSegmenter):
         "fit_is_empty": True,
         "returns_dense": True,
         "detector_type": "change_point_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": False,
+        "capability:non_guided": True,
+        "capability:guided": False,
     }
 
     #: Attributes that hold the stream state of a subclass, discarded by

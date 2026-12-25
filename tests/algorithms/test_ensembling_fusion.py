@@ -78,7 +78,7 @@ def test_guided_zero_tolerance_is_an_exact_vote(monkeypatch, name):
 
 
 @pytest.mark.parametrize("name", ["fluss", "changefinder"])
-def test_unguided_fusion_does_not_chain(monkeypatch, name):
+def test_non_guided_fusion_does_not_chain(monkeypatch, name):
     # Gaps of 4 used to chain 10..22 into a single change point at 16.
     per_channel = [[10], [14], [18], [22]]
     if name == "fluss":

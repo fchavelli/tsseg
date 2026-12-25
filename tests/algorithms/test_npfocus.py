@@ -9,9 +9,12 @@ import numpy as np
 import pytest
 
 from tsseg.algorithms import NPFOCuSDetector
+from tsseg.algorithms.focus import nonparametric
 from tsseg.algorithms.focus.detector import _FOCuSRun
 from tsseg.algorithms.focus.nonparametric import (
     _bernoulli_statistic,
+    _BernoulliRunArray,
+    _BernoulliRunList,
     geometric_quantile_levels,
 )
 
@@ -267,3 +270,28 @@ def test_known_quantiles_per_channel():
 def test_invalid_parameters(params):
     with pytest.raises(ValueError):
         NPFOCuSDetector(**params).update(np.zeros(5))
+
+
+def test_run_array_equals_one_run_per_indicator():
+    rng = np.random.default_rng(9)
+    n, n_runs = 600, 12
+    rate = np.where(np.arange(n)[:, None] < n // 2, 0.3, 0.6) * rng.random(n_runs)
+    rate[:, 0], rate[:, 1] = 0.0, 1.0  # constant indicators: every cost ties
+    below = rng.random((n, n_runs)) < rate
+    one, many = _BernoulliRunList(n_runs), _BernoulliRunArray(n_runs)
+    for row in below:
+        stats, taus = one.update(row)
+        array_stats, array_taus = many.update(row)
+        np.testing.assert_allclose(array_stats, stats, rtol=1e-12, atol=1e-12)
+        assert array_taus == taus
+        assert many.n_candidates() == one.n_candidates()
+
+
+def test_events_do_not_depend_on_the_kind_of_runs(monkeypatch):
+    rng = np.random.default_rng(10)
+    X = rng.standard_normal((900, 5))  # 75 runs: arrays
+    X[500:] += 1.5
+    events = NPFOCuSDetector().update(X)
+    assert events.shape[0] >= 1
+    monkeypatch.setattr(nonparametric, "_MIN_ARRAY_RUNS", 10**9)
+    np.testing.assert_array_equal(NPFOCuSDetector().update(X), events)

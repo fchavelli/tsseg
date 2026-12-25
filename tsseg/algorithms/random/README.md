@@ -7,8 +7,8 @@ benchmark pipeline and providing a simple reference for detection performance.
 ## Key properties
 
 - Type: state detection (returns dense labels)
-- Semi-supervised (`semi_supervised=True`, with both `n_change_points` and
-  `n_states`) or unsupervised (the default, which ignores both count parameters)
+- Guided (`semi_supervised=True`, with both `n_change_points` and
+  `n_states`) or non-guided (the default, which ignores both count parameters)
 - Univariate and multivariate
 
 `n_states` controls the available state labels; not every state needs to occur.

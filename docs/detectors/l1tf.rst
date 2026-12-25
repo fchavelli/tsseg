@@ -38,7 +38,7 @@ variant of the same section (common kinks across channels, sum of l2 norms)
 requires a conic solver and is not implemented.
 
 | **Type:** change point detection
-| **Supervision:** unsupervised
+| **Mode:** non-guided
 | **Scope:** univariate and multivariate
 | **Complexity:** :math:`O(I\,d\,n)` time and :math:`O(d\,n)` memory for a
   full run on *d* channels of length *n*, where *I* counts the solver and

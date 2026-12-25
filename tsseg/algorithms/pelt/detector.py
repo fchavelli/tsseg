@@ -15,7 +15,7 @@ from ..param_schema import (
     StrOptions,
 )
 from ..ruptures.detection import Pelt
-from ..ruptures.utils import bic_penalty
+from ..ruptures.utils import resolve_penalty
 
 __all__ = ["PeltDetector"]
 
@@ -48,8 +48,9 @@ class PeltDetector(BaseSegmenter):
     jump : int, default=5
         Sub-sampling factor for candidate breakpoints: only multiples of
         ``jump`` are considered.
-    penalty : float, default=10.0
-        Penalty added per change point. Must be strictly positive.
+    penalty : float or None, default=None
+        Penalty added per change point. Must be strictly positive. ``None``
+        is 10 on the scale of ``pen_scale="bic"``, whatever ``pen_scale``.
     pen_scale : {None, "bic"}, default=None
         ``None``: ``penalty`` is used as is. ``"bic"``: ``penalty`` is a
         coefficient on ``log(n) * u``, u the cost of one sample of the whole
@@ -80,8 +81,8 @@ class PeltDetector(BaseSegmenter):
         "fit_is_empty": False,
         "returns_dense": True,
         "detector_type": "change_point_detection",
-        "capability:unsupervised": True,
-        "capability:semi_supervised": False,
+        "capability:non_guided": True,
+        "capability:guided": False,
     }
 
     _parameter_schema = {
@@ -99,7 +100,10 @@ class PeltDetector(BaseSegmenter):
         ),
         "penalty": ParamDef(
             constraint=Interval(float, 0, None, Closed.NEITHER),
-            description="Penalty value for the PELT stopping criterion.",
+            description=(
+                "Penalty per change point. None: 10 on the scale of pen_scale='bic'."
+            ),
+            nullable=True,
         ),
         "pen_scale": ParamDef(
             constraint=StrOptions({"bic"}),
@@ -143,7 +147,7 @@ class PeltDetector(BaseSegmenter):
         model: str = "l2",
         min_size: int = 2,
         jump: int = 5,
-        penalty: float = 10.0,
+        penalty: float | None = None,
         pen_scale: str | None = None,
         cost_params: dict | None = None,
         backend: str = "auto",
@@ -151,7 +155,7 @@ class PeltDetector(BaseSegmenter):
     ) -> None:
         if pen_scale not in (None, "bic"):
             raise ValueError(f"pen_scale must be None or 'bic', got {pen_scale!r}")
-        self.penalty = float(penalty)
+        self.penalty = None if penalty is None else float(penalty)
         self.pen_scale = pen_scale
         self.model = model
         self.min_size = int(min_size)
@@ -188,11 +192,11 @@ class PeltDetector(BaseSegmenter):
         return self
 
     def _resolved_penalty(self) -> float | None:
-        """``penalty``, or with ``pen_scale="bic"`` the penalty it scales
-        (:func:`~tsseg.algorithms.ruptures.utils.bic_penalty`)."""
-        if self.penalty is None or self.pen_scale is None:
-            return self.penalty
-        return bic_penalty(self.penalty, self._estimator.cost)
+        """The penalty of the search
+        (:func:`~tsseg.algorithms.ruptures.utils.resolve_penalty`)."""
+        return resolve_penalty(
+            self.penalty, self.pen_scale, self._estimator.cost, default=True
+        )
 
     def _predict(self, X):
         if self._estimator is None:
