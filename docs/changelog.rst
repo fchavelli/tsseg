@@ -299,8 +299,10 @@ Documentation
   one to their repository. The license files of ``E2USDDetector`` and
   ``Time2StateDetector`` also name the origin of their training loop, the code of
   Franceschi et al. (Apache License 2.0). The code of both detectors is unchanged.
+* ``TireDetector`` is distributed under the AGPL-3.0 with the permission of Tim De Ryck,
+  the first author of TIRE, whose repository has no license.
 * Each source file names its license in an SPDX line, except the files of AutoPlait,
-  ESPRESSO, TIRE and TS-CP², whose authors publish no license. A test
+  ESPRESSO and TS-CP², whose authors publish no license. A test
   refuses new files without this line. See :ref:`license-of-each-file`.
 
 0.5.3 (2026-12-22)

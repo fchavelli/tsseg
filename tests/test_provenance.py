@@ -50,13 +50,17 @@ THIRD_PARTY = {
 
 # Their authors publish no license and have been asked for one. Do not add to
 # this list: code without a license cannot be distributed. Once a permission is
-# received, move the directory to THIRD_PARTY.
+# received, move the directory to PERMITTED, or to THIRD_PARTY if the authors
+# chose a license.
 UNLICENSED = {
     "tsseg/algorithms/autoplait",
     "tsseg/algorithms/espresso",
-    "tsseg/algorithms/tire",
     "tsseg/algorithms/tscp2",
 }
+
+# Code without a public license, distributed under the license of tsseg with the
+# permission of its authors. The LICENSE file of the directory says so.
+PERMITTED = {"tsseg/algorithms/tire"}
 
 SOURCES = ("tsseg/*.py", "tests/*.py", "docs/*.py", "examples/*.py", "benchmarks/*.py")
 
@@ -138,6 +142,11 @@ def test_third_party_licenses_are_compatible_and_shipped():
             assert (directory.resolve() / "LICENSE").is_file(), place
 
 
+def test_permissions_are_stated():
+    for place in PERMITTED:
+        assert "with the\npermission of" in _text(f"{place}/LICENSE"), place
+
+
 def test_borrowed_code_is_declared():
     notice = re.compile(
         r"\bcopyright \(c\)|\b(adapted|copied|ported|taken|vendored) from:? *<?https?:",
@@ -147,7 +156,7 @@ def test_borrowed_code_is_declared():
         name
         for name in _tracked("tsseg/*.py")
         if not _owner(name, THIRD_PARTY)
-        and not _owner(name, UNLICENSED)
+        and not _owner(name, UNLICENSED | PERMITTED)
         and notice.search(_text(name))
     ]
     assert not undeclared, "add these files, or their directory, to THIRD_PARTY"
@@ -162,6 +171,12 @@ def test_readme_lists_the_same_components():
         if "not specified" in license_
     }
     assert without_license == UNLICENSED
+    by_permission = {
+        f"tsseg/algorithms/{component.split('`')[1].strip('/')}"
+        for component, license_, _ in rows
+        if "by permission" in license_
+    }
+    assert by_permission == PERMITTED
     listed = " ".join(component for component, _, _ in rows).lower()
     for place in THIRD_PARTY:
         directory = Path(place).parent if place.endswith(".py") else Path(place)
