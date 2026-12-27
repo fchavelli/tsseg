@@ -162,8 +162,9 @@ Usage
 **Implementation:** PyTorch reimplementation of the authors' TensorFlow/Keras
 code (`deryckt/TIRE <https://github.com/deryckt/TIRE>`_): the parallel
 autoencoders and their training follow ``TIRE.py``, and the helpers of
-``tsseg.algorithms.tire.utils`` are copied from its ``utils.py``.  No licence
-found in the original repository.  The original code returns a change score
+``tsseg.algorithms.tire.utils`` are copied from its ``utils.py``.  The original
+repository has no licence; tsseg distributes its adaptation under the AGPL-3.0
+with the permission of Tim De Ryck.  The original code returns a change score
 per time step; picking change points from it (``n_segments``,
 ``prominence_threshold``) is specific to tsseg.  On multivariate series tsseg
 follows the paper where the original code does not: it transforms the window

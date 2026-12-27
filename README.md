@@ -280,9 +280,9 @@ The code of tsseg is released under the [AGPL-3.0](https://github.com/fchavelli/
 ### Third-party components
 
 Several algorithms and metrics bundle adapted or vendored code. Redistribution
-permission is unverified for AutoPlait, ESPRESSO, TIRE and TS-CP². Their files
-ship in the wheel with every installation, including installations without
-optional dependencies.
+permission is unverified for AutoPlait, ESPRESSO and TS-CP². Their files ship in
+the wheel with every installation, including installations without optional
+dependencies.
 
 <details>
 <summary>Components, licenses and sources</summary>
@@ -312,7 +312,7 @@ optional dependencies.
 | `espresso/` | not specified | [cruiseresearchgroup/ESPRESSO](https://github.com/cruiseresearchgroup/ESPRESSO) |
 | `ticc/` | BSD-2 | [davidhallac/TICC](https://github.com/davidhallac/TICC) |
 | `time2state/` | MIT; parts Apache-2.0 and MIT | [Lab-ANT/Time2State](https://github.com/Lab-ANT/Time2State); parts from [White-Link/UnsupervisedScalableRepresentationLearningTimeSeries](https://github.com/White-Link/UnsupervisedScalableRepresentationLearningTimeSeries) and [locuslab/TCN](https://github.com/locuslab/TCN) |
-| `tire/` | not specified | [De Ryck, De Vos & Bertrand (KU Leuven)](https://github.com/deryckt/TIRE) |
+| `tire/` | AGPL-3.0-only, by permission of T. De Ryck | [De Ryck, De Vos & Bertrand (KU Leuven)](https://github.com/deryckt/TIRE) |
 | `tscp2/` | not specified | [Cruise Research Group](https://github.com/cruiseresearchgroup/TSCP2) |
 | `metrics/` (weighted state scores, change point F1 and Covering) | BSD-3-Clause and MIT | [scikit-learn, TSSB and TCPDBench notices](tsseg/metrics/LICENSE) |
 

@@ -1,0 +1,13 @@
+The files of this directory adapt the TIRE code of Tim De Ryck, Maarten De Vos
+and Alexander Bertrand (https://github.com/deryckt/TIRE), which is published
+without a license.
+
+They are distributed under the license of tsseg, AGPL-3.0-only, with the
+permission of Tim De Ryck, given to the tsseg maintainers in December 2026.
+The permission covers this adaptation, not the original repository.
+
+If you use this detector, please cite:
+
+T. De Ryck, M. De Vos and A. Bertrand, "Change Point Detection in Time Series
+Data Using Autoencoders With a Time-Invariant Representation", IEEE
+Transactions on Signal Processing, 2021, doi:10.1109/TSP.2021.3087031.

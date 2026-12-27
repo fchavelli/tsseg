@@ -22,7 +22,8 @@ is wrapped in a `BaseSegmenter`-compatible class. Helper functions are in
 `utils.py`.
 
 - Origin: reimplemented from original code: https://github.com/deryckt/TIRE
-- Licence: no licence in the original repository; authors granted use
+- Licence: AGPL-3.0-only, with the permission of Tim De Ryck (see `LICENSE`);
+  the original repository has no licence
 
 ## Citation
 
