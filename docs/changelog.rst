@@ -235,6 +235,9 @@ Detector corrections
   constant, ``ClaSSDetector`` no longer fails with ``excl_radius`` of 11 or more, and
   ``BOCPDMSDetector`` no longer fails on very large values (above about 1e7). It also updates its
   statistics instead of solving a system at each point; the results agree to rounding.
+* ``tsseg[tscp2]`` and ``tsseg[snlds]`` install NumPy below 2.6: TensorFlow, up to
+  2.22.1 at least, cannot be imported with NumPy 2.6.0, and ``TSCP2Detector`` and
+  ``SNLDSDetector`` failed.
 * ``TSCP2Detector`` compiles its training step instead of running it eagerly.
   A step is about 2.5 times faster on a CPU (4,000 points, 6 channels, 4
   threads), after a few seconds of compilation at each fit. The computation is
