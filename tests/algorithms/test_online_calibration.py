@@ -27,13 +27,6 @@ DETECTORS = [FOCuSDetector, GridCPDetector, BagelDetector, NPFOCuSDetector]
 FLOOR = {FOCuSDetector: 20.0, GridCPDetector: 2.8, BagelDetector: 4.0}
 
 
-def _ratio(det) -> float:
-    """Largest statistic of ``det`` over its default threshold."""
-    if isinstance(det, NPFOCuSDetector):
-        return max(det.statistic_ / 79.6, det.max_statistic_ / 12.0)
-    return det.statistic_ / FLOOR[type(det)]
-
-
 def _known(cls, **params):
     """The detector on the given scale: FOCuS otherwise estimates ``sigma``."""
     if cls is FOCuSDetector:
@@ -48,6 +41,23 @@ def _quiet(cls):
     return cls(threshold=1e300, n_calibration=0)
 
 
+def _peaks(cls, x) -> tuple[float, ...]:
+    """Largest value of each statistic, over its default threshold.
+
+    NP-FOCuS has two statistics, each with its own threshold.
+    """
+    quiet = _quiet(cls)
+    peaks = [0.0, 0.0]
+    for value in x:
+        quiet.update(np.atleast_1d(value))
+        if cls is NPFOCuSDetector:
+            ratios = quiet.statistic_ / 79.6, quiet.max_statistic_ / 12.0
+        else:
+            ratios = (quiet.statistic_ / FLOOR[cls],) * 2
+        peaks = [max(p, r) if math.isfinite(r) else p for p, r in zip(peaks, ratios)]
+    return tuple(peaks)
+
+
 def _thresholds(det) -> float:
     """Threshold in use, over the default one."""
     if isinstance(det, NPFOCuSDetector):
@@ -60,13 +70,7 @@ def test_threshold_follows_the_training_period_rule(cls):
     rng = np.random.default_rng(1)
     t = np.arange(600)
     x = np.sin(2 * np.pi * t / 150) + 0.1 * rng.standard_normal(t.size)
-    quiet = _quiet(cls)
-    peak = 0.0
-    for i in range(300):
-        quiet.update(x[i : i + 1])
-        ratio = _ratio(quiet)
-        if math.isfinite(ratio):
-            peak = max(peak, ratio)
+    peak, other = _peaks(cls, x[:300])
     det = _known(cls)
     det.update(x[:299])
     assert det.events_.shape[0] == 0
@@ -76,6 +80,8 @@ def test_threshold_follows_the_training_period_rule(cls):
     assert expected > 1.0  # the smooth stream raises the threshold
     assert _thresholds(det) == pytest.approx(expected, rel=1e-12)
     if isinstance(det, NPFOCuSDetector):
+        # each threshold on its own statistic
+        expected = max(1.0, 1.5 * other)
         assert det.threshold_max_ == pytest.approx(12.0 * expected, rel=1e-12)
 
 
@@ -148,12 +154,7 @@ def test_oscillation_is_not_taken_for_a_change(cls):
     # the threshold follows the rule on the whole period.
     rng = np.random.default_rng(12)
     x = np.sin(2 * np.pi * np.arange(300) / 100) + 0.05 * rng.standard_normal(300)
-    quiet, peak = _quiet(cls), 0.0
-    for i in range(300):
-        quiet.update(x[i : i + 1])
-        ratio = _ratio(quiet)
-        if math.isfinite(ratio):
-            peak = max(peak, ratio)
+    peak, _ = _peaks(cls, x)
     det = _known(cls)
     det.update(x)
     assert _thresholds(det) == pytest.approx(1.5 * peak, rel=1e-12)

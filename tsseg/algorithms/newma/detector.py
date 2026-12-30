@@ -151,7 +151,9 @@ class NEWMADetector(BaseOnlineSegmenter):
         Window size ``B`` of Proposition 1: the number of recent points that
         NEWMA compares with older ones, the user-facing parameter of the
         paper (Section 3.3). The default is the window of its synthetic
-        experiment (Section 6.2; 150 for its audio data, Section 6.3).
+        experiment (Section 6.2; 150 for its audio data, Section 6.3). Choose
+        at most one sixth of the shortest segment to detect: with a longer
+        window, the averages still hold the previous change.
     forgetting_factor : float, optional
         Fast forgetting factor ``Lambda``, in ``(1 / (window_size + 1), 1)``;
         the slow one ``lambda`` is then the unique value that keeps the
@@ -232,7 +234,9 @@ class NEWMADetector(BaseOnlineSegmenter):
     **Adaptive threshold** (Figure 7). ``mu_t = (1 - alpha) mu_{t-1} +
     alpha S_t**2`` and ``mu^(2)_t = (1 - alpha) mu^(2)_{t-1} + alpha S_t**4``,
     both from 0 as in the paper, ``sigma_t = sqrt(mu^(2)_t - mu_t**2)``; the
-    point is flagged when ``S_t**2 >= mu_t + a sigma_t``. A fixed
+    point is flagged when ``S_t**2 > mu_t + a sigma_t`` (the paper writes
+    ``>=``; strictly here, since both sides are 0 on a constant start, where a
+    flag would hide the first change). A fixed
     ``threshold`` flags ``S_t >= tau``.
 
     **Events.** The paper flags every point above the threshold. An event
@@ -482,7 +486,9 @@ class NEWMADetector(BaseOnlineSegmenter):
             )
             sigma = np.sqrt(np.maximum(moment2 - mean * mean, 0.0))
             level = mean + float(self.threshold_coef) * sigma
-            flags = sq >= level
+            # Strictly, where the paper writes >=: on a stream that starts
+            # constant, both are 0, and the flag would hide the first rise.
+            flags = sq > level
             state.threshold = math.sqrt(max(float(level[-1]), 0.0))
         else:
             flags = stat >= float(self.threshold)

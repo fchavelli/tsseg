@@ -228,3 +228,13 @@ def test_invalid_forgetting_factor_for_the_window():
 def test_invalid_parameters(params):
     with pytest.raises(ValueError):
         NEWMADetector(**params).update(np.zeros((5, 1)))
+
+
+@pytest.mark.parametrize("window_size", [50, 100, 250])
+def test_stream_that_starts_at_zero_keeps_its_first_change(window_size):
+    # The statistic is exactly 0 there, as the threshold: no flag may be raised,
+    # or the rise of the first change goes unseen.
+    x = np.random.default_rng(0).normal(5.0, 1.0, 2000)
+    x[:1000] = 0.0
+    events = NEWMADetector(window_size=window_size, random_state=0).update(x)
+    assert 1000 <= int(events["position"][0]) <= 1010

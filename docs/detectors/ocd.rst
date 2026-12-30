@@ -158,7 +158,10 @@ and a known baseline (restarted after each alarm), and 14, 13 and 9 with the
 default baseline estimate; with 200 baseline points instead, an independent
 review counted 70 alarms with 10 channels and 113 with 30. Temporal
 dependence or heavy tails shorten the run length further: the paper whitens
-the stream first (residuals of an autoregressive fit).
+the stream first (residuals of an autoregressive fit). On autocorrelated
+points, the defaults raise an alarm about every 400 points without any change:
+whiten the stream or raise ``thresholds``. A longer ``patience`` is not enough,
+since it is calibrated on independent points.
 For a univariate stream the off-diagonal statistics are empty sums, and
 only the diagonal statistic is used.
 

@@ -35,16 +35,18 @@ vary are shared by the segments) and the data-driven procedure of
 Appendix D.1 leaves the cross-validation folds and the noise estimate open
 (see the detector's Notes).
 
-Result (2026-12-04, Algorithm 1 / Algorithm 2): Mean 0.624 / 0.624 (paper
-0.673 / 0.697), Energy 0.599 / 0.597 (0.786 / 0.763), Frequency 0.806 /
-0.812 (0.874 / 0.930). Every score is below the paper's, Energy by 0.17 to
-0.19, at the edge of the tolerance. Most errors are missed changes: on the
+Result (2026-12-30, Algorithm 1 / Algorithm 2 with the parameters estimated
+again every ``base_size`` points): Mean 0.624 / 0.657 (paper 0.673 / 0.697),
+Energy 0.599 / 0.566 (0.786 / 0.763), Frequency 0.806 / 0.805 (0.874 / 0.930).
+Until 2026-12-30, Algorithm 2 kept the parameters of the first base: 0.624,
+0.597 and 0.812. Every score is below the paper's, Energy by 0.19 to 0.20, at
+the edge of the tolerance. Most errors are missed changes: on the
 re-created series, whose harmonics are slow (periods of 300 to 6000 points
 for lagged vectors of 24), rule (57) keeps one dimension (the local level),
 so the slope of the harmonics stays in the complement, the cross-validated
 distance and the data-driven threshold are large, and small changes are
 missed. With the paper's alternative fixed order ``rank = 3``
-(Appendix D.1), Energy reaches 0.744 / 0.757. The Mixed check below uses a
+(Appendix D.1), Energy reaches 0.744 / 0.737. The Mixed check below uses a
 fixed set of five 100-channel recreations and paired no-change controls.
 It compares replay with an independent numerical oracle and reports F1
 alongside the paper's Mixed values (0.740 / 0.856).
@@ -118,7 +120,10 @@ def test_default_f1_on_the_synthetic_datasets(kind):
     scores = []
     for moving in (False, True):
         det = MSSADetector(
-            base_size=int(0.6 * EVERY), moving_window=moving, normalize=False
+            base_size=int(0.6 * EVERY),
+            moving_window=moving,
+            normalize=False,
+            threshold_factor=5.0,
         )
         scores.append(float(np.mean([_f1(true, det.predict(x)) for x in data])))
     print(kind, "mSSA / mSSA-MW:", np.round(scores, 3), "paper:", PAPER_F1[kind])
@@ -207,6 +212,15 @@ def _mixed_reference(data, moving, rank, folds):
             window_start = t - MIXED_LAG + 1
             if moving:
                 base = data[window_start - MIXED_BASE_SIZE : window_start]
+                length = window_start - start
+                if length > MIXED_BASE_SIZE and length % MIXED_BASE_SIZE == 0:
+                    # TSSEG estimates the parameters again on the moving base.
+                    basis, shift, threshold, fraction = _mixed_calibration(
+                        base, rank, folds
+                    )
+                    count = basis.shape[1]
+                    calibrations.append((t, count, shift, threshold, fraction))
+                    statistic = 0.0
                 _, vectors = _mixed_spectrum(
                     base.reshape(-1, MIXED_LAG, MIXED_CHANNELS)
                 )
@@ -242,6 +256,7 @@ def test_mixed_recreation_matches_independent_cusum(moving, fixed_rank):
                 moving_window=moving,
                 rank=fixed_rank,
                 normalize=False,
+                threshold_factor=5.0,
             )
             observed = []
             for t, point in enumerate(data):

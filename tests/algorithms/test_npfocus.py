@@ -295,3 +295,44 @@ def test_events_do_not_depend_on_the_kind_of_runs(monkeypatch):
     assert events.shape[0] >= 1
     monkeypatch.setattr(nonparametric, "_MIN_ARRAY_RUNS", 10**9)
     np.testing.assert_array_equal(NPFOCuSDetector().update(X), events)
+
+
+def test_each_threshold_is_calibrated_on_its_own_statistic():
+    # The sum over ten channels raised both thresholds: on white noise, the
+    # threshold of the maximum went from 12 to 86.
+    x = np.random.default_rng(0).standard_normal((300, 10))
+    quiet = NPFOCuSDetector(threshold_sum=np.inf, threshold_max=np.inf, n_calibration=0)
+    total = top = 0.0
+    for point in x:
+        quiet.update(point[None, :])
+        total = max(total, quiet.statistic_)
+        top = max(top, quiet.max_statistic_)
+    det = NPFOCuSDetector()
+    det.update(x)
+    assert det.threshold_sum_ == pytest.approx(max(79.6, 1.5 * total), rel=1e-12)
+    assert det.threshold_max_ == pytest.approx(max(12.0, 1.5 * top), rel=1e-12)
+    assert det.threshold_max_ < 20.0
+
+
+def test_change_in_one_channel_of_ten_is_found_with_the_calibration():
+    found = 0
+    for seed in range(5):
+        x = np.random.default_rng(seed).standard_normal((1000, 10))
+        x[700:, 3] *= 2.5
+        events = NPFOCuSDetector().update(x)
+        found += np.any(np.abs(events["position"] - 700) <= 20)
+    assert found >= 4
+
+
+def test_a_disabled_threshold_stays_disabled_by_the_calibration():
+    x = np.sin(np.arange(400) / 20) + 0.1 * np.random.default_rng(0).normal(size=400)
+    det = NPFOCuSDetector(threshold_max=np.inf)
+    det.update(x)
+    assert det.threshold_max_ == math.inf
+    assert 79.6 < det.threshold_sum_ < math.inf
+
+
+@pytest.mark.parametrize("n_calibration", [100, 50])
+def test_calibration_within_the_probation_warns(n_calibration):
+    with pytest.warns(UserWarning, match="n_calibration.*probation"):
+        NPFOCuSDetector(n_calibration=n_calibration).update(np.zeros(5))

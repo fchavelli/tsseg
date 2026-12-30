@@ -90,7 +90,8 @@ Parameters
      - Threshold :math:`\lambda` on the penalised score. The value of the
        paper's well-log example (``"gaussian_mean"`` with the penalty),
        calibrated by the authors on that series (bootstrap) to a false
-       alarm probability of 5%.
+       alarm probability of 5%. A lower bound when ``n_calibration > 0``:
+       the threshold in use is ``threshold_``.
    * - ``aggregation``
      - str
      - ``"max"``
@@ -121,8 +122,9 @@ Parameters
      - Time axis of the input.
 
 The attributes ``statistic_`` (largest penalised score at the last point,
-since the last reset) and ``n_candidates_`` (split points in the grid of the
-current run) are set once the stream has started.
+since the last reset), ``threshold_`` (threshold in use, ``inf`` during the
+calibration) and ``n_candidates_`` (split points in the grid of the current
+run) are set once the stream has started.
 
 Usage
 -----

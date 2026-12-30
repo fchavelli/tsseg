@@ -123,8 +123,12 @@ class BOCPDMSDetector(BaseOnlineSegmenter):
     **Data scale.** The defaults of the priors are those of the official
     example on the Nile data, which standardises the whole series before the
     run; an online detector cannot do so. ``n_scaling`` standardises the
-    stream with the statistics of its first points; otherwise set ``prior_b``
-    and ``prior_mean_scale`` to the scale of the data.
+    stream with the statistics of its first points. Without it, set
+    ``prior_b`` to the variance of the noise, and raise ``prior_var_scale``
+    (for example to 100) when the level is far from 0: the default makes a new
+    segment costly there, and the detector can stay silent.
+    ``prior_mean_scale`` does not replace it, since it also moves the
+    coefficients of the past values.
 
     **Deviations from the official code** (bocpdms, commit ``f2dbdb5``).
     The posterior shape of the inverse-Gamma grows by ``d / 2`` per point of
@@ -141,12 +145,12 @@ class BOCPDMSDetector(BaseOnlineSegmenter):
     structured BVARs (Section 3.4), exogenous regressors and the predictions
     and Bayes factors of Section 2.3.
 
-    **Cost.** ``O(|M| R k^3)`` time per point, where ``|M|`` is the number of
+    **Cost.** ``O(|M| R k^2)`` time per point, where ``|M|`` is the number of
     models, ``R <= max_run_lengths + 1`` the number of runs kept per model
     and ``k`` the number of regressors of a model (``L + 1`` for an AR model,
-    solved once per channel, so ``O(|M| R d (L + 1)^3)``; ``L d + 1`` for a
-    VAR model); the statistics are re-solved at each point, without the
-    rank-k updates of Section 5.2. The MAP recursion stores one value per
+    once per channel, so ``O(|M| R d (L + 1)^2)``; ``L d + 1`` for a VAR
+    model): each point updates a square root of the covariance of the
+    coefficients. The MAP recursion stores one value per
     point: the memory grows with the stream.
 
     References

@@ -218,6 +218,24 @@ class _MSSAStream:
         block = self.history.last(k)
         return (block - self.location) / self.scale if self.normalize else block
 
+    def _recalibrate(self) -> None:
+        """Estimate the parameters again on the current moving base.
+
+        They would otherwise keep the values of the first base of the run,
+        which an outlier or an energetic stretch makes too high for the rest
+        of it. The CUSUM statistic restarts, since its scale changes. Without
+        anything to estimate, the run goes on (Algorithm 2 as published).
+        """
+        if not self.normalize and None not in self.params[:1] + self.params[2:4]:
+            return
+        if self.normalize:
+            base = self.history.last(self.T0 + self.L)[: self.T0]
+            self.location, self.scale = location_scale(base)
+        self.rank, self.shift, self.threshold, _ = calibrate(
+            self._last(self.T0 + self.L)[: self.T0], self.L, *self.params
+        )
+        self.statistic = 0.0
+
     def step(self, x: np.ndarray) -> float | None:
         """Ingest one point; return the CUSUM statistic if a change is detected."""
         self.history.append(x)
@@ -234,6 +252,8 @@ class _MSSAStream:
         if self.n_run < T0 or (self.moving and self.n_run < T0 + L):
             return None
         if self.moving:
+            if self.n_run > T0 + L and (self.n_run - L) % T0 == 0:
+                self._recalibrate()
             # Algorithm 2: base matrix of the T0 points that end L points ago.
             Z = stacked_page_matrix(self._last(T0 + L)[:T0], L)
             U, _ = _left_singular(Z)
@@ -301,9 +321,11 @@ class MSSADetector(BaseOnlineSegmenter):
         ``h > 0``, CUSUM threshold. ``None`` (default) uses
         ``threshold_factor`` times the cross-validated distance of
         Appendix D.1, estimated on each base matrix.
-    threshold_factor : float, default=5.0
-        ``kappa_h`` of Appendix D.1 (default of the paper; it also considers
-        1 and 10). Ignored when ``threshold`` is given.
+    threshold_factor : float, default=10.0
+        ``kappa_h`` of Appendix D.1, one of the three values of the paper,
+        whose default is 5. With the parameters estimated again during a run
+        (see Notes), 5 gives more false alarms. Ignored when ``threshold`` is
+        given.
     moving_window : bool, default=True
         If True, mSSA-MW (Algorithm 2): the base matrix is re-estimated at
         each point from the ``base_size`` points that end ``lag`` points
@@ -313,8 +335,10 @@ class MSSADetector(BaseOnlineSegmenter):
         after the start or the last detection is kept.
     normalize : bool, default=True
         If True, standardise each channel with its mean and standard deviation
-        on the first base matrix of the run (the ``base_size`` points after the
-        start or the last detection), before every step of the algorithm. The
+        on the base matrix that gives the parameters of the run (the
+        ``base_size`` points after the start or the last detection, then a
+        later one with ``moving_window``), before every step of the
+        algorithm. The
         channels then weigh the same whatever their units, and ``shift`` and
         ``threshold``, when given, are on the standardised scale. The paper
         does not describe this step (see Notes, Scale): ``False`` follows it.
@@ -382,17 +406,24 @@ class MSSADetector(BaseOnlineSegmenter):
     ``a_max`` has a floor of ``1e-12`` times the mean energy of a
     lagged matrix of the base, so that ``h > 0`` on a series the subspace
     fits exactly. The data-driven values need at least two column positions
-    (``base_size >= 2 * lag``). In Algorithm 2 they are estimated on the
-    first base matrix of a run and kept during the run, as its parameters
-    are (Appendix C).
+    (``base_size >= 2 * lag``).
+
+    **Estimation during a run.** The parameters of a run come from its first
+    base matrix. With ``moving_window=True``, they are estimated again on the
+    moving base every ``base_size`` points, and the statistic restarts from 0.
+    Kept for the whole run, as in the paper (Appendix C), the values of a base
+    that holds an outlier or an energetic stretch are too high: the run
+    misses every later change. Algorithm 2 as published is obtained with
+    ``normalize=False`` and given ``rank``, ``shift`` and ``threshold``. With
+    ``moving_window=False``, the base and its parameters are kept.
 
     **Scale.** The paper does not normalise the series: channels on larger
     scales weigh more in the distance, and the data-driven ``c`` and ``h``
     follow the scale of the base matrix. ``normalize=True`` standardises each
-    channel on the first base matrix of a run and keeps that mean and that
-    standard deviation during the run, in both variants, so that the
-    detection stays causal and a change of level or scale is not normalised
-    away. A channel that is constant on the base is centred only.
+    channel on the first base matrix of a run, and again whenever the
+    parameters are estimated, always on past points, so that the detection
+    stays causal and a change of level or scale is not normalised away. A
+    channel that is constant on the base is centred only.
 
     **Not implemented.** The heuristic of Section 3.3 that grows ``T0``
     until the effective rank of the base matrix stops changing (``base_size``
@@ -486,7 +517,7 @@ class MSSADetector(BaseOnlineSegmenter):
         energy: float = 0.95,
         shift: float | None = None,
         threshold: float | None = None,
-        threshold_factor: float = 5.0,
+        threshold_factor: float = 10.0,
         moving_window: bool = True,
         normalize: bool = True,
         axis: int = 0,

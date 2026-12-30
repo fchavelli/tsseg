@@ -64,14 +64,24 @@ def test_scores_are_causal():
         np.testing.assert_array_equal(_online_scores(x[:m]), full[:m])
 
 
-def test_data_driven_threshold_is_the_batch_rule_on_the_past():
+def test_data_driven_threshold_is_the_discounted_rule_on_the_past():
     x = _shifts()
-    det = ChangeFinderOnlineDetector()
-    det.update(x[:900])
-    scores = ChangeFinderDetector()._changefinder_scores(x)[:900]
-    valid = scores[scores > 0]
-    expected = valid.mean() + 2.0 * valid.std()
-    assert det.threshold_ == pytest.approx(expected, rel=1e-12)
+    det = ChangeFinderOnlineDetector(discount=0.02)
+    first = 67 + 6  # the first score that averages smooth_window losses
+    det.update(x[: first + 99])
+    assert det.threshold_ == np.inf  # 100 scores are needed
+    det.update(x[first + 99 : 900])
+    scores = _online_scores(x[:900], discount=0.02)[first:]
+    # Weights of the past scores: plain averages until 1 / count < discount.
+    weights = np.zeros(scores.size)
+    for i in range(scores.size):
+        rate = max(0.02, 1.0 / (i + 1))
+        weights *= 1.0 - rate
+        weights[i] = rate
+    mean = weights @ scores
+    expected = mean + 5.5 * np.sqrt(weights @ (scores - mean) ** 2)
+    assert weights.sum() == pytest.approx(1.0)
+    assert det.threshold_ == pytest.approx(expected, rel=1e-9)
 
 
 def test_detects_mean_jumps_quickly():
@@ -141,3 +151,24 @@ def test_multivariate_is_the_l2_norm():
 
 def test_constant_series_gives_no_alarm():
     assert ChangeFinderOnlineDetector().predict(np.zeros(500)).shape[0] == 0
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_data_driven_threshold_forgets_an_outlier(seed):
+    # One extreme score raised the threshold for the rest of the stream: none
+    # of the five changes was found.
+    x = np.random.default_rng(seed).standard_normal(6000)
+    x += 5.0 * ((np.arange(6000) // 1000) % 2)
+    x[500] += 30.0
+    alarms = ChangeFinderOnlineDetector().update(x)["detection_time"]
+    for cp in (4000, 5000):
+        assert np.any((alarms >= cp) & (alarms < cp + 20))
+
+
+def test_large_mean_jumps_are_all_found():
+    # Section 5.1 of the paper, shortened: jumps of decreasing size.
+    x = _ar2_jumps(n=6000, delta=0.0)
+    x += np.cumsum([0.0, 9.0, 8.0, 7.0, 6.0, 5.0])[np.arange(6000) // 1000]
+    alarms = ChangeFinderOnlineDetector().update(x)["detection_time"]
+    for cp in range(1000, 6000, 1000):
+        assert np.any((alarms >= cp) & (alarms < cp + 20))

@@ -14,9 +14,10 @@ window (the one-directional matrix profile). Each neighbour link is an arc
 pointing forward in time, and few arcs cross a regime change. The
 one-directional corrected arc curve (CAC\ :sub:`1D`) divides the number of
 arcs that cross each point by the number expected without any regime
-structure (a beta curve fitted once per window length), clipped to 1; its
-first and last ``exclusion_factor * window_size`` values are set to 1. A
-change point is reported where the curve drops below ``threshold``.
+structure, clipped to 1; its first and last ``exclusion_factor * window_size``
+values are set to 1. A change point is reported where the curve drops below
+``threshold``. By default, the curve is read on the points since the last
+change point only, so that one change gives one alarm (``restart``).
 
 See :ref:`online-detectors` for the ``update`` API and the events it
 returns.
@@ -55,11 +56,18 @@ Parameters
    * - ``exclusion_factor``
      - int
      - ``5``
-     - Exclusion zones, in multiples of ``window_size``.
+     - Exclusion zones, in multiples of ``window_size``. An alarm comes at
+       least this long after the change.
    * - ``normalize``
      - bool
      - ``True``
      - Z-normalized subsequences (``False``: raw Euclidean distances).
+   * - ``restart``
+     - bool
+     - ``True``
+     - Read the curve on the points since the last change point. ``False``
+       reads it on the whole sliding window, once it is full (the rule of
+       Ermshaus et al., 2024).
    * - ``axis``
      - int
      - ``0``
@@ -95,57 +103,63 @@ FLOSS needs ``stumpy`` (``pip install "tsseg[fluss]"``).
        for event in det.update(X[start : start + 100]):
            print(event["position"], event["detection_time"], event["score"])
 
-   # batch use: replay of the stream, array([1469, 1570])
+   # batch use: replay of the stream, array([1469])
    FLOSSDetector(window_size=20, sliding_window_size=1000).fit_predict(X)
 
-The stream reports 1469 (detected at 1588) and 1570 (at 1689): the valley of
-the curve around the change at 1500 is wider than the exclusion zone of 100
-points, so a second change point appears just past it
-(``exclusion_factor=10`` reports 1466 only). A stream fed with ``update``
-emits nothing before its window is full. ``predict`` treats its input as a
-finite stream: on a series shorter than ``sliding_window_size``, the
-extraction runs once on the curve of the whole series. A threshold suited to
-the sliding window may not suit that curve: with the default window, this
-series is shorter than 10,000 points and 0.45 reports ten change points,
-every 100 points from 1168 to 2092, since the curve stays low over the whole
-square wave, whose nearest neighbours lie one period ahead.
+The stream reports 1469 (detected at 1588), one alarm for the change at 1500.
+With ``restart=False``, it also reports 1570 (at 1689): the valley of the curve
+is wider than the exclusion zone of 100 points, so a second change point
+appears just past it.
 
-Once the window is full, ``det.profile_`` holds the corrected arc curve of
-the current window (read-only, mean over the channels), as the regime
-extraction reads it: ``det.profile_[i]`` is the curve at point
-``det.n_seen_ - det.sliding_window_size + i``, and an event's score is the
-value of this curve at its position when it is emitted. The curve reads low
-near the right exclusion zone (see below), so its minimum there is not by
-itself evidence of a change.
+The curve needs 300 subsequences since the last change point (more when the
+exclusion zones are longer than 150 points): changes closer than that are
+missed. ``predict`` treats its input as a finite stream: when the series ends
+before the curve is read once, the extraction runs once on the curve of the
+whole series, which ``update`` cannot do.
+
+``det.profile_`` holds the curve read at the last point (read-only, mean over
+the channels): ``det.profile_[i]`` is its value at point
+``det.n_seen_ - det.window_size + 1 - len(det.profile_) + i``, and an event's
+score is the value of this curve at its position when it is emitted.
 
 Implementation notes
 --------------------
 
-- Wrapper around ``stumpy.floss`` (BSD-3-Clause), one stream per channel;
-  the curve of the first window is computed from its right matrix profile
-  with stumpy's corrected arc curve. Tests check the events against
-  ``stumpy.floss`` driven directly. stumpy reseeds the global numpy random
-  state when it fits the idealized arc curve; the detector restores it and
-  caches the curve per window length.
-- Alarm rule (the paper does not specify one): when the window fills, then
-  after each point, the regime extraction of FLUSS runs on the curve of the
-  window below ``threshold`` (lowest point, mask from ``exclusion_factor *
-  window_size`` points before it to one point less after it, as stumpy and
-  ``FLUSSDetector``, repeat), on the points more than
-  ``exclusion_factor * window_size`` points after the last reported change
-  point. This is the rule of the FLOSS wrapper of Ermshaus et al. (2024),
-  except that the wrapper also accepts a later minimum before the last
-  change point when it is far enough from every earlier one, and it reads
-  the curve of the first window with indices shifted by one point; events
-  here are final and their positions increase.
+- With ``restart=False``, wrapper around ``stumpy.floss`` (BSD-3-Clause), one
+  stream per channel; the curve of the first window is computed from its right
+  matrix profile with stumpy's corrected arc curve. Tests check the events
+  against ``stumpy.floss`` driven directly. stumpy reseeds the global numpy
+  random state when it fits the idealized arc curve; the detector restores it
+  and caches the curve per window length.
+- The default rule computes the same right nearest neighbours since the last
+  change point only (tests compare them with ``stumpy.floss``).
+- Alarm rule (the paper does not specify one). By default, the lowest point of
+  the curve since the last change point is reported when it is below
+  ``threshold``, and the curve restarts there. The number of arcs expected
+  without regime structure is computed for each length of the stretch: every
+  subsequence is linked to a random later one. This rule is one of tsseg.
+- With ``restart=False``, when the window fills, then after each point, the
+  regime extraction of FLUSS runs on the curve of the window below
+  ``threshold`` (lowest point, mask from ``exclusion_factor * window_size``
+  points before it to one point less after it, as stumpy and
+  ``FLUSSDetector``, repeat), on the points more than ``exclusion_factor *
+  window_size`` points after the last reported change point. This is the rule
+  of the FLOSS wrapper of Ermshaus et al. (2024), except that the wrapper also
+  accepts a later minimum before the last change point when it is far enough
+  from every earlier one, and it reads the curve of the first window with
+  indices shifted by one point; events here are final and their positions
+  increase. After a change, no arc comes from the older part of the window, so
+  the curve stays low on a large part of it: one change gives an alarm every
+  ``exclusion_factor * window_size`` points there, more than twenty with the
+  default window.
 - A change point is reported as soon as the curve dips below ``threshold``,
   before the valley is complete, so it may precede the lowest point of the
   valley. Event scores are the curve value at the change point (lower is
   stronger). As in ``FLUSSDetector``, the position is the start of the
   subsequence where the curve is lowest, which tends to precede the change
   by up to about ``window_size`` points.
-- A position is first examined at the edge of the right exclusion zone,
-  where stumpy's beta curve overestimates the number of arcs expected
+- With ``restart=False``, a position is first examined at the edge of the right
+  exclusion zone, where stumpy's beta curve overestimates the number of arcs expected
   without regime structure (by about a quarter at ``5 * window_size`` points
   from the end of a 10,000-point window, measured on white noise): the curve
   reads low there, which favours early alarms.
@@ -160,8 +174,9 @@ Implementation notes
   few channels is diluted by the others; the paper (Section 4.7) averages a
   few chosen channels rather than all of them: pass only those.
 - Reproduction (``tests/reproduction/test_floss_tssb.py``): on the 75 TSSB
-  series, with the protocol of Ermshaus et al. (2024), the mean Covering is
-  0.480; their published FLOSS results score 0.4845. 46 of the 67 series
+  series, with the protocol of Ermshaus et al. (2024) and ``restart=False``,
+  the mean Covering is 0.480; their published FLOSS results score 0.4845. The
+  default rule gives 0.622. 46 of the 67 series
   of at most 10,000 points give their change points exactly, and the other
   21 do once the one-point index shift of their first window is applied;
   three of the 8 longer series differ by the append-only rule.

@@ -141,6 +141,8 @@ def test_score_is_the_mass_of_the_accepted_runs():
         if events.shape[0] == 0:
             continue
         posterior = det.run_length_posterior_
+        # among the runs that hold the current point
+        posterior = np.append(0.0, posterior[1:]) / posterior[1:].sum()
         accepted = posterior[1 : t - last - 5 + 2]
         (position, detection_time, score) = events[0].tolist()
         assert detection_time == t
@@ -184,3 +186,24 @@ def test_min_probability_delays_and_filters_the_events():
     noise = np.random.default_rng(0).standard_normal(20_000)
     assert BOCDOnlineDetector(min_probability=0.0).update(noise).shape[0] >= 2
     assert BOCDOnlineDetector().update(noise).shape[0] == 0
+
+
+@pytest.mark.parametrize(
+    "params",
+    [{"hazard_lambda": 50.0}, {"hazard_lambda": 10.0}, {"min_probability": 0.9999}],
+    ids=["short-segments", "very-short-segments", "high-probability"],
+)
+def test_run_of_length_zero_does_not_block_the_alarms(params):
+    # P(r = 0) is always 1 / hazard_lambda: it took that share from the score,
+    # which stayed below min_probability on any data.
+    rng = np.random.default_rng(0)
+    x = np.concatenate([rng.normal(m, 1, 300) for m in (0, 50, 0)])
+    events = BOCDOnlineDetector(**params).update(x)
+    for change in (300, 600):
+        assert np.min(np.abs(events["position"] - change)) <= 2
+
+
+def test_every_run_but_the_empty_one_can_be_pruned():
+    x = np.random.default_rng(0).standard_normal(50)
+    det = BOCDOnlineDetector(hazard_lambda=1.5, prune_threshold=0.9)
+    assert det.update(x).shape[0] == 0

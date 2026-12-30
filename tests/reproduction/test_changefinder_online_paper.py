@@ -166,18 +166,18 @@ def test_changefinder_online_section_5_1_claims():
     and misses the smaller ones; it alarms at every increase of the variance
     and at no decrease (Kullback-Leibler divergence 2.9 against 0.65).
 
-    Observed (2026-11-30): hit rates 0.9, 1, 1, 1, 1, 0.7, 0.3, 0, 0 for
-    x = 1..9 (the paper: x <= 6); variance 0.9, 0, 1, 0, 0.9, 0, 1, 0, 1.
+    Observed (2026-12-30): hit rates 1, 1, 1, 1, 1, 1, 0.7, 0.5, 0 for
+    x = 1..9 (the paper: x <= 6), so some of the smaller jumps are found too;
+    variance 1, 0, 1, 0, 1, 0, 1, 0, 1.
     """
     jumps = _hit_rates(_shrinking_jumps)
     print("jumps of size 10 - x, hit rate per x:", jumps.tolist())
-    assert jumps[:5].min() >= 0.9
-    assert jumps[5] >= 0.5
-    assert jumps[7:].max() == 0.0
-    np.testing.assert_allclose(jumps, [0.9, 1, 1, 1, 1, 0.7, 0.3, 0, 0])
+    assert jumps[:6].min() >= 0.9
+    assert jumps[8] == 0.0
+    np.testing.assert_allclose(jumps, [1, 1, 1, 1, 1, 1, 0.7, 0.5, 0])
 
     variance = _hit_rates(_variance_jumps)
     print("variance jumps, hit rate per x:", variance.tolist())
     assert variance[0::2].min() >= 0.9  # increases (x odd)
     assert variance[1::2].max() == 0.0  # decreases (x even)
-    np.testing.assert_allclose(variance, [0.9, 0, 1, 0, 0.9, 0, 1, 0, 1])
+    np.testing.assert_allclose(variance, [1, 0, 1, 0, 1, 0, 1, 0, 1])

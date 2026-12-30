@@ -23,10 +23,10 @@ largest first-stage score among the last *T* points, since a change raises
 the prediction losses of its first points, which the moving averages then
 delay.
 
-By default, the threshold is the mean plus ``threshold_factor`` (2) standard
-deviations of the positive scores seen so far, the current one included: the
-data-driven threshold of :doc:`ChangeFinder <changefinder>`, which uses the
-whole series. A fixed ``threshold`` replaces it.
+By default, the threshold is the mean plus ``threshold_factor`` (5.5) standard
+deviations of the past scores, which are forgotten at the rate ``discount``.
+:doc:`ChangeFinder <changefinder>` uses the positive scores of the whole
+series instead. A fixed ``threshold`` replaces it.
 
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 
@@ -85,10 +85,10 @@ Parameters
      - float / None
      - ``None``
      - Alarm threshold; ``None`` = mean + ``threshold_factor`` × std of the
-       positive scores seen so far.
+       past scores, discounted at the rate ``discount``.
    * - ``threshold_factor``
      - float
-     - ``2.0``
+     - ``5.5``
      - Standard deviations of the data-driven threshold.
    * - ``min_distance``
      - int
@@ -128,8 +128,9 @@ Usage
 
 The score is zero on the first ``2 * max(2 * order, 30) + smooth_window``
 points (67 by default), which initialise the two models, and alarms start
-``smooth_window - 1`` points later (73 by default): a shorter series gives no
-change point.
+``smooth_window - 1`` points later (73 by default) with a fixed threshold. The
+data-driven one needs 100 scores first, so its alarms start at point 173 by
+default. A shorter series gives no change point.
 
 Implementation notes
 --------------------
@@ -153,10 +154,14 @@ with ``score_model="legacy"``. They do not validate predictive-mode thresholds.
   that stays above it raises an alarm every ``min_distance`` points; it sets
   the threshold by hand. ``ChangeFinderDetector`` instead keeps, over the
   whole series, the local maxima above a threshold computed on all the scores.
-- Early in the stream, the data-driven threshold rests on few scores, and
-  false alarms are more likely there. It keeps the positive scores, as the
-  batch class: with the logarithmic loss, most change point scores are
-  negative, and the rule applies to their upper tail.
+- The data-driven threshold is a rule of tsseg. The scores have no upper
+  bound, so it forgets them at the rate ``discount``: averaged over the whole
+  stream, one outlier would silence the detector for good. After an extreme
+  outlier, changes are missed during a few multiples of ``1 / discount``
+  points. A score joins the averages after its comparison with the threshold.
+- A constant start still silences the detector for a long time: the residual
+  variance of the first model starts near 0, and the first scores are
+  extreme.
 - The change point position is not part of the paper, which scores alarms by
   their detection time. When an alarm comes ``smooth_window`` points or more
   after the change, the position falls after the change.
@@ -168,16 +173,16 @@ with ``score_model="legacy"``. They do not validate predictive-mode thresholds.
   0.02`, :math:`T = 5`), the averaged benefit is 0.783 at a false alarm rate
   of 0 and 0.901 at 0.077, against about 0.75 and 0.87 read off Fig. 8. With
   the defaults (not the paper's settings) and the data-driven threshold,
-  alarms follow the jumps of mean of size :math:`10 - x` for :math:`x \le
+  alarms follow every jump of mean of size :math:`10 - x` for :math:`x \le
   6` and every increase of the variance but no decrease, the claims of
-  Section 5.1 (Figs. 3 and 7). The second data set (Figs. 4, 5 and 9) is not
-  reproduced. On the first data set (jumps of 5), the median delay is 2
-  points and 93% of the positions are within 2 points of the change; the
-  scores of the changes raise the data-driven threshold, and all 17 false
-  alarms of the ten series come before the first change. On a change-free
-  AR(2) stream, the default threshold raises about 12 false alarms per
-  10,000 points (about 5 with ``threshold_factor=3``): set ``threshold`` or
-  ``threshold_factor`` for the false alarm rate the application tolerates.
+  Section 5.1 (Figs. 3 and 7); jumps of 3 and 2, which the paper misses, are
+  found in 7 and 5 series of ten. The second data set (Figs. 4, 5 and 9) is
+  not reproduced. On the first data set (jumps of 5), 89 of the 90 changes
+  are found, most of them at the change itself, and 98% of the positions are
+  within 2 points of the change, with 18 false alarms in the ten series. On a
+  change-free AR(2) stream, the default threshold raises about 9 false alarms
+  per 10,000 points (about 3 with ``threshold_factor=8``): set ``threshold``
+  or ``threshold_factor`` for the false alarm rate the application tolerates.
 
 Reference
 ---------

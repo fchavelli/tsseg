@@ -58,6 +58,9 @@ docs = [
 aeon = ["aeon"]
 tscp2 = [
     "tensorflow>=2.16",
+    # TensorFlow, up to 2.22.1 at least, cannot be imported with NumPy 2.6 and
+    # does not say so: raise this bound (and that of snlds) once it can.
+    "numpy<2.6",
     # keras-tcn 3.5.7 requires tensorflow-macos, on every platform
     "keras-tcn>=3.5.0,<3.6,!=3.5.7",
 ]
@@ -65,6 +68,7 @@ snlds = [
     # TensorFlow Probability imports distutils.version, removed in Python 3.12.
     "setuptools>=68; python_version >= '3.12'",
     "tensorflow>=2.16",
+    "numpy<2.6",  # see tscp2
     "tensorflow-probability>=0.24",
     "tf-keras>=2.16",
 ]
