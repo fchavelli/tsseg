@@ -169,7 +169,10 @@ the start of the stream, following the training-period rule in the FOCuS
 paper (Romano et al., 2023, Section 5). They suppress alarms on the first
 ``n_calibration`` points (300 by default) and then set the threshold to
 ``threshold_factor`` (1.5) times the largest statistic they reach, with
-the configured threshold as a floor.
+the configured threshold as a floor: change ``threshold_factor`` rather than
+the threshold when the calibrated one is higher. The attribute ``threshold_``
+(``threshold_sum_`` and ``threshold_max_`` for NP-FOCuS, which calibrates each
+one on its own statistic) is the threshold in use.
 On the nine MoCap trials of ``load_mocap``, gridcp goes from about 90 alarms
 per true change point to 1.2. A change among the first points
 would raise the threshold and mute the detector. When cutting the period at

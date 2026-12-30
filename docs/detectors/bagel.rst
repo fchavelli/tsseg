@@ -105,7 +105,8 @@ Parameters
      - ``100``
      - First points treated as change-free training data: they centre and
        scale the stream and set the prior of the base parameters. No change
-       is detected among them.
+       is detected among them. With an unknown variance, the warm-up of a
+       constant start lasts until the stream moves.
    * - ``time_scale``
      - float
      - ``100.0``
@@ -193,6 +194,10 @@ Implementation notes
   next analysis, which starts at the next point; the threshold is kept. The
   points between the change and its detection inform that prior and are not
   monitored again.
+- Memory of the variance (a departure from Section 4): the prior of
+  :math:`\sigma^2` after a detection weighs at most as much as 100 points, or
+  as the warm-up if it is longer. With the whole past, a segment with a larger
+  spread than the previous ones raised one alarm after another.
 - Not implemented: the LP-P and LP-M strategies the paper compares Bagel
   with, a geometric prior on the change location (:math:`p < 1`, ignored by
   the authors' core), the continuous change in slope and the seasonal

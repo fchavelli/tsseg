@@ -119,8 +119,10 @@ The priors, lags, hazard and pruning are those of the official end-to-end
 test on the Nile data (``test_nile_example.py``; the example script uses a
 prior variance of 0.0075); the official example standardises the whole series
 first, which an online detector cannot do: set ``n_scaling`` to scale the
-stream on its first points, or ``prior_b`` and ``prior_mean_scale`` to the scale
-of the data.
+stream on its first points. Without it, set ``prior_b`` to the variance of the
+noise, and raise ``prior_var_scale`` (for example to 100) when the level is far
+from 0: the default makes a new segment costly there, and the detector can stay
+silent. The same holds on smooth, autocorrelated series.
 ``min_distance=25`` is that of :doc:`BOCD online <bocd_online>`.
 
 Usage

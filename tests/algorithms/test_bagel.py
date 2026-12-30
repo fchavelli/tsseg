@@ -271,7 +271,12 @@ def test_restart_prior_is_post_change_posterior():
     a = np.array([1.0, 1.0])  # post-change mean beta + gamma
     assert mu[0] == pytest.approx(a @ post_mean, rel=1e-9)
     assert S[0, 0] == pytest.approx(a @ post_cov @ a, rel=1e-9)
-    assert nu == 2.0 + end / 2
+    # The prior of the variance keeps the mean of the precision, with the
+    # weight of the warm-up at most.
+    assert 2.0 + end / 2 > 52.0
+    assert nu == 52.0
+    residuals = z @ z - post_mean @ precision @ post_mean
+    assert nu / iota == pytest.approx((2.0 + end / 2) / (1.0 + residuals / 2), rel=1e-9)
     assert stream.start == end
 
 
@@ -319,3 +324,38 @@ def test_no_alarm_without_change_candidate(params):
     det.update(x)
     pos, times = det.events_["position"], det.events_["detection_time"]
     assert np.all(pos >= 101) and np.all(pos <= times)
+
+
+@pytest.mark.parametrize("scale", [1e-6, 1e-3, 1.0, 1e3])
+@pytest.mark.parametrize("offset", [0.0, 0.1])
+def test_constant_start_keeps_the_scale_invariance(scale, offset):
+    # A constant warm-up has no scale: it lasts until the stream moves.
+    x = np.concatenate([np.zeros(500), np.full(500, 5.0)]) + offset
+    cps = BagelDetector().predict(scale * x)
+    assert cps.shape[0] >= 1
+    assert abs(int(cps[0]) - 500) <= 5
+
+
+def test_constant_start_then_noise_gives_the_same_events_in_any_unit():
+    x = np.random.default_rng(0).standard_normal(1000)
+    x[:100] = 0.0
+    x[500:] += 4.0
+    expected = BagelDetector().predict(x)
+    assert np.min(np.abs(expected - 500)) <= 3
+    for other in (1e-3 * x, 1e3 * x, x + 0.1):
+        np.testing.assert_array_equal(BagelDetector().predict(other), expected)
+
+
+def test_constant_stream_keeps_a_bounded_warm_up():
+    det = BagelDetector(n_warmup=50)
+    det.update(np.full(500, 2.0))
+    assert det.events_.shape[0] == 0
+    assert len(det._stream.warmup) <= 50
+
+
+def test_change_of_spread_does_not_start_a_burst_of_alarms():
+    # The variance remembered the whole stream: after a quiet stretch, a
+    # noisier one raised one alarm after another.
+    rng = np.random.default_rng(3)
+    x = rng.standard_normal(4000) * np.where(np.arange(4000) // 1000 % 2, 2.5, 1.0)
+    assert BagelDetector().predict(x).shape[0] <= 5

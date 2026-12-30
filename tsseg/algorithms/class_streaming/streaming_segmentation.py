@@ -226,10 +226,10 @@ class StreamingClaSPSegmentation:
             self.knn_stream.knn_insert_idx,
         )
 
-        if (
-            profile_end - profile_start < 2 * self.min_seg_size
-            or self.ingested % self.jump != 0
-        ):
+        # tsseg change: the exclusion zones of the profile must fit too (claspy
+        # raised "negative dimensions" for excl_radius >= 11).
+        needed = 2 * max(self.min_seg_size, self.excl_radius * self.window_size)
+        if profile_end - profile_start < needed or self.ingested % self.jump != 0:
             return self
 
         # compute ClaSS

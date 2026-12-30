@@ -28,11 +28,13 @@ class BVARModel:
     ``N(prior_mean * 1, sigma^2 * prior_var * I)`` given ``sigma^2``, and
     ``sigma^2 ~ InverseGamma(prior_a, prior_b)``.
 
-    The sufficient statistics of every retained run are stored: ``gram`` is
-    ``V0^-1 + sum z z'`` per regressor group (one group per channel for
-    ``"ar"``, a single group shared by all channels for ``"var"``),
-    ``moment`` is ``V0^-1 b0 + sum z y_s`` per channel and ``yy`` is the sum
-    of squared observations.
+    The posterior parameters of every retained run are stored and updated
+    point by point: ``root`` is a square root of the covariance factor
+    ``V_n = (V0^-1 + sum z z')^-1`` per regressor group (one group per channel
+    for ``"ar"``, a single group shared by all channels for ``"var"``),
+    ``beta`` the posterior mean of the coefficients per channel and ``b`` the
+    second parameter of the inverse-Gamma. Solving the normal equations at
+    each point instead fails on large values, where they are singular.
     """
 
     def __init__(
@@ -56,11 +58,8 @@ class BVARModel:
             self.n_groups = 1
         self.a = float(prior_a)
         self.b = float(prior_b)
-        self.prec0 = np.eye(self.k) / float(prior_var)
-        self.mean0 = np.full(self.k, float(prior_mean))
-        self.prec0_mean0 = self.prec0 @ self.mean0
-        # b0' V0^-1 b0, once per channel.
-        self.quad0 = float(self.mean0 @ self.prec0_mean0) * self.d
+        self.prior_mean = float(prior_mean)
+        self.prior_var = float(prior_var)
 
     # Regressors ---------------------------------------------------------
 
@@ -79,81 +78,63 @@ class BVARModel:
         z[0, 1:] = past[: self.lag].reshape(-1)
         return z
 
-    # Sufficient statistics ------------------------------------------------
+    # Posterior parameters -------------------------------------------------
 
     def prior_stats(self) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-        """Statistics of an empty run: ``(n, gram, moment, yy)`` of size one."""
-        n = np.zeros(1)
-        gram = np.broadcast_to(self.prec0, (1, self.n_groups, self.k, self.k)).copy()
-        moment = np.broadcast_to(self.prec0_mean0, (1, self.d, self.k)).copy()
-        yy = np.zeros(1)
-        return n, gram, moment, yy
+        """Parameters of an empty run: ``(n, root, beta, b)`` of size one."""
+        root = np.sqrt(self.prior_var) * np.eye(self.k)
+        return (
+            np.zeros(1),
+            np.broadcast_to(root, (1, self.n_groups, self.k, self.k)),
+            np.full((1, self.d, self.k), self.prior_mean),
+            np.full(1, self.b),
+        )
 
-    def _coefficients(self, gram: np.ndarray, moment: np.ndarray) -> np.ndarray:
-        """Posterior means of the coefficients, shape ``(R, d, k)``."""
-        if self.kind == "ar":
-            return np.linalg.solve(gram, moment[..., None])[..., 0]
-        sol = np.linalg.solve(gram[:, 0], np.swapaxes(moment, 1, 2))
-        return np.swapaxes(sol, 1, 2)
-
-    def log_predictive(
+    def update(
         self,
         n: np.ndarray,
-        gram: np.ndarray,
-        moment: np.ndarray,
-        yy: np.ndarray,
+        root: np.ndarray,
+        beta: np.ndarray,
+        b: np.ndarray,
         z: np.ndarray,
         y: np.ndarray,
-    ) -> np.ndarray:
-        """Log predictive density of ``y`` for every run, shape ``(R,)``.
+    ) -> tuple[np.ndarray, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]]:
+        """Log predictive density of ``y`` and parameters after ``(z, y)``.
 
-        The predictive of the Normal-inverse-Gamma regression is a
-        multivariate Student-t density with ``2 a_n`` degrees of freedom,
-        location ``z_s' beta_n`` and scale matrix
-        ``(b_n / a_n) diag(1 + z_s' gram^-1 z_s)``, where ``a_n`` and ``b_n``
-        are the posterior parameters of the inverse-Gamma after ``n`` points
-        of ``d`` channels.
+        For every run, the predictive of the Normal-inverse-Gamma regression
+        is a multivariate Student-t density with ``2 a_n`` degrees of freedom,
+        location ``z_s' beta_n`` and scale matrix ``(b_n / a_n) diag(lev_s)``,
+        ``lev_s = 1 + z_s' V_n z_s``, where ``a_n`` and ``b_n`` are the
+        parameters of the inverse-Gamma after ``n`` points of ``d`` channels.
+        The point then updates ``V_n`` by a rank-one correction of its square
+        root (Potter's form of the Kalman update), so that ``lev_s >= 1`` and
+        ``b_n`` grows whatever the size of the data.
         """
-        beta = self._coefficients(gram, moment)
-        # b_n = b + (b0' V0^-1 b0 + y'y - beta_n' gram beta_n) / 2
-        quad = np.einsum("rsk,rsk->r", moment, beta)
-        a_n = self.a + 0.5 * self.d * n
-        b_n = self.b + 0.5 * (self.quad0 + yy - quad)
-        b_n = np.maximum(b_n, self.b * 1e-12)
-        # Leverage 1 + z' gram^-1 z per regressor group.
-        w = np.linalg.solve(
-            gram, np.broadcast_to(z, gram.shape[:2] + (self.k,))[..., None]
-        )
-        lev = 1.0 + np.einsum("gk,rgk->rg", z, w[..., 0])
-        if self.kind == "var":
-            lev = np.broadcast_to(lev, (lev.shape[0], self.d))
+        a = self.a + 0.5 * self.d * n
+        proj = np.einsum("rgij,gi->rgj", root, z)  # root' z
+        lev = 1.0 + np.einsum("rgj,rgj->rg", proj, proj)
+        gain = np.einsum("rgij,rgj->rgi", root, proj)  # V z
+        step = gain / (lev + np.sqrt(lev))[..., None]
         zs = z if self.kind == "ar" else np.broadcast_to(z, (self.d, self.k))
         resid = y[None, :] - np.einsum("sk,rsk->rs", zs, beta)
-        nu = 2.0 * a_n
-        scale = (b_n / a_n)[:, None] * lev
-        maha = np.sum(resid * resid / scale, axis=1)
-        return (
+        maha = np.sum(resid * resid / lev, axis=1)
+        nu = 2.0 * a
+        log_scale = self.d * np.log(b / a)
+        log_scale += np.log(lev).sum(axis=1) * (self.d // self.n_groups)
+        log_pred = (
             gammaln(0.5 * (nu + self.d))
             - gammaln(0.5 * nu)
             - 0.5 * self.d * np.log(nu * math.pi)
-            - 0.5 * np.sum(np.log(scale), axis=1)
-            - 0.5 * (nu + self.d) * np.log1p(maha / nu)
+            - 0.5 * log_scale
+            - 0.5 * (nu + self.d) * np.log1p(0.5 * maha / b)
         )
-
-    def add_point(
-        self,
-        n: np.ndarray,
-        gram: np.ndarray,
-        moment: np.ndarray,
-        yy: np.ndarray,
-        z: np.ndarray,
-        y: np.ndarray,
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-        """Statistics of every run after adding the point ``(z, y)``."""
-        gram = gram + np.einsum("gi,gj->gij", z, z)[None]
-        zs = z if self.kind == "ar" else np.broadcast_to(z, (self.d, self.k))
-        moment = moment + (zs * y[:, None])[None]
-        return n + 1.0, gram, moment, yy + float(y @ y)
+        after = (
+            n + 1.0,
+            root - step[..., :, None] * proj[..., None, :],
+            beta + (gain / lev[..., None]) * resid[..., None],
+            b + 0.5 * maha,
+        )
+        return log_pred, after
 
 
 class _ModelState:
@@ -164,9 +145,9 @@ class _ModelState:
         self.active = False
         self.start_index = model.lag
         self.n = np.zeros(0)
-        self.gram = np.zeros((0, model.n_groups, model.k, model.k))
-        self.moment = np.zeros((0, model.d, model.k))
-        self.yy = np.zeros(0)
+        self.root = np.zeros((0, model.n_groups, model.k, model.k))
+        self.beta = np.zeros((0, model.d, model.k))
+        self.b = np.zeros(0)
         self.log_joint = np.zeros(0)
 
 
@@ -239,36 +220,34 @@ class BOCPDMSFilter:
             if t < st.start_index:
                 continue
             z = model.regressors(past)
-            p_n, p_gram, p_moment, p_yy = model.prior_stats()
+            prior = model.prior_stats()
             if not st.active:
                 # Step I.A: the first modelled point opens a run, weighed by
                 # the prior predictive and the model prior.
-                lp0 = model.log_predictive(p_n, p_gram, p_moment, p_yy, z, y)
+                lp0, after = model.update(*prior, z, y)
                 st.log_joint = lp0 + log_q[i]
-                st.n, st.gram, st.moment, st.yy = model.add_point(
-                    p_n, p_gram, p_moment, p_yy, z, y
-                )
+                st.n, st.root, st.beta, st.b = after
                 st.active = True
                 continue
             # Step I.B.1: growth (5a) and change point (5b) probabilities.
-            n = np.concatenate([p_n, st.n])
-            gram = np.concatenate([p_gram, st.gram])
-            moment = np.concatenate([p_moment, st.moment])
-            yy = np.concatenate([p_yy, st.yy])
-            lp = model.log_predictive(n, gram, moment, yy, z, y)
+            runs_before = (st.n, st.root, st.beta, st.b)
+            stats = [
+                np.concatenate(pair) for pair in zip(prior, runs_before, strict=True)
+            ]
+            lp, after = model.update(*stats, z, y)
             growth = lp[1:] + st.log_joint + log_model_post[slices[i]] + self.log_1mh
             cp = lp[0] + log_q[i] + self.log_h + log_evidence
             st.log_joint = np.concatenate([[cp], growth])
-            st.n, st.gram, st.moment, st.yy = model.add_point(n, gram, moment, yy, z, y)
+            st.n, st.root, st.beta, st.b = after
             # Step I.B.2: keep the most probable model-specific run lengths.
             if st.n.shape[0] > self.max_runs:
                 keep = np.sort(
                     np.argpartition(-st.log_joint, self.max_runs - 1)[: self.max_runs]
                 )
                 st.n = st.n[keep]
-                st.gram = st.gram[keep]
-                st.moment = st.moment[keep]
-                st.yy = st.yy[keep]
+                st.root = st.root[keep]
+                st.beta = st.beta[keep]
+                st.b = st.b[keep]
                 st.log_joint = st.log_joint[keep]
 
         self.history = np.concatenate([self.history, y[None, :]])[-self.max_lag :]

@@ -178,7 +178,7 @@ def test_parameters_are_estimated_on_each_base_matrix():
             seen.append(tau)
             assert det.rank_ is None and det.statistic_ == 0.0
         if seen and i == seen[-1] + 99:  # base X(tau : tau + T0 - 1) complete
-            k, c, h, _ = calibrate(X[seen[-1] : i + 1], L, None, 0.95, None, None, 5.0)
+            k, c, h, _ = calibrate(X[seen[-1] : i + 1], L, None, 0.95, None, None, 10.0)
             assert (det.rank_, det.shift_, det.threshold_) == (k, c, h)
     assert len(seen) >= 2
 
@@ -266,7 +266,7 @@ def _standardise(X, start, T0):
 
 
 @pytest.mark.parametrize("moving", [False, True])
-def test_normalize_standardises_each_run_on_its_first_base(moving):
+def test_normalize_standardises_each_run_on_its_base(moving):
     X = _shapes(channels=3) * [1.0, 50.0, 0.02] + [0.0, 1e3, -5.0]
     T0, params = 120, {"base_size": 120, "lag": 10, "moving_window": moving}
     trace, times = _stream_trace(MSSADetector(normalize=True, **params), X)
@@ -276,6 +276,8 @@ def test_normalize_standardises_each_run_on_its_first_base(moving):
     for start, stop in zip([0, *times], [*times, len(X)], strict=True):
         if stop - start <= T0:
             continue
+        if moving:  # up to the next estimation, on another base
+            stop = min(stop, start + 2 * T0 + 10 - 1)
         Y = _standardise(X, start, T0)[start:stop]
         expected, _ = _stream_trace(MSSADetector(normalize=False, **params), Y)
         np.testing.assert_allclose(trace[start:stop], expected, atol=1e-9, rtol=1e-6)
@@ -310,3 +312,48 @@ def test_normalize_with_a_constant_channel(value):
     # The constant channel adds no distance; the energy rule sees zeros.
     both = MSSADetector(base_size=120, normalize=True).fit_predict(X)
     np.testing.assert_array_equal(both, alone)
+
+
+def _alternating(n=8000, seed=0):
+    """Two sines in turn, 1,000 points each, with little noise."""
+    t = np.arange(n)
+    x = np.where(t // 1000 % 2 == 0, np.sin(t / 10), np.sin(t / 3))
+    return x + 0.05 * np.random.default_rng(seed).standard_normal(n)
+
+
+def test_outlier_in_the_first_base_does_not_silence_the_run():
+    # The calibration of the first base was kept for the whole run.
+    x = _alternating()
+    x[150] += 8.0
+    cps = MSSADetector().predict(x)
+    for change in range(1000, 8000, 1000):
+        assert np.min(np.abs(cps - change)) <= 10
+
+
+@pytest.mark.parametrize("normalize", [False, True])
+def test_moving_calibration_follows_the_base(normalize):
+    X = _shapes(channels=2)[:400]
+    T0, L = 100, 10
+    det = MSSADetector(base_size=T0, lag=L, normalize=normalize, threshold=1e9)
+    for i in range(X.shape[0]):
+        det.update(X[i : i + 1])
+        n = i + 1
+        if n >= T0 and (n == T0 or (n > T0 + L and (n - L) % T0 == 0)):
+            base = X[:T0] if n == T0 else X[n - T0 - L : n - L]
+            if normalize:
+                base = (base - base.mean(axis=0)) / base.std(axis=0)
+            k, c, _, _ = calibrate(base, L, None, 0.95, None, 1e9, 10.0)
+        if n >= T0:
+            assert det.rank_ == k
+            assert det.shift_ == pytest.approx(c, rel=1e-9)
+
+
+def test_given_parameters_are_kept_with_the_published_algorithm():
+    # Nothing to estimate: Algorithm 2 as published, compared with the
+    # reference above, on runs longer than two bases.
+    X = _alternating(3000)[:, None]
+    params = {"base_size": 60, "lag": 6, "rank": 2, "shift": 0.4, "threshold": 8.0}
+    trace, times = _stream_trace(MSSADetector(normalize=False, **params), X)
+    expected, expected_times = _reference(X, 60, 6, 2, 0.4, 8.0, True)
+    assert times == expected_times
+    np.testing.assert_allclose(trace, expected, rtol=1e-9, atol=1e-9)

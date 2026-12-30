@@ -106,10 +106,13 @@ class _AlarmStream:
     def step(self, t: int, x: np.ndarray) -> tuple[int, float] | None:
         """Ingest the point of index ``t``; return ``(position, score)``."""
         self.filter.step(x)
-        log_post = self.filter.log_post
-        run = int(np.argmax(log_post))
-        if run == 0:
-            return None
+        # The run of length 0 holds no point yet and always has the mass
+        # 1 / hazard_lambda, whatever the data: decide on the others.
+        log_post = self.filter.log_post[1:]
+        if log_post.shape[0] == 0:
+            return None  # all pruned
+        log_post = log_post - logsumexp(log_post)
+        run = int(np.argmax(log_post)) + 1
         start = t - run + 1
         if start - self.last_position < self.min_distance:
             return None
@@ -118,7 +121,7 @@ class _AlarmStream:
         # after the previous change point (the most probable one is among
         # them).
         longest = t - self.last_position - self.min_distance + 1
-        score = min(float(np.exp(logsumexp(log_post[1 : longest + 1]))), 1.0)
+        score = min(float(np.exp(logsumexp(log_post[:longest]))), 1.0)
         if score < self.min_probability:
             return None
         self.last_position = start
@@ -205,6 +208,8 @@ class BOCDOnlineDetector(BaseOnlineSegmenter):
     start of the stream) and the posterior probability of the runs the rule
     accepts, those of at least one point that start at least ``min_distance``
     points after the previous change point, is at least ``min_probability``.
+    Both are taken among the runs of at least one point, ``r = 0`` left out:
+    it always has the mass ``1 / hazard_lambda``, whatever the data.
     The position is ``t - r_hat + 1`` and the score that probability. Events
     are final: if the most probable run later goes back to a longer one, the
     event stays. As the evidence accumulates, the most probable start of a

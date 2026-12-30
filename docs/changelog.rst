@@ -17,6 +17,8 @@ In short:
   streams.
 * A change during the calibration no longer silences four online detectors.
   BOCD online and FOCuS give fewer false alarms, and FOCuS works in any unit.
+* One outlier no longer silences ChangeFinder online and mSSA, and FLOSS gives one
+  alarm per change instead of a series.
 * ``tsseg.list_detectors`` finds a detector by what it accepts, and
   ``tsseg.plotting.plot_segmentation`` draws a result.
 * The two modes are called *guided* and *non-guided*. The former tags still work.
@@ -192,6 +194,47 @@ Detector corrections
   noise level no longer gives an endless series of alarms. On the same streams, the
   mean F1 goes from 0.50 to 0.59. ``sigma=1.0`` and ``raise_after_change=False`` give
   the former results.
+* ``ChangeFinderOnlineDetector`` forgets old scores. Its data-driven threshold used
+  the mean and the standard deviation of all the positive scores since the start,
+  so one outlier silenced it for the rest of the stream. It now uses all the past
+  scores, discounted at the rate ``discount``, and raises no alarm on the first 100.
+  The default of ``threshold_factor`` goes from 2 to 5.5. On simulated streams of
+  6,000 points with changes of mean, spread or waveform, white noise goes from 15 to
+  9 false alarms per 10,000 points and the mean F1 from 0.62 to 0.59; with one
+  outlier at the start, the F1 goes from 0 to 0.49. A fixed ``threshold`` gives the
+  same results as before.
+* ``MSSADetector`` estimates its rank, shift, threshold and scaling again every
+  ``base_size`` points of a run when ``moving_window=True`` (the default). It kept
+  those of the first points, and one outlier there silenced it. The default of
+  ``threshold_factor`` goes from 5 to 10. On the same streams, the mean F1 goes from
+  0.64 to 0.76, and from 0 to 0.83 with the outlier; white noise goes from 2 to 3
+  false alarms per 10,000 points. ``moving_window=False, threshold_factor=5`` gives
+  the former results of that variant. The published algorithm is obtained with
+  ``normalize=False`` and given ``rank``, ``shift`` and ``threshold``.
+* ``FLOSSDetector`` reads its curve on the points since the last change point. On the
+  whole sliding window, the curve stayed low long after a change, and one change gave
+  up to twenty alarms; nothing was reported before the window was full (10,000 points
+  by default). Alarms now start after about 300 points, and changes closer than that
+  are missed. ``restart=False`` (new parameter) gives the former results.
+* ``NPFOCuSDetector`` calibrates each of its two thresholds on its own statistic. A
+  common factor, set by the sum over the channels, raised the threshold of the
+  maximum far above its values. On ten channels of white noise, with a spread that
+  doubles in one of them every 300 points, the mean F1 goes from 0 to 0.88.
+  Autocorrelated streams can give more false alarms. The detector also warns when
+  ``n_calibration`` does not exceed ``probation``: the thresholds then stay
+  uncalibrated.
+* ``BagelDetector`` limits the weight of the past in its estimate of the variance to
+  about 100 points. With the whole past, a segment with a larger spread than the
+  previous ones raised one alarm after another. After a constant start, its alarms no
+  longer depend on the unit of the series: the warm-up lasts until the stream moves.
+* ``BOCDOnlineDetector`` can report changes when ``hazard_lambda`` is below 100. The
+  segment that holds no point yet, whose probability is always
+  ``1 / hazard_lambda``, kept the others below the default ``min_probability``, and
+  no change was ever reported. With the defaults, alarms can come a little earlier.
+* ``NEWMADetector`` no longer misses the first change of a stream that starts
+  constant, ``ClaSSDetector`` no longer fails with ``excl_radius`` of 11 or more, and
+  ``BOCPDMSDetector`` no longer fails on very large values (above about 1e7). It also updates its
+  statistics instead of solving a system at each point; the results agree to rounding.
 * ``TSCP2Detector`` compiles its training step instead of running it eagerly.
   A step is about 2.5 times faster on a CPU (4,000 points, 6 channels, 4
   threads), after a few seconds of compilation at each fit. The computation is

@@ -65,9 +65,7 @@ KNOWN_FAILURES: dict[str, str] = {
         "change at 700, which leaves no peak near it"
     ),
     "ChangeFinderOnlineDetector": (
-        "[94, 139, 300] (online, no guided mode): two early alarms while the "
-        "data-driven threshold rests on few scores, and no alarm near 700, as "
-        "for ChangeFinderDetector"
+        "[300] (online, no guided mode): no alarm near 700, as for ChangeFinderDetector"
     ),
     "ClaSSDetector": (
         "none (online, no guided mode; defaults): as for ClaspDetector, "
@@ -99,13 +97,6 @@ KNOWN_FAILURES: dict[str, str] = {
         "[485, 739] guided; none non-guided (threshold 0.5): on z-normalized "
         "windows of white noise the mean shifts do not show, the corrected arc "
         "curve stays above 0.95 ([293, 692] guided with normalize=False)"
-    ),
-    "MSSADetector": (
-        "[302] (online, no guided mode; defaults, both variants): a mean "
-        "shift keeps the constant subspace of the lagged vectors, so the "
-        "distance rises only while the lagged window straddles the change; "
-        "the shift at 700 (0.6, noise 0.1 to 0.25) does not reach the "
-        "data-driven threshold"
     ),
     "ProphetDetector": (
         "[288, 308] guided; 14 change points non-guided: the trend fits the "

@@ -18,9 +18,10 @@ Protocol of that benchmark (``benchmark/utils.py`` and
 ``src/competitor/FLOSS.py``): the window size of each series given by TSSB,
 threshold 0.45, exclusion factor 5, a sliding window of ``min(10_000, n)``
 points, one point at a time, Covering of the final change points.
-``FLOSSDetector().predict`` with ``window_size`` from TSSB follows it with
-its defaults (on a series shorter than the window, one extraction on the
-curve of the whole series).
+``FLOSSDetector(restart=False).predict`` with ``window_size`` from TSSB
+follows it with its other defaults (on a series shorter than the window, one
+extraction on the curve of the whole series). A second test measures the
+default rule of tsseg (``restart=True``), which is not that of a publication.
 
 Result (2026-11-30): mean Covering 0.4799 (tsseg ``Covering``; the same
 metric gives 0.4845 on the published change points, the published value).
@@ -61,6 +62,8 @@ from tsseg.algorithms import FLOSSDetector  # noqa: E402
 REFERENCE_COVERING = 0.4845
 #: Mean Covering of this detector (2026-11-30, reference machine).
 OBSERVED_COVERING = 0.4799
+#: Mean Covering of the default rule, ``restart=True`` (2026-12-30).
+OBSERVED_COVERING_RESTART = 0.6223
 #: Largest shortfall accepted below the published mean.
 SHORTFALL = 0.01
 #: Regression margin around the observed mean.
@@ -83,7 +86,7 @@ def test_floss_tssb_mean_covering():
     metric = Covering()
     scores, identical_short = {}, 0
     for name, width, X, cps in _load_tssb():
-        pred = FLOSSDetector(window_size=width).predict(X)
+        pred = FLOSSDetector(window_size=width, restart=False).predict(X)
         n = X.shape[0]
         scores[name] = metric.compute(cps, pred, n_timepoints=n)["score"]
         theirs = np.sort(ast.literal_eval(published.loc[name, "found_cps"]))
@@ -98,3 +101,15 @@ def test_floss_tssb_mean_covering():
     assert mean >= REFERENCE_COVERING - SHORTFALL
     assert identical_short >= MIN_IDENTICAL_SHORT
     assert abs(mean - OBSERVED_COVERING) <= TOLERANCE
+
+
+def test_floss_tssb_default_rule():
+    metric = Covering()
+    scores = []
+    for _, width, X, cps in _load_tssb():
+        pred = FLOSSDetector(window_size=width).predict(X)
+        scores.append(metric.compute(cps, pred, n_timepoints=X.shape[0])["score"])
+    mean = float(np.mean(scores))
+    print(f"FLOSS TSSB, curve since the last change point: mean Covering {mean:.4f}")
+    assert len(scores) == 75
+    assert abs(mean - OBSERVED_COVERING_RESTART) <= TOLERANCE

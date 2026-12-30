@@ -116,8 +116,10 @@ Usage
    ClaSSDetector().fit_predict(X)                # batch use: replay of the stream
 
 A stream fed with ``update`` emits nothing before its warm-up is complete
-(10,000 points by default); change points found in the warm-up points are
-emitted when it completes. ``predict`` treats its input as a finite stream:
+(``n_warmup``, 1,000 points by default); change points found in the warm-up
+points are emitted when it completes. An alarm comes at the earliest about 6.5
+``window_size`` points after the change: the profile needs that many points of
+the new segment. ``predict`` treats its input as a finite stream:
 on a series shorter than the warm-up, ``window_size`` is learned on the
 whole series, which is then segmented, as in the authors' evaluation.
 

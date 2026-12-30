@@ -231,3 +231,23 @@ def test_short_stream_and_attributes_before_start():
 def test_max_lag_below_min_lag_is_rejected():
     with pytest.raises(ValueError, match="max_lag"):
         BOCPDMSDetector(min_lag=3, max_lag=2).update(np.zeros(10))
+
+
+@pytest.mark.parametrize("offset", [3e7, 1e9])
+@pytest.mark.parametrize("models", ["ar", "var", "ar+var"])
+def test_large_values_do_not_break_the_recursion(models, offset):
+    # Regressors of this size made the normal equations singular.
+    x = np.random.default_rng(0).standard_normal((400, 2)) + offset
+    det = BOCPDMSDetector(models=models)
+    det.update(x)
+    _, posterior = det.run_length_posterior_
+    assert np.all(np.isfinite(posterior))
+    assert posterior.sum() == pytest.approx(1.0)
+
+
+def test_n_scaling_finds_changes_far_from_zero():
+    x = np.random.default_rng(0).standard_normal(1500) + 3e7
+    x[500:1000] += 3.0
+    events = BOCPDMSDetector(n_scaling=100).update(x)
+    assert len(events) == 2
+    assert np.max(np.abs(events["position"] - [500, 1000])) <= 3

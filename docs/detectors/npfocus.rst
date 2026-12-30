@@ -101,14 +101,15 @@ Parameters
      - int
      - ``300``
      - Points at the start of the stream used as a training period: no
-       change is detected on them, then both thresholds are multiplied by
-       ``threshold_factor`` times the largest ratio of a statistic to its
-       threshold on them, when that exceeds 1. ``0`` uses the thresholds
+       change is detected on them, then each threshold is set to
+       ``threshold_factor`` times the largest value that its statistic reached
+       on them, or kept if larger. It must exceed ``probation``: otherwise the
+       thresholds are used as given, with a warning. ``0`` uses the thresholds
        from the first point. See :ref:`online-calibration`.
    * - ``threshold_factor``
      - float
      - ``1.5``
-     - Multiple of the largest ratio of a statistic to its threshold of the calibration period (the
+     - Multiple of the largest statistics of the calibration period (the
        paper's 1.5 for FOCuS).
    * - ``axis``
      - int
@@ -116,8 +117,9 @@ Parameters
      - Time axis of the input.
 
 The attributes ``statistic_`` and ``max_statistic_`` (sum and maximum at the
-last point, since the last restart), ``quantiles_`` (quantiles of the current
-segment) and ``n_candidates_`` (candidate change times kept, over every
+last point, since the last restart), ``threshold_sum_`` and
+``threshold_max_`` (thresholds in use, ``inf`` during the calibration),
+``quantiles_`` (quantiles of the current segment) and ``n_candidates_`` (candidate change times kept, over every
 quantile) are set once the stream has started.
 
 Usage

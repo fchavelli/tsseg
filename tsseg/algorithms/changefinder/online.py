@@ -101,6 +101,10 @@ class _ScoreStream:
         return s1, self._average(self.ring2)
 
 
+#: Scores that the data-driven threshold learns from before the first alarm.
+_N_SCORES = 100
+
+
 class _AlarmStream:
     """Score stream, threshold and alarm rule of one stream."""
 
@@ -120,10 +124,11 @@ class _AlarmStream:
         self.min_distance = int(detector.min_distance)
         # stage-1 scores of the last T points, to place the change point
         self.recent = np.full(T, -np.inf)
-        # running mean and sum of squared deviations of the positive scores
+        # discounted mean and variance of the scores
+        self.rate = float(detector.discount)
         self.count = 0
         self.mean = 0.0
-        self.m2 = 0.0
+        self.variance = 0.0
         self.was_above = False
         self.last_position = 0
         self.last_detection = None
@@ -131,9 +136,17 @@ class _AlarmStream:
     def current_threshold(self) -> float:
         if self.threshold is not None:
             return float(self.threshold)
-        if self.count == 0:
-            return 0.0
-        return self.mean + self.factor * math.sqrt(self.m2 / self.count)
+        if self.count < _N_SCORES:
+            return math.inf
+        return self.mean + self.factor * math.sqrt(self.variance)
+
+    def _learn(self, score: float) -> None:
+        """Update the discounted moments (plain averages on the first scores)."""
+        self.count += 1
+        weight = max(self.rate, 1.0 / self.count)
+        delta = score - self.mean
+        self.mean += weight * delta
+        self.variance = (1.0 - weight) * (self.variance + weight * delta * delta)
 
     def step(self, t: int, value: float) -> tuple[int, float] | None:
         """Ingest the point of index ``t``; return ``(position, score)``."""
@@ -142,17 +155,13 @@ class _AlarmStream:
             return None
         self.recent[:-1] = self.recent[1:]
         self.recent[-1] = s1
-        if self.threshold is None and score > 0:
-            # Welford's update; the data-driven threshold of the batch class,
-            # computed on the scores seen so far.
-            self.count += 1
-            delta = score - self.mean
-            self.mean += delta / self.count
-            self.m2 += delta * (score - self.mean)
         if t < self.scores.start2:
             return None
 
         above = score > self.current_threshold()
+        if self.threshold is None and t >= self.first_alarm:
+            # After the comparison: a score does not raise its own threshold.
+            self._learn(score)
         crossed = above and not self.was_above
         self.was_above = above
         if not crossed or t < self.first_alarm:
@@ -208,13 +217,13 @@ class ChangeFinderOnlineDetector(BaseOnlineSegmenter):
         loss is unchanged.
     threshold : float or None, default=None
         Alarm threshold on the change point score. ``None`` uses, at each
-        point, ``mean + threshold_factor * std`` of the positive scores seen
-        so far, the current one included (the data-driven threshold of
-        :class:`ChangeFinderDetector`, which uses the whole series). With the
-        logarithmic loss, scores can be negative, and so can a fixed
-        threshold.
-    threshold_factor : float, default=2.0
-        Number of standard deviations of the data-driven threshold.
+        point, ``mean + threshold_factor * std`` of the past scores, which are
+        forgotten at the rate ``discount``; no alarm is raised on the first
+        100 scores. With the logarithmic loss, scores can be negative, and so
+        can a fixed threshold.
+    threshold_factor : float, default=5.5
+        Number of standard deviations of the data-driven threshold. The
+        default gives about 10 false alarms per 10,000 points of white noise.
     min_distance : int, default=20
         Refractory period: an alarm is ignored if it comes less than
         ``min_distance`` points after the previous one (the paper's alarm
@@ -238,7 +247,8 @@ class ChangeFinderOnlineDetector(BaseOnlineSegmenter):
     (equation (3)), so the score is zero on
     the first ``2 * max(2 * order, 30) + smooth_window`` points (67 by
     default) and alarms start ``smooth_window - 1`` points later (73 by
-    default). Shorter series give no change point (the batch class falls
+    default), or 100 points after that with the data-driven threshold (173
+    by default). Shorter series give no change point (the batch class falls
     back to the first-stage score on them).
 
     **Alarms.** An alarm is raised when the score goes from at most the
@@ -250,9 +260,10 @@ class ChangeFinderOnlineDetector(BaseOnlineSegmenter):
     so a score that stays above the threshold raises one alarm every
     ``min_distance`` points; here it raises one. The paper sets its
     threshold by hand, with no data-driven rule. The data-driven threshold
-    keeps the batch class's positive scores: with the logarithmic loss, most
-    change point scores are negative, and the rule applies to their upper
-    tail.
+    uses the discounted mean and variance of the past scores, at the rate
+    ``discount`` of the models. The scores have no upper bound: averaged over
+    the whole stream, one outlier would silence the detector for good. A score
+    joins these moments after its comparison with the threshold.
 
     **Position.** ChangeFinder does not estimate where a change starts (the
     paper scores alarms by their time). The position of an event is the
@@ -342,7 +353,7 @@ class ChangeFinderOnlineDetector(BaseOnlineSegmenter):
         smooth_window: int = 7,
         score: str = "logarithmic",
         threshold: float | None = None,
-        threshold_factor: float = 2.0,
+        threshold_factor: float = 5.5,
         min_distance: int = 20,
         score_model: str = "predictive",
         axis: int = 0,

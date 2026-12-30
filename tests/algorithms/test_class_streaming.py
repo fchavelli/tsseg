@@ -225,3 +225,14 @@ def test_excl_radius_must_exceed_k_neighbours():
     # claspy fails at the first scoring, after the warm-up; tsseg at the start
     with pytest.raises(ValueError, match="excl_radius"):
         ClaSSDetector(k_neighbours=5).update(np.zeros(10))
+
+
+@pytest.mark.parametrize("excl_radius", [11, 20])
+def test_large_exclusion_radius_waits_for_enough_points(excl_radius):
+    # The profile needs 2 * excl_radius windows; scoring started at 10 windows.
+    x = _two_shapes()
+    events = ClaSSDetector(window_size=20, excl_radius=excl_radius).update(x)
+    assert events.shape[0] == 1
+    assert events["detection_time"][0] >= 1500
+    # The change can only be placed outside the exclusion zones.
+    assert abs(int(events["position"][0]) - 1500) <= excl_radius * 20

@@ -191,8 +191,9 @@ Implementation notes
   change; this detector replays the points after it, one reading of that
   sentence. The paper also inflates the threshold after each detection by a
   factor :math:`\log \tau_s / \log(\tau_s - \tau_{s-1})`, of the estimated
-  changes in Section 5 and of the stopping times in Appendix D; this
-  detector keeps the threshold fixed.
+  changes in Section 5 and of the stopping times in Appendix D;
+  ``raise_after_change=True`` (the default) follows it, and
+  ``raise_after_change=False`` keeps the threshold fixed.
 - MD-FOCuS prunes on the hull of the candidates only (the point of the
   current time is added at the next step, Algorithm 1). The hull is
   computed in the affine span of the points, so a constant or duplicated

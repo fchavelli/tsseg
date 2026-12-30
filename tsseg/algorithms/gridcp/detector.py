@@ -405,7 +405,8 @@ class GridCPDetector(_CalibratedStream, BaseOnlineSegmenter):
         ),
         "threshold": ParamDef(
             constraint=Interval(float, 0, None, Closed.NEITHER),
-            description="Detection threshold on the penalised score.",
+            description="Lowest detection threshold on the penalised score; the "
+            "calibrated one is used when it is larger (n_calibration=0: this value).",
         ),
         "aggregation": ParamDef(
             constraint=StrOptions({"max", "sum"}),

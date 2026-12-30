@@ -192,8 +192,8 @@ def _baseline_length(n_baseline: int | None, n_channels: int) -> int:
 
     The mean error of the baseline estimate has a norm of about
     ``sqrt(p / n_baseline)`` standard deviations: 100 points per channel keep
-    it near 0.1, so that it barely shortens the run length below the
-    calibrated patience.
+    it near 0.1. It still shortens the run length (about 2,300 points on four
+    channels of white noise, where a known baseline gives about 5,800).
     """
     if n_baseline is None:
         return max(200, 100 * n_channels)

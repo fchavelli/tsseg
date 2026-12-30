@@ -417,7 +417,11 @@ class FOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
         comparable with ``threshold``. ``None`` divides each channel by its
         standard deviation on the ``n_calibration`` first points, which are
         held back until then (without calibration, the stream is used as it
-        is). A change of level in these points makes that value too large. The stream need not be centred: the statistic does not
+        is). A change of level in these points makes that value too large.
+        With a calibration, a given value only sets the lower bound of the
+        threshold, ``threshold * sigma**2`` in the units of the stream: once
+        the calibrated threshold is above it, smaller values give the same
+        alarms. The stream need not be centred: the statistic does not
         depend on its level.
     projection_dim : int or None, default=None
         Multivariate streams only. ``None`` gives the exact statistic: with

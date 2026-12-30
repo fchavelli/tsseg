@@ -28,6 +28,9 @@ __all__ = ["BagelDetector"]
 _TRAIN_SCALE = 100.0
 _TRAIN_NU = 2.0
 _TRAIN_IOTA = 1.0
+#: Largest weight ``nu`` (half the number of points) that the past keeps in the
+#: prior of the variance after a detection: that of about 100 points.
+_MAX_NU = 50.0
 
 
 class _BagelStream:
@@ -71,6 +74,7 @@ class _BagelStream:
         mu, S, nu, iota = exact_posterior(
             self.model, mu, S, _TRAIN_NU, _TRAIN_IOTA, z, tau=len(z)
         )
+        self.max_nu = max(_MAX_NU, nu)  # the warm-up keeps its full weight
         # Base parameters at the first monitored point (level of the trend).
         mu, S = self.model.reanchor(mu, S, 0, len(z))
         self.prior = (mu, S, nu, iota)
@@ -96,8 +100,13 @@ class _BagelStream:
         """Ingest point ``t`` of the stream; return ``(position, score)``."""
         if self.engine is None:
             self.warmup.append(x)
-            if len(self.warmup) == self.n_warmup:
-                self._begin_monitoring(t + 1)
+            if len(self.warmup) < self.n_warmup:
+                return None
+            if not self.known and min(self.warmup) == max(self.warmup):
+                # No scale yet: wait for the stream to move.
+                del self.warmup[0]
+                return None
+            self._begin_monitoring(t + 1)
             return None
         z = (x - self.centre) / self.scale
         self.points.append(z)
@@ -116,6 +125,10 @@ class _BagelStream:
         )
         A = self.model.transforms(np.array([tau]))[0]
         mu, S = self.model.reanchor(A @ mu, A @ S @ A.T, tau, len(self.points))
+        if nu > self.max_nu:
+            # Same mean of the precision, less weight: the spread of the next
+            # segments may differ from that of the past.
+            nu, iota = self.max_nu, iota * self.max_nu / nu
         self.prior = (mu, S, nu, iota)
         position = self.start + tau
         self._new_analysis(t + 1)
@@ -192,7 +205,9 @@ class BagelDetector(_CalibratedStream, BaseOnlineSegmenter):
         4 trains on one day, 288 points): they set the centre and scale of
         the stream and, from the vague
         prior ``N(0, 100 sigma**2 I)`` and ``sigma**2 ~ IG(2, 1)``, the prior
-        of the base parameters. No change is detected among them. With 0,
+        of the base parameters. No change is detected among them. With an
+        unknown variance, the warm-up lasts until its last ``n_warmup`` points
+        are not all equal: a constant start has no scale. With 0,
         the stream is analysed unscaled from its first point with that vague
         prior.
     time_scale : float, default=100.0
@@ -264,7 +279,10 @@ class BagelDetector(_CalibratedStream, BaseOnlineSegmenter):
     of the analysis) becomes the prior of the base parameters, and a new
     analysis starts at the next point, with the same threshold. The points
     between the change and the detection inform that prior and are not
-    monitored again.
+    monitored again. Unlike the paper, the prior of the variance then weighs
+    at most as much as 100 points (or as the warm-up, if longer), with the
+    same mean of the precision: with the whole past, a segment with a larger
+    spread than the previous ones raised one alarm after another.
 
     **Warm-up.** The paper trains the prior on a change-free day (Section 4).
     Here the first ``n_warmup`` points play that role: the stream is centred

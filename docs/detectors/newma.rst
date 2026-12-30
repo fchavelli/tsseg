@@ -59,7 +59,9 @@ Parameters
    * - ``window_size``
      - ``250``
      - Window size :math:`B` compared with the older points (the paper's
-       synthetic experiment)
+       synthetic experiment). Choose at most one sixth of the shortest segment
+       to detect: with a longer window, the averages still hold the previous
+       change
    * - ``forgetting_factor``
      - ``None``
      - Fast forgetting factor :math:`\Lambda`; ``None``: the heuristic of
@@ -146,8 +148,10 @@ Implementation notes
 - Adaptive threshold estimates start from 0, as in the paper; their rate
   :math:`\alpha`, which the paper does not give, defaults to
   :math:`\lambda`.
-- The paper flags every point above the threshold; here an event is emitted
-  where the flags start. A statistic close to the threshold crosses it many
+- The paper flags every point at or above the threshold; here a point is
+  flagged strictly above the adaptive threshold, and an event is emitted where
+  the flags start. On a constant start, the statistic and the threshold are
+  both 0, and a flag there would hide the first change. A statistic close to the threshold crosses it many
   times, hence ``min_distance`` (tsseg's choice).
 - The heuristic of Section 3.3, as written, gives
   :math:`\Lambda^\star = 0.00811` for :math:`B = 250`; the paper's Figure 10

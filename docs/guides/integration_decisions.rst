@@ -124,7 +124,8 @@ Online detectors
      - Limit or open question
    * - Bagel
      - Same way to merge the slopes as the authors' code. After an alarm, the
-       prior starts again. The budget counts the "no change" hypothesis.
+       prior starts again, and the past weighs at most about 100 points in the
+       variance. The budget counts the "no change" hypothesis.
      - The defaults come from the simulation of the paper and do not guarantee
        1% of false alarms elsewhere. The time can grow with the square of the
        length of a segment.
@@ -133,9 +134,19 @@ Online detectors
        the previous change and the probability of a change reaches 0.99.
      - Assumes Gaussian channels. The priors are in the units of the series,
        unless its first points are used to scale it.
-   * - ClaSS, FLOSS
+   * - ChangeFinder online
+     - The automatic threshold forgets old scores at the rate of the models, and
+       no alarm is raised on the first 100 scores.
+     - After an extreme outlier, or a constant start, changes are missed for a
+       while.
+   * - ClaSS
      - The first points only fill the window: no alarm can come from them.
      -
+   * - FLOSS
+     - The curve is read on the points since the last change, a rule of tsseg:
+       the paper gives none. ``restart=False`` reads the whole window, as in a
+       published evaluation.
+     - Changes closer than about 300 points are missed.
    * - FOCuS
      - The noise level is known or estimated on the first points. After a
        change, the threshold is raised, then comes back slowly. With several
@@ -147,8 +158,9 @@ Online detectors
      - The threshold depends on the score, the penalty and the length of the
        stream.
    * - mSSA-CPD
-     - The positions are those of the alarms, not of the changes.
-     - The scores of the paper are not found again: mean F1 of 0.361 and 0.333
+     - The positions are those of the alarms, not of the changes. With the
+       moving base, the parameters are estimated again during a run.
+     - The scores of the paper are not found again: mean F1 of 0.361 and 0.417
        (fixed and moving base) instead of 0.740 and 0.856. A normalisation that
        the paper does not describe explains a part of it. See
        :ref:`mssa-mixed-evidence`.
@@ -157,7 +169,8 @@ Online detectors
        an alarm is the start of the excursion.
      - The default threshold is not calibrated for a rate of false alarms.
    * - NP-FOCuS
-     - The quantiles are learned again after each alarm.
+     - The quantiles are learned again after each alarm. Each threshold is
+       calibrated on its own statistic.
      - Fixed quantiles would be another version.
    * - OCD
      - The mean before the change is estimated, and the detector starts again after

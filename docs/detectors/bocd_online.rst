@@ -28,7 +28,9 @@ rule accepts (at least one point, starting at least ``min_distance`` points
 after the previous change point) reaches ``min_probability``: the position is
 the first point of that run,
 :math:`t - \hat r_t + 1`, the detection time is :math:`t`, and the score is
-that probability.
+that probability. The run of length 0, which holds no point yet, is left out
+of the comparison and of the probabilities: its posterior is always
+:math:`1 / \lambda`, whatever the data.
 
 See :ref:`online-detectors` for the ``update`` API and the events it returns.
 

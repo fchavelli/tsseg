@@ -15,10 +15,12 @@ your option) any later version. See the ``LICENSE`` file of this directory.
 from __future__ import annotations
 
 import math
+import warnings
+from functools import partial
 
 import numpy as np
 
-from ..base_online import BaseOnlineSegmenter, _CalibratedStream
+from ..base_online import BaseOnlineSegmenter, _CalibratedThreshold, make_events
 from ..param_schema import Closed, Interval, ParamDef
 from .detector import _FOCuSRun
 
@@ -194,16 +196,12 @@ class _NPFOCuSStream:
         quantiles: np.ndarray | None,
         n_quantiles: int,
         probation: int,
-        threshold_sum: float,
-        threshold_max: float,
     ) -> None:
         self.fixed = quantiles  # (n_channels, n_quantiles) or None
         self.n_quantiles = n_quantiles
         self.probation = 1 if quantiles is not None else probation
-        self.threshold_sum = threshold_sum
-        self.threshold_max = threshold_max
-        # Multiplier of both thresholds (inf during the calibration period).
-        self.scale = 1.0
+        # Thresholds of the sum and of the maximum (inf: no detection).
+        self.thresholds = (math.inf, math.inf)
         self.offset = 0  # stream index of the first point of the current run
         self.buffer: list[np.ndarray] = []  # points of the current run
         self.statistics = (0.0, 0.0)
@@ -223,11 +221,6 @@ class _NPFOCuSStream:
         self.quantiles = np.ascontiguousarray(np.quantile(train, levels, axis=0).T)
         self.runs = _bernoulli_runs(self.quantiles.size)
 
-    def normalised_statistic(self) -> float:
-        """Largest ratio of a pooled statistic to its threshold."""
-        total, top = self.statistics
-        return max(total / self.threshold_sum, top / self.threshold_max)
-
     def step(self, x: np.ndarray) -> list[tuple[int, float]]:
         """Ingest one point; return the ``(position, statistic)`` detected."""
         self.buffer.append(x)
@@ -246,10 +239,7 @@ class _NPFOCuSStream:
             self.statistics = (total, top)
             if i < self.probation:
                 continue
-            if (
-                total > self.scale * self.threshold_sum
-                or top > self.scale * self.threshold_max
-            ):
+            if total > self.thresholds[0] or top > self.thresholds[1]:
                 # Restart at the change of the run with the largest
                 # statistic and replay the points after it.
                 tau = taus[stats.index(top)]
@@ -261,7 +251,7 @@ class _NPFOCuSStream:
         return events
 
 
-class NPFOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
+class NPFOCuSDetector(BaseOnlineSegmenter):
     """NP-FOCuS non-parametric online change point detector (Romano et al., 2024).
 
     NP-FOCuS detects a change in the distribution of a stream of
@@ -285,8 +275,8 @@ class NPFOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
         Threshold on the sum of the quantile statistics (``xi_sum``); more
         powerful for changes that move many quantiles (location, scale).
         ``numpy.inf`` disables it. With ``n_calibration > 0`` (the default)
-        both thresholds are lower bounds, raised together by the calibration
-        (see ``n_calibration``).
+        both thresholds are lower bounds, each raised by the calibration on
+        its own statistic (see ``n_calibration``).
     threshold_max : float, default=12.0
         Threshold on the largest quantile statistic (``xi_max``); more
         powerful for changes in a tail. ``numpy.inf`` disables it. The default
@@ -321,12 +311,15 @@ class NPFOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
         one row per channel (shape ``(n_channels, M)``).
     n_calibration : int, default=300
         Number of points at the start of the stream used as a training
-        period: no change is detected on them, and both thresholds are then
-        multiplied by ``threshold_factor`` times the largest ratio of a
-        statistic to its threshold reached on them, when that product
-        exceeds 1 (the training-period rule of FOCuS, Romano et al., 2023,
-        Section 5, applied to the pair with its ratio kept, as the paper's
-        Monte Carlo calibration does, Section 2.6). The statistics of
+        period: no change is detected on them, and each threshold is then
+        ``threshold_factor`` times the largest value that its statistic
+        reached on them, when that is above the given one (the training-period
+        rule of FOCuS, Romano et al., 2023, Section 5, applied to the sum and
+        to the maximum separately: the sum pools the statistics of every
+        channel, so a common factor would raise the threshold of the maximum
+        far above its values). It must exceed ``probation``, the statistics
+        starting after it; otherwise the thresholds are used as given, with a
+        warning. The statistics of
         independent points rarely exceed the default thresholds, which
         stay; those of a smooth or autocorrelated stream (motion capture,
         sensor data), whose points are not independent, raise them, so that
@@ -340,7 +333,7 @@ class NPFOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
         and its statistics keep growing. ``0`` uses the thresholds as given
         from the first point.
     threshold_factor : float, default=1.5
-        Multiple of the largest ratio of the calibration period. Ignored
+        Multiple of the largest statistics of the calibration period. Ignored
         when ``n_calibration=0``.
     axis : int, default=0
         Time axis of the input.
@@ -458,7 +451,7 @@ class NPFOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
         ),
     }
 
-    _stream_attributes = ("_stream", "_calibration")
+    _stream_attributes = ("_stream", "_calibrations")
 
     def __init__(
         self,
@@ -498,33 +491,63 @@ class NPFOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
             raise ValueError("quantiles must be a non-empty array of finite values")
         return np.ascontiguousarray(np.sort(quantiles, axis=1))
 
-    # Multiplier of both thresholds
-    _threshold_attribute = "scale"
-
     def _init_stream(self) -> None:
-        self._start_calibrated_stream(1.0, self.n_calibration, self.threshold_factor)
+        if self.quantiles is None and 0 < self.n_calibration <= self.probation:
+            warnings.warn(
+                f"n_calibration ({self.n_calibration}) must exceed probation "
+                f"({self.probation}): the thresholds are calibrated on the "
+                "statistics that follow the probation period, and are used as "
+                "given here",
+                UserWarning,
+                stacklevel=2,
+            )
+        # One calibration per threshold, each on its own statistic.
+        self._calibrations = [
+            _CalibratedThreshold(floor, self.n_calibration, self.threshold_factor)
+            for floor in (self.threshold_sum, self.threshold_max)
+        ]
+        self._stream = self._new_stream()
+        self._stream.thresholds = tuple(c.value for c in self._calibrations)
 
-    def _new_stream(self, n_points: int | None = None) -> _NPFOCuSStream:
+    def _new_stream(self) -> _NPFOCuSStream:
         return _NPFOCuSStream(
-            self._fixed_quantiles(),
-            int(self.n_quantiles),
-            int(self.probation),
-            float(self.threshold_sum),
-            float(self.threshold_max),
+            self._fixed_quantiles(), int(self.n_quantiles), int(self.probation)
         )
 
-    def _step(self, stream, point, t: int) -> list[tuple[int, float]]:
-        return stream.step(point)
-
-    def _level(self, stream) -> float:
-        return stream.normalised_statistic()
-
-    def _first_statistic(self) -> int:
-        return self._stream.probation
+    def _replay(
+        self, which: int, points: list[np.ndarray], level: float
+    ) -> tuple[float, int | None]:
+        """See :meth:`_CalibratedThreshold.observe`, for one of the statistics."""
+        stream = self._new_stream()
+        stream.thresholds = (level, math.inf) if which == 0 else (math.inf, level)
+        peak = 0.0
+        for point in points:
+            found = stream.step(point)
+            if found:
+                return peak, found[0][0]
+            peak = max(peak, stream.statistics[which])
+        return peak, None
 
     def _update(self, X: np.ndarray) -> np.ndarray:
+        stream = self._stream
+        positions, times, scores = [], [], []
         # A copy: the stream keeps the points of the current run.
-        return self._update_calibrated(np.array(X, dtype=np.float64))
+        for t, point in enumerate(np.array(X, dtype=np.float64), start=self.n_seen_):
+            for position, score in stream.step(point):
+                positions.append(position)
+                times.append(t)
+                scores.append(score)
+            if t < self.n_calibration:
+                for which, calibration in enumerate(self._calibrations):
+                    calibration.observe(
+                        t,
+                        stream.statistics[which],
+                        point,
+                        partial(self._replay, which),
+                        stream.probation,
+                    )
+                stream.thresholds = tuple(c.value for c in self._calibrations)
+        return make_events(positions, times, scores)
 
     def _stream_state(self) -> _NPFOCuSStream:
         stream = self.__dict__.get("_stream")
@@ -553,14 +576,12 @@ class NPFOCuSDetector(_CalibratedStream, BaseOnlineSegmenter):
     @property
     def threshold_sum_(self) -> float:
         """Threshold in use on the sum (``inf`` during the calibration)."""
-        stream = self._stream_state()
-        return stream.scale * stream.threshold_sum
+        return self._stream_state().thresholds[0]
 
     @property
     def threshold_max_(self) -> float:
         """Threshold in use on the maximum (``inf`` during the calibration)."""
-        stream = self._stream_state()
-        return stream.scale * stream.threshold_max
+        return self._stream_state().thresholds[1]
 
     @property
     def n_candidates_(self) -> int:

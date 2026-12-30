@@ -99,9 +99,9 @@ Parameters
        cross-validated distance.
    * - ``threshold_factor``
      - float
-     - ``5.0``
-     - :math:`\kappa_h` of the data-driven threshold (the paper also
-       considers 1 and 10).
+     - ``10.0``
+     - :math:`\kappa_h` of the data-driven threshold (the paper uses 5 and
+       also considers 1 and 10).
    * - ``moving_window``
      - bool
      - ``True``
@@ -109,8 +109,8 @@ Parameters
    * - ``normalize``
      - bool
      - ``True``
-     - Standardise each channel on the first base matrix of each run (not
-       described by the paper).
+     - Standardise each channel on the base matrix that gives the parameters
+       (not described by the paper).
    * - ``axis``
      - int
      - ``0``
@@ -142,8 +142,8 @@ Usage
    MSSADetector(moving_window=False).fit_predict(X)  # mSSA, replay of the stream
 
 By default, each channel is standardised with its mean and standard deviation
-on the first base matrix of each run, so the units of the channels do not
-matter. The paper does not normalise the series: with ``normalize=False``,
+on the base matrix that gives the parameters, so the units of the channels do
+not matter. The paper does not normalise the series: with ``normalize=False``,
 channels on larger scales weigh more in the distance. A change of level alone leaves the subspace of a locally constant
 series unchanged, so it shows only while the lagged window straddles it.
 
@@ -174,8 +174,12 @@ Implementation notes
   every position of the base (a single split of the last 10 % gave lower F1
   scores on the paper's synthetic datasets). The noise estimate and the
   re-estimation at each restart are not specified by the paper; they are
-  this detector's choices. In mSSA-MW they are estimated on the first base
-  matrix of a run and kept during the run. The estimated order is capped at
+  this detector's choices. In mSSA-MW they are also estimated again on the
+  moving base every ``base_size`` points, and the statistic restarts from 0
+  (another choice of this detector: the paper keeps them, and one outlier in
+  the first base then silences the whole run). Algorithm 2 as published is
+  obtained with ``normalize=False`` and given ``rank``, ``shift`` and
+  ``threshold``. The estimated order is capped at
   ``lag - 1`` (rule (57) has none), so that the complement is not empty.
 - Not implemented: the heuristic of Section 3.3 that grows :math:`T_0`
   until the effective rank of the base matrix stops changing
@@ -183,16 +187,20 @@ Implementation notes
   results, and the lag factors 0.7 and 0.3 of Appendix D.1 (pass ``lag``).
 - Reproduction (``tests/reproduction/test_mssa_synthetic.py``), on the
   univariate synthetic datasets of the paper re-created from Appendix D.3
-  (20 series each) with the defaults of Appendix D.1: mean F1 (margin 10)
-  of mSSA / mSSA-MW, Mean 0.624 / 0.624 (paper 0.673 / 0.697), Energy
-  0.599 / 0.597 (0.786 / 0.763), Frequency 0.806 / 0.812 (0.874 / 0.930).
+  (20 series each) with the defaults of Appendix D.1 (``threshold_factor=5``,
+  ``normalize=False``): mean F1 (margin 10) of mSSA / mSSA-MW, Mean 0.624 /
+  0.657 (paper 0.673 / 0.697), Energy 0.599 / 0.566 (0.786 / 0.763), Frequency
+  0.806 / 0.805 (0.874 / 0.930). With the parameters of the first base kept for
+  the whole run, mSSA-MW gives 0.624, 0.597 and 0.812. With the defaults of
+  tsseg and ``base_size=600``, it gives 0.647, 0.525 and 0.819.
   The gap comes mostly from missed changes: on the re-created series, rule
   (57) keeps one dimension, which leaves the slope of the slow harmonics in
   the complement and raises the data-driven threshold; with the paper's
-  alternative ``rank=3``, Energy reaches 0.744 / 0.757.
+  alternative ``rank=3``, Energy reaches 0.744 / 0.737.
 
 - On the series published in the authors' repository, with the same defaults
-  and ``base_size`` of 0.6 times the spacing, the mean F1 of mSSA / mSSA-MW is
+  and ``base_size`` of 0.6 times the spacing (measured with the parameters kept
+  for the whole run), the mean F1 of mSSA / mSSA-MW is
   also below the paper's: Mean 0.443 / 0.456, Energy 0.560 / 0.536, Frequency
   0.611 / 0.657, Mixed 0.593 / 0.543 (paper 0.740 / 0.856). The result files
   of the authors carry the option ``normalize: true``, which the paper does
@@ -209,13 +217,13 @@ The same test module recreates five 1,000-sample, 100-channel series from
 Appendix D.3 with seeds 0–4. It uses the linear trend as written, holds the
 channel mixtures fixed within each series and redraws the harmonic parameters
 at four equally spaced changes. The experiment sets ``base_size=120`` from
-the known spacing, follows TSSEG's data-driven calibration and scores alarm
-times with the paper's 10-sample matching margin and initial true positive.
+the known spacing, uses ``threshold_factor=5`` and ``normalize=False``, follows
+TSSEG's data-driven calibration and scores alarm times with the paper's 10-sample matching margin and initial true positive.
 
-The mean F1 is **0.361** for mSSA and **0.333** for mSSA-MW. Table 3 reports
+The mean F1 is **0.361** for mSSA and **0.417** for mSSA-MW. Table 3 reports
 0.740 and 0.856 for the paper's runs. The fixed base matches three of 20
-labeled changes and emits 11 unmatched alarms. The moving base emits zero
-alarms. In paired controls with the first segment's harmonic parameters held
+labeled changes and emits 11 unmatched alarms. The moving base matches two and
+emits no other alarm. In paired controls with the first segment's harmonic parameters held
 throughout, mSSA raises alarms in all five series and mSSA-MW raises none.
 These values describe the seeded recreation with its fixed horizon and
 noise variance of 49. The realized input series and calibration split of
